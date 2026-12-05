@@ -97,6 +97,7 @@ import { useToast } from '../../../context/ToastContext';
 import { useTranslation } from '../../../context/I18nContext';
 import { useTheme } from '../../../context/ThemeContext';
 import { LogoCropModal } from './LogoCropModal';
+import { PartnerWithUsSettingsSection } from './PartnerWithUsSettingsSection';
 
 interface PlatformSettingsSectionProps {
   platformConfig: PlatformEnvironmentConfig;
@@ -125,7 +126,7 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
 
   // Active Sub-Section: Public | Student | Tutors | Admins | General
   const [activeSubSection, setActiveSubSection] = useState<PlatformSubSection>('public');
-  const [publicPageTab, setPublicPageTab] = useState<'home' | 'agent_services' | 'school_program' | 'contact' | 'legal'>('home');
+  const [publicPageTab, setPublicPageTab] = useState<'home' | 'agent_services' | 'school_program' | 'partner_with_us' | 'contact' | 'legal'>('home');
 
   // Search & Filters for Feature Flags
   const [searchQuery, setSearchQuery] = useState('');
@@ -1875,6 +1876,7 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
                 { id: 'home', label: isRw ? 'Ahabanza (Home)' : 'Home' },
                 { id: 'agent_services', label: isRw ? 'Serivisi z\'Abahuzabikorwa' : 'Agent Services' },
                 { id: 'school_program', label: isRw ? 'Gahunda y\'Amashuri' : 'School Program' },
+                { id: 'partner_with_us', label: isRw ? 'Fatanya Natwe (Partner With Us)' : 'Partner With Us' },
                 { id: 'contact', label: isRw ? 'Twandikire (Contact)' : 'Contact' },
                 { id: 'legal', label: isRw ? 'Amategeko & Politiki' : 'Legal & Regulatory' },
               ] as const
@@ -1912,6 +1914,14 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
               );
             })}
           </div>
+
+          {publicPageTab === 'partner_with_us' && (
+            <PartnerWithUsSettingsSection
+              platformConfig={platformConfig}
+              setPlatformConfig={setPlatformConfig}
+              showToast={showToast}
+            />
+          )}
 
           {publicPageTab === 'home' && (
             <>
@@ -6868,257 +6878,6 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
         </div>
       </div>
       )}
-
-      {publicPageTab === 'home' && (
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
-              <Globe size={18} color="#38bdf8" />
-              <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: '#ffffff' }}>
-                {isRw ? 'Igenzura ry’Abashyitsi' : 'Guest Access Controls'}
-              </h3>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-              {/* 1. Allow Public Guest Checkout */}
-              <div
-                className="glass-panel"
-                style={{
-                  padding: '18px',
-                  borderRadius: '12px',
-                  border: '1px solid var(--border-subtle)',
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#ffffff' }}>
-                      Guest Pay-As-You-Go Checkout
-                    </div>
-                    <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '3px' }}>
-                      Allows visitors to buy mock tests with just a phone number via MoMo without account sign-up.
-                    </div>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={platformConfig.allowPublicGuestCheckout ?? true}
-                    onChange={(e) => {
-                      setPlatformConfig({ ...platformConfig, allowPublicGuestCheckout: e.target.checked });
-                      showToast(`Guest Pay-As-You-Go ${e.target.checked ? 'ENABLED' : 'DISABLED'}`, 'info');
-                    }}
-                    style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#0284c7' }}
-                  />
-                </div>
-                <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                  Directly impacts the public pricing & mock exam checkout modal.
-                </div>
-              </div>
-
-              {/* 2. Public Catalog Visibility */}
-              <div
-                className="glass-panel"
-                style={{
-                  padding: '18px',
-                  borderRadius: '12px',
-                  border: '1px solid var(--border-subtle)',
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#ffffff' }}>
-                      Public Pricing & Course Catalog
-                    </div>
-                    <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '3px' }}>
-                      Show complete tuition packages, hourly fees, and subscription passes to public visitors.
-                    </div>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={platformConfig.publicCatalogVisible ?? true}
-                    onChange={(e) => {
-                      setPlatformConfig({ ...platformConfig, publicCatalogVisible: e.target.checked });
-                      showToast(`Public catalog ${e.target.checked ? 'VISIBLE' : 'HIDDEN'}`, 'info');
-                    }}
-                    style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#0284c7' }}
-                  />
-                </div>
-                <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                  When disabled, visitors are prompted to log in before viewing rates.
-                </div>
-              </div>
-
-              {/* 3. Candidate Online Registration */}
-              <div
-                className="glass-panel"
-                style={{
-                  padding: '18px',
-                  borderRadius: '12px',
-                  border: '1px solid var(--border-subtle)',
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#ffffff' }}>
-                      Public Self-Registration
-                    </div>
-                    <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '3px' }}>
-                      Allow prospective driving candidates to create student accounts directly online.
-                    </div>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={platformConfig.publicSelfRegistration ?? true}
-                    onChange={(e) => {
-                      setPlatformConfig({ ...platformConfig, publicSelfRegistration: e.target.checked });
-                      showToast(`Self-Registration ${e.target.checked ? 'ENABLED' : 'DISABLED'}`, 'info');
-                    }}
-                    style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#10b981' }}
-                  />
-                </div>
-                <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                  Disable during intake freeze or exclusive corporate cohorts.
-                </div>
-              </div>
-
-              {/* 4. Free Road Signs Directory Access */}
-              <div
-                className="glass-panel"
-                style={{
-                  padding: '18px',
-                  borderRadius: '12px',
-                  border: '1px solid var(--border-subtle)',
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#ffffff' }}>
-                      Open Road Signs Handbook
-                    </div>
-                    <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '3px' }}>
-                      Provides public access to Rwanda official road signs, markings, and traffic signals.
-                    </div>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={platformConfig.publicSignsFreeAccess ?? true}
-                    onChange={(e) => {
-                      setPlatformConfig({ ...platformConfig, publicSignsFreeAccess: e.target.checked });
-                      showToast(`Public Road Signs ${e.target.checked ? 'OPEN' : 'LOCKED'}`, 'info');
-                    }}
-                    style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#0284c7' }}
-                  />
-                </div>
-                <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                  Useful as a public good and SEO discovery magnet.
-                </div>
-              </div>
-
-              {/* 5. Free Practice Exams on First Visit */}
-              <div
-                className="glass-panel"
-                style={{
-                  padding: '18px',
-                  borderRadius: '12px',
-                  border: '1px solid var(--border-subtle)',
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '12px',
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#ffffff' }}>
-                    Guest Complimentary Trial Exams
-                  </div>
-                  <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '3px' }}>
-                    Number of free practice exams granted to guest phone numbers upon first verification.
-                  </div>
-                </div>
-                <select
-                  value={platformConfig.guestTrialExamCount ?? 2}
-                  onChange={(e) => {
-                    setPlatformConfig({ ...platformConfig, guestTrialExamCount: Number(e.target.value) });
-                    showToast(`Guest trial exams set to ${e.target.value}`, 'info');
-                  }}
-                  style={{
-                    width: '100%',
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    background: 'rgba(255, 255, 255, 0.04)',
-                    border: '1px solid var(--border-subtle)',
-                    color: '#ffffff',
-                    fontSize: '0.85rem',
-                    outline: 'none',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <option value={0}>0 (Strictly Paid Only)</option>
-                  <option value={1}>1 Free Trial Exam</option>
-                  <option value={2}>2 Free Trial Exams (Recommended)</option>
-                  <option value={3}>3 Free Trial Exams</option>
-                  <option value={5}>5 Free Trial Exams</option>
-                </select>
-              </div>
-
-              {/* 6. Anti-Bot Captcha Shield */}
-              <div
-                className="glass-panel"
-                style={{
-                  padding: '18px',
-                  borderRadius: '12px',
-                  border: '1px solid var(--border-subtle)',
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#ffffff' }}>
-                      Anti-Bot Captcha Challenge
-                    </div>
-                    <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '3px' }}>
-                      Require Cloudflare Turnstile / Captcha validation before initiating MoMo payment push.
-                    </div>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={platformConfig.captchaOnGuestCheckout ?? false}
-                    onChange={(e) => {
-                      setPlatformConfig({ ...platformConfig, captchaOnGuestCheckout: e.target.checked });
-                      showToast(`Guest Captcha ${e.target.checked ? 'ACTIVATED' : 'DEACTIVATED'}`, 'info');
-                    }}
-                    style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#f59e0b' }}
-                  />
-                </div>
-                <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                  Mitigates high-frequency SMS spam and fraudulent push requests.
-                </div>
-              </div>
-            </div>
-          </div>
-      )}
         </div>
       )}
 
@@ -8146,6 +7905,7 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
       {/* ═════════════════════════════════════════════════════════════════════════ */}
       {/* ── FEATURE FLAGS DIRECTORY & SIMULATOR FOR CURRENT SUB-SECTION ── */}
       {/* ═════════════════════════════════════════════════════════════════════════ */}
+      {activeSubSection !== 'public' && (
       <div style={{ marginTop: '12px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', marginBottom: '16px' }}>
           <div>
@@ -8416,6 +8176,7 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
           </div>
         )}
       </div>
+      )}
 
       {/* ── INTERACTIVE SANDBOX SIMULATION MODAL ── */}
       {simulatingFlag && (

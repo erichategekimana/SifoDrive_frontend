@@ -36,6 +36,9 @@ import type {
   AgentServiceOption,
   BookingFormFieldVisibility,
   BookingFormFieldKey,
+  PublicPartnerWithUsConfig,
+  AgentApplicationFieldKey,
+  InstitutionRegistrationFieldKey,
 } from '../types';
 
 export const DEFAULT_PUBLIC_BG_URL = '/default-public-bg.jpg';
@@ -914,6 +917,34 @@ export const DEFAULT_PUBLIC_NEWSROOM: PublicNewsroomConfig = {
   articles: DEFAULT_NEWSROOM_ARTICLES,
 };
 
+export const ALL_AGENT_FORM_FIELD_KEYS: AgentApplicationFieldKey[] = [
+  'fullName',
+  'phone',
+  'email',
+  'nationalId',
+  'businessName',
+  'district',
+  'sector',
+  'notes',
+];
+
+export const ALL_INSTITUTION_FORM_FIELD_KEYS: InstitutionRegistrationFieldKey[] = [
+  'institutionName',
+  'contactPerson',
+  'phone',
+  'email',
+  'institutionType',
+  'studentVolume',
+  'notes',
+];
+
+export const DEFAULT_PUBLIC_PARTNER_WITH_US: PublicPartnerWithUsConfig = {
+  agentFormEnabled: true,
+  agentFormFields: ALL_AGENT_FORM_FIELD_KEYS,
+  institutionFormEnabled: true,
+  institutionFormFields: ALL_INSTITUTION_FORM_FIELD_KEYS,
+};
+
 export const DEFAULT_PLATFORM_CONFIG: PlatformEnvironmentConfig = {
   maintenanceMode: false,
   maintenanceMessage: 'Sifo Drive is currently performing scheduled system upgrades. Regular services will resume shortly.',
@@ -942,6 +973,7 @@ export const DEFAULT_PLATFORM_CONFIG: PlatformEnvironmentConfig = {
   publicAgentServices: DEFAULT_PUBLIC_AGENT_SERVICES,
   publicSchoolProgram: DEFAULT_PUBLIC_SCHOOL_PROGRAM,
   publicNewsroom: DEFAULT_PUBLIC_NEWSROOM,
+  publicPartnerWithUs: DEFAULT_PUBLIC_PARTNER_WITH_US,
 
   // Student Sub-section Settings
   studentAudioNarration: true,

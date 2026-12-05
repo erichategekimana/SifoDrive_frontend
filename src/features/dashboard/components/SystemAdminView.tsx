@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Users,
@@ -9,9 +9,23 @@ import {
   ArrowRight,
   Clock,
   ExternalLink,
+  Check,
+  X,
+  Trash2,
 } from 'lucide-react';
 import { Badge } from '../../../components/common/Badge';
 import type { AdminDashboardStats, BookingOrderItem, LiveClassAdminItem } from '../../../core/services/AdminService';
+import type {
+  PartnerAgentSubmission,
+  PartnerInstitutionSubmission,
+  PublicPartnerWithUsConfig,
+} from '../../settings/types';
+import { DEFAULT_PUBLIC_PARTNER_WITH_US } from '../../settings/hooks/useAdminSettingsData';
+import {
+  getPlatformConfigSnapshot,
+  persistPlatformConfigToLocal,
+  subscribePlatformConfig,
+} from '../../../utils/platformConfigStore';
 import { useTranslation } from '../../../context/I18nContext';
 
 interface SystemAdminViewProps {
@@ -26,6 +40,77 @@ export const SystemAdminView: React.FC<SystemAdminViewProps> = ({
   bookings,
 }) => {
   const { t } = useTranslation();
+
+  const [agentSubmissions, setAgentSubmissions] = useState<PartnerAgentSubmission[]>(() => {
+    const list = getPlatformConfigSnapshot().publicPartnerWithUs?.agentSubmissions;
+    return Array.isArray(list) ? list : [];
+  });
+  const [institutionSubmissions, setInstitutionSubmissions] = useState<PartnerInstitutionSubmission[]>(() => {
+    const list = getPlatformConfigSnapshot().publicPartnerWithUs?.institutionSubmissions;
+    return Array.isArray(list) ? list : [];
+  });
+
+  useEffect(() => {
+    return subscribePlatformConfig((cfg) => {
+      if (cfg.publicPartnerWithUs) {
+        setAgentSubmissions(
+          Array.isArray(cfg.publicPartnerWithUs.agentSubmissions) ? cfg.publicPartnerWithUs.agentSubmissions : []
+        );
+        setInstitutionSubmissions(
+          Array.isArray(cfg.publicPartnerWithUs.institutionSubmissions)
+            ? cfg.publicPartnerWithUs.institutionSubmissions
+            : []
+        );
+      }
+    });
+  }, []);
+
+  const persistPartnerPatch = (patch: Partial<PublicPartnerWithUsConfig>) => {
+    try {
+      const snapshot = getPlatformConfigSnapshot();
+      const existing = snapshot.publicPartnerWithUs || DEFAULT_PUBLIC_PARTNER_WITH_US;
+      const nextPartner: PublicPartnerWithUsConfig = { ...existing, ...patch };
+      const nextConfig = { ...snapshot, publicPartnerWithUs: nextPartner };
+      persistPlatformConfigToLocal(nextConfig);
+      window.dispatchEvent(new CustomEvent('sifo_platform_config_updated', { detail: nextConfig }));
+      if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+        const ch = new BroadcastChannel('sifo_platform_sync');
+        ch.postMessage({ publicPartnerWithUs: nextPartner });
+        ch.close();
+      }
+      fetch('/platform-settings-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(nextConfig),
+      }).catch(() => {});
+    } catch (err) {
+      console.warn('Failed to update partner submission status', err);
+    }
+  };
+
+  const handleUpdateAgentStatus = (id: string, status: 'APPROVED' | 'REJECTED') => {
+    const next = agentSubmissions.map((s) => (s.id === id ? { ...s, status } : s));
+    setAgentSubmissions(next);
+    persistPartnerPatch({ agentSubmissions: next });
+  };
+
+  const handleDeleteAgentSubmission = (id: string) => {
+    const next = agentSubmissions.filter((s) => s.id !== id);
+    setAgentSubmissions(next);
+    persistPartnerPatch({ agentSubmissions: next });
+  };
+
+  const handleUpdateInstitutionStatus = (id: string, status: 'APPROVED' | 'REJECTED') => {
+    const next = institutionSubmissions.map((s) => (s.id === id ? { ...s, status } : s));
+    setInstitutionSubmissions(next);
+    persistPartnerPatch({ institutionSubmissions: next });
+  };
+
+  const handleDeleteInstitutionSubmission = (id: string) => {
+    const next = institutionSubmissions.filter((s) => s.id !== id);
+    setInstitutionSubmissions(next);
+    persistPartnerPatch({ institutionSubmissions: next });
+  };
 
   return (
     <>
@@ -326,6 +411,258 @@ export const SystemAdminView: React.FC<SystemAdminViewProps> = ({
                     </td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)', fontSize: '0.78rem', textAlign: 'right' }}>
                       {new Date(b.created_at).toLocaleDateString('en-RW')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Agent Registration Applications Section */}
+      <div
+        style={{
+          background: 'var(--bg-surface)',
+          padding: '22px 24px',
+          borderRadius: 'var(--radius-xl)',
+          border: '1px solid var(--border-subtle)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+          <div>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+              Agent Registration Applications
+            </h3>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '3px 0 0 0' }}>
+              Agent self-registration forms submitted from Partner With Us.
+            </p>
+          </div>
+
+          <Link
+            to="/admin/agents-staff"
+            className="btn btn-secondary btn-sm"
+            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+          >
+            <span>Manage Agents</span>
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+
+        {agentSubmissions.length === 0 ? (
+          <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+            No agent registration applications submitted yet.
+          </div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border-subtle)', textAlign: 'left' }}>
+                  <th style={{ padding: '10px 12px', color: 'var(--text-muted)', fontWeight: 600 }}>Applicant</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--text-muted)', fontWeight: 600 }}>Business / Kiosk</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--text-muted)', fontWeight: 600 }}>Location</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--text-muted)', fontWeight: 600 }}>National ID</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--text-muted)', fontWeight: 600 }}>Status</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--text-muted)', fontWeight: 600 }}>Date</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {agentSubmissions.map((sub) => (
+                  <tr key={sub.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                      <div>{sub.fullName || 'Agent Applicant'}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                        {[sub.phone, sub.email].filter(Boolean).join(' • ')}
+                      </div>
+                    </td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-primary)', fontWeight: 600 }}>
+                      {sub.businessName || '—'}
+                    </td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>
+                      {[sub.district, sub.sector].filter(Boolean).join(' - ') || '—'}
+                    </td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-secondary)', fontFamily: 'monospace', fontSize: '0.8rem' }}>
+                      {sub.nationalId || '—'}
+                    </td>
+                    <td style={{ padding: '10px 12px' }}>
+                      <Badge
+                        variant={
+                          sub.status === 'APPROVED'
+                            ? 'success'
+                            : sub.status === 'REJECTED'
+                            ? 'neutral'
+                            : 'warning'
+                        }
+                      >
+                        {sub.status}
+                      </Badge>
+                    </td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', fontSize: '0.78rem' }}>
+                      {new Date(sub.createdAt).toLocaleDateString('en-RW')}
+                    </td>
+                    <td style={{ padding: '10px 12px', textAlign: 'right' }}>
+                      <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                        {sub.status !== 'APPROVED' && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleUpdateAgentStatus(sub.id, 'APPROVED')}
+                            title="Approve"
+                            style={{ padding: '4px 8px', color: '#059669' }}
+                          >
+                            <Check size={14} />
+                          </button>
+                        )}
+                        {sub.status !== 'REJECTED' && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleUpdateAgentStatus(sub.id, 'REJECTED')}
+                            title="Reject"
+                            style={{ padding: '4px 8px', color: '#f59e0b' }}
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => handleDeleteAgentSubmission(sub.id)}
+                          title="Delete"
+                          style={{ padding: '4px 8px', color: '#ef4444' }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* School & Institution Applications Section */}
+      <div
+        style={{
+          background: 'var(--bg-surface)',
+          padding: '22px 24px',
+          borderRadius: 'var(--radius-xl)',
+          border: '1px solid var(--border-subtle)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+          <div>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+              School & Institution Applications
+            </h3>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '3px 0 0 0' }}>
+              School and institution registration forms submitted from Partner With Us.
+            </p>
+          </div>
+
+          <Link
+            to="/admin/institutions"
+            className="btn btn-secondary btn-sm"
+            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+          >
+            <span>Manage Institutions</span>
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+
+        {institutionSubmissions.length === 0 ? (
+          <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+            No school or institution applications submitted yet.
+          </div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border-subtle)', textAlign: 'left' }}>
+                  <th style={{ padding: '10px 12px', color: 'var(--text-muted)', fontWeight: 600 }}>Institution</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--text-muted)', fontWeight: 600 }}>Contact Person</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--text-muted)', fontWeight: 600 }}>Type & Volume</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--text-muted)', fontWeight: 600 }}>Status</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--text-muted)', fontWeight: 600 }}>Date</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {institutionSubmissions.map((sub) => (
+                  <tr key={sub.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                      <div>{sub.institutionName || 'Institution'}</div>
+                      {sub.notes && (
+                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', maxWidth: '280px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {sub.notes}
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-primary)' }}>
+                      <div style={{ fontWeight: 600 }}>{sub.contactPerson || '—'}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                        {[sub.phone, sub.email].filter(Boolean).join(' • ')}
+                      </div>
+                    </td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>
+                      <div>{sub.institutionType || '—'}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                        {sub.studentVolume ? `${sub.studentVolume} students/mo` : ''}
+                      </div>
+                    </td>
+                    <td style={{ padding: '10px 12px' }}>
+                      <Badge
+                        variant={
+                          sub.status === 'APPROVED'
+                            ? 'success'
+                            : sub.status === 'REJECTED'
+                            ? 'neutral'
+                            : 'warning'
+                        }
+                      >
+                        {sub.status}
+                      </Badge>
+                    </td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', fontSize: '0.78rem' }}>
+                      {new Date(sub.createdAt).toLocaleDateString('en-RW')}
+                    </td>
+                    <td style={{ padding: '10px 12px', textAlign: 'right' }}>
+                      <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                        {sub.status !== 'APPROVED' && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleUpdateInstitutionStatus(sub.id, 'APPROVED')}
+                            title="Approve"
+                            style={{ padding: '4px 8px', color: '#059669' }}
+                          >
+                            <Check size={14} />
+                          </button>
+                        )}
+                        {sub.status !== 'REJECTED' && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleUpdateInstitutionStatus(sub.id, 'REJECTED')}
+                            title="Reject"
+                            style={{ padding: '4px 8px', color: '#f59e0b' }}
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => handleDeleteInstitutionSubmission(sub.id)}
+                          title="Delete"
+                          style={{ padding: '4px 8px', color: '#ef4444' }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

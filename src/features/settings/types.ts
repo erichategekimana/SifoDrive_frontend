@@ -345,6 +345,61 @@ export interface PublicNewsroomConfig {
   comments?: NewsArticleComment[];
 }
 
+export type AgentApplicationFieldKey =
+  | 'fullName'
+  | 'phone'
+  | 'email'
+  | 'nationalId'
+  | 'businessName'
+  | 'district'
+  | 'sector'
+  | 'notes';
+
+export type InstitutionRegistrationFieldKey =
+  | 'institutionName'
+  | 'contactPerson'
+  | 'phone'
+  | 'email'
+  | 'institutionType'
+  | 'studentVolume'
+  | 'notes';
+
+export interface PartnerAgentSubmission {
+  id: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  nationalId: string;
+  businessName: string;
+  district: string;
+  sector: string;
+  notes?: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: string;
+}
+
+export interface PartnerInstitutionSubmission {
+  id: string;
+  institutionName: string;
+  contactPerson: string;
+  phone: string;
+  email: string;
+  institutionType: string;
+  studentVolume: string;
+  notes?: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: string;
+}
+
+export interface PublicPartnerWithUsConfig {
+  agentFormEnabled?: boolean;
+  agentFormFields?: AgentApplicationFieldKey[];
+  institutionFormEnabled?: boolean;
+  institutionFormFields?: InstitutionRegistrationFieldKey[];
+  agentSubmissions?: PartnerAgentSubmission[];
+  institutionSubmissions?: PartnerInstitutionSubmission[];
+}
+
 export interface PlatformEnvironmentConfig {
   maintenanceMode: boolean;
   maintenanceMessage: string;
@@ -373,6 +428,7 @@ export interface PlatformEnvironmentConfig {
   publicAgentServices?: PublicAgentServicesConfig;
   publicSchoolProgram?: PublicSchoolProgramConfig;
   publicNewsroom?: PublicNewsroomConfig;
+  publicPartnerWithUs?: PublicPartnerWithUsConfig;
 
   // Student Sub-section Settings
   studentAudioNarration?: boolean;

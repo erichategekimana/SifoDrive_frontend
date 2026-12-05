@@ -62,6 +62,7 @@ const AdminNewsroomEditorPage = lazyLoad(() => import('../pages/admin/newsroom/A
 const AdminNewsroomCommentsPage = lazyLoad(() => import('../pages/admin/newsroom/AdminNewsroomCommentsPage'), 'AdminNewsroomCommentsPage');
 const AdminSettingsPage = lazyLoad(() => import('../pages/admin/AdminSettingsPage'), 'AdminSettingsPage');
 const AdminAgentsStaffPage = lazyLoad(() => import('../pages/admin/AdminAgentsStaffPage'), 'AdminAgentsStaffPage');
+const AdminInstitutionsPage = lazyLoad(() => import('../pages/admin/AdminInstitutionsPage'), 'AdminInstitutionsPage');
 const AdminTicketsPage = lazyLoad(() => import('../pages/admin/AdminTicketsPage'), 'AdminTicketsPage');
 const AdminQuizBankPage = lazyLoad(() => import('../pages/admin/AdminQuizBankPage'), 'AdminQuizBankPage');
 const AdminQuizBuilderPage = lazyLoad(() => import('../pages/admin/quiz-bank/AdminQuizBuilderPage'), 'AdminQuizBuilderPage');
@@ -240,6 +241,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
             <Route path="/admin/audit" element={<AdminAuditPage />} />
             <Route path="/admin/agents-staff" element={<AdminAgentsStaffPage />} />
+            <Route path="/admin/institutions" element={<AdminInstitutionsPage />} />
             <Route path="/admin/newsroom" element={<AdminNewsroomPage />} />
             <Route path="/admin/newsroom/new" element={<AdminNewsroomEditorPage />} />
             <Route path="/admin/newsroom/edit/:articleId" element={<AdminNewsroomEditorPage />} />

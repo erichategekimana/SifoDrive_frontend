@@ -892,6 +892,29 @@
       }
     ]
   },
+  "publicPartnerWithUs": {
+    "agentFormEnabled": true,
+    "agentFormFields": [
+      "fullName",
+      "phone",
+      "email",
+      "nationalId",
+      "businessName",
+      "district",
+      "sector",
+      "notes"
+    ],
+    "institutionFormEnabled": true,
+    "institutionFormFields": [
+      "institutionName",
+      "contactPerson",
+      "phone",
+      "email",
+      "institutionType",
+      "studentVolume",
+      "notes"
+    ]
+  },
   "studentAudioNarration": true,
   "studentInstantFeedback": false,
   "studentOfflinePwaMode": true,
