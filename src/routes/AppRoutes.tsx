@@ -8,17 +8,20 @@ import { PublicRouteGuard } from './PublicRouteGuard';
 import { RouteLoadingFallback } from '../components/common/RouteLoadingFallback';
 import { lazyLoad } from './lazyLoad';
 
-// ── Public & Marketing Pages (Loaded on demand) ──
-const LandingPage = lazyLoad(() => import('../pages/public/LandingPage'), 'LandingPage');
-const LoginPage = lazyLoad(() => import('../pages/public/LoginPage'), 'LoginPage');
-const RegisterPage = lazyLoad(() => import('../pages/public/RegisterPage'), 'RegisterPage');
-const ServiceConciergePage = lazyLoad(() => import('../pages/public/ServiceConciergePage'), 'ServiceConciergePage');
-const SchoolProgramPage = lazyLoad(() => import('../pages/public/SchoolProgramPage'), 'SchoolProgramPage');
+// ── Core Public Navbar & Auth Pages (Eagerly loaded for 0ms instant tab switching) ──
+import { LandingPage } from '../pages/public/LandingPage';
+import { LoginPage } from '../pages/public/LoginPage';
+import { RegisterPage } from '../pages/public/RegisterPage';
+import { ServiceConciergePage } from '../pages/public/ServiceConciergePage';
+import { SchoolProgramPage } from '../pages/public/SchoolProgramPage';
+import { PartnerWithUsPage } from '../pages/public/PartnerWithUsPage';
+import { ContactPage } from '../pages/public/ContactPage';
+import { PricingPage } from '../pages/public/PricingPage';
+
+// ── Secondary Public & Exam Pages (Loaded on demand) ──
 const NewsroomPage = lazyLoad(() => import('../pages/public/NewsroomPage'), 'NewsroomPage');
-const PartnerWithUsPage = lazyLoad(() => import('../pages/public/PartnerWithUsPage'), 'PartnerWithUsPage');
-const ContactPage = lazyLoad(() => import('../pages/public/ContactPage'), 'ContactPage');
+const NewsroomArticlePage = lazyLoad(() => import('../pages/public/NewsroomArticlePage'), 'NewsroomArticlePage');
 const CertificateVerificationPage = lazyLoad(() => import('../pages/public/CertificateVerificationPage'), 'CertificateVerificationPage');
-const PricingPage = lazyLoad(() => import('../pages/public/PricingPage'), 'PricingPage');
 const StartExamPage = lazyLoad(() => import('../pages/public/StartExamPage'), 'StartExamPage');
 const RoadSignsPage = lazyLoad(() => import('../pages/lms/RoadSignsPage'), 'RoadSignsPage');
 const CandidateExamPage = lazyLoad(() => import('../pages/examinations/CandidateExamPage'), 'CandidateExamPage');
@@ -54,6 +57,9 @@ const AdminNotificationsPage = lazyLoad(() => import('../pages/admin/AdminNotifi
 const AdminAuditPage = lazyLoad(() => import('../pages/admin/AdminAuditPage'), 'AdminAuditPage');
 const AdminExaminationsPage = lazyLoad(() => import('../pages/admin/AdminExaminationsPage'), 'AdminExaminationsPage');
 const AdminAnalyticsPage = lazyLoad(() => import('../pages/admin/AdminAnalyticsPage'), 'AdminAnalyticsPage');
+const AdminNewsroomPage = lazyLoad(() => import('../pages/admin/AdminNewsroomPage'), 'AdminNewsroomPage');
+const AdminNewsroomEditorPage = lazyLoad(() => import('../pages/admin/newsroom/AdminNewsroomEditorPage'), 'AdminNewsroomEditorPage');
+const AdminNewsroomCommentsPage = lazyLoad(() => import('../pages/admin/newsroom/AdminNewsroomCommentsPage'), 'AdminNewsroomCommentsPage');
 const AdminSettingsPage = lazyLoad(() => import('../pages/admin/AdminSettingsPage'), 'AdminSettingsPage');
 const AdminAgentsStaffPage = lazyLoad(() => import('../pages/admin/AdminAgentsStaffPage'), 'AdminAgentsStaffPage');
 const AdminTicketsPage = lazyLoad(() => import('../pages/admin/AdminTicketsPage'), 'AdminTicketsPage');
@@ -108,10 +114,26 @@ export const AppRoutes: React.FC = () => {
           }
         />
         <Route
+          path="/newsroom/:articleId"
+          element={
+            <PublicRouteGuard tabId="newsroom">
+              <NewsroomArticlePage />
+            </PublicRouteGuard>
+          }
+        />
+        <Route
           path="/news"
           element={
             <PublicRouteGuard tabId="newsroom">
               <NewsroomPage />
+            </PublicRouteGuard>
+          }
+        />
+        <Route
+          path="/news/:articleId"
+          element={
+            <PublicRouteGuard tabId="newsroom">
+              <NewsroomArticlePage />
             </PublicRouteGuard>
           }
         />
@@ -218,6 +240,10 @@ export const AppRoutes: React.FC = () => {
             <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
             <Route path="/admin/audit" element={<AdminAuditPage />} />
             <Route path="/admin/agents-staff" element={<AdminAgentsStaffPage />} />
+            <Route path="/admin/newsroom" element={<AdminNewsroomPage />} />
+            <Route path="/admin/newsroom/new" element={<AdminNewsroomEditorPage />} />
+            <Route path="/admin/newsroom/edit/:articleId" element={<AdminNewsroomEditorPage />} />
+            <Route path="/admin/newsroom/comments" element={<AdminNewsroomCommentsPage />} />
             <Route path="/admin/settings" element={<AdminSettingsPage />} />
           </Route>
         </Route>

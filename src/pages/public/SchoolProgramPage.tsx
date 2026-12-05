@@ -5,12 +5,12 @@ import {
   Building2,
   CheckCircle2,
   ArrowRight,
-  Send,
   School,
   ChevronLeft,
   ChevronRight,
   Sparkles,
   Users,
+  Info,
 } from 'lucide-react';
 import { Navbar } from '../../components/layout/Navbar';
 import { Footer } from '../../components/layout/Footer';
@@ -18,6 +18,12 @@ import { PublicPageBackground } from '../../components/layout/PublicPageBackgrou
 import { useTranslation } from '../../context/I18nContext';
 import { useTheme } from '../../context/ThemeContext';
 import { usePublicSchoolProgram } from '../../hooks/usePublicSchoolProgram';
+import {
+  DEFAULT_SCHOOL_PROGRAM_BOTTOM_STRIP,
+  DEFAULT_SCHOOL_PROGRAM_PILLARS,
+  DEFAULT_SCHOOL_PROGRAM_JOURNEY,
+  DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS,
+} from '../../features/settings/hooks/useAdminSettingsData';
 
 export const SchoolProgramPage: React.FC = () => {
   const { language } = useTranslation();
@@ -27,6 +33,17 @@ export const SchoolProgramPage: React.FC = () => {
 
   const { schoolProgramConfig } = usePublicSchoolProgram();
   const slides = schoolProgramConfig.slides || [];
+  const bottomStrip = schoolProgramConfig.bottomStrip || DEFAULT_SCHOOL_PROGRAM_BOTTOM_STRIP;
+  const journey = schoolProgramConfig.journeySection || DEFAULT_SCHOOL_PROGRAM_JOURNEY;
+  const sponsorsPartners = schoolProgramConfig.sponsorsPartners || DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS;
+
+  const sponsorsScrollRef = useRef<HTMLDivElement | null>(null);
+  const scrollSponsors = (direction: 'left' | 'right') => {
+    if (sponsorsScrollRef.current) {
+      const scrollAmount = direction === 'left' ? -260 : 260;
+      sponsorsScrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  };
 
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -47,14 +64,14 @@ export const SchoolProgramPage: React.FC = () => {
     return () => clearInterval(timer);
   }, [schoolProgramConfig.useCustomBackground, schoolProgramConfig.backgroundType, schoolProgramConfig.slideshowInterval, slides.length, isPaused]);
 
-  // Restart video playback when slide changes if media is video
+  // Restart video playback when slide or background source changes
   useEffect(() => {
     setVideoError(false);
     if (videoRef.current) {
       videoRef.current.currentTime = 0;
       videoRef.current.play().catch(() => {});
     }
-  }, [currentSlideIndex]);
+  }, [currentSlideIndex, schoolProgramConfig.backgroundType, schoolProgramConfig.videoUrl]);
 
   const activeSlide = slides[currentSlideIndex] || slides[0];
 
@@ -68,104 +85,19 @@ export const SchoolProgramPage: React.FC = () => {
     setCurrentSlideIndex((prev) => (prev + 1) % slides.length);
   };
 
-  const [formState, setFormState] = useState({
-    institutionName: '',
-    contactPerson: '',
-    email: '',
-    phone: '',
-    institutionType: 'auto_school',
-    studentVolume: '50-200',
-    notes: '',
-  });
-  const [submitted, setSubmitted] = useState(false);
+  const rawPillars = (schoolProgramConfig.pillars && schoolProgramConfig.pillars.length > 0)
+    ? schoolProgramConfig.pillars
+    : DEFAULT_SCHOOL_PROGRAM_PILLARS;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
-  };
-
-  const programs = [
-    {
-      badge: isRw ? 'Amashuri yo Gutwara' : 'Auto-Schools',
-      title: isRw ? 'Guhuza Ishuri n\'Ikoranabuhanga rya Sifo' : 'Driving School Digital Partner Hub',
-      desc: isRw
-        ? 'Amashuri yo gutwara ibinyabiziga yemewe akoresha sisitemu ya Sifo Drive mu kwigisha amategeko, gutanga ibizamini bya Polisi, no gukurikirana intambwe ya buri munyeshuri.'
-        : 'Empower your driving academy with our turnkey digital LMS, standardized police mock tests, real-time student tracking, and automated progress reports.',
-      highlights: isRw
-        ? [
-            'Integanyanyigisho yuzuye y\'amategeko 161 n\'ibyapa 64',
-            'Ibizamini 400+ bya Polisi bikorwa kuri telefone cyangwa mudasobwa',
-            'Icyemezo (Certificate) cy\'ishuri kigenzurwa ku ikoranabuhanga',
-            'Kugabanyirizwa ibiciro ku munyeshuri (Bulk Student Discount)',
-          ]
-        : [
-            'Official 161 Presidential Order articles & 64 standardized road signs',
-            '400+ simulated police exam questions with visual diagrams',
-            'Tamper-proof verifiable digital academy certificates',
-            'Institutional bulk credit pricing for enrolled student cohorts',
-          ],
-    },
-    {
-      badge: isRw ? 'Urubyiruko mu Mashuri' : 'Youth Literacy',
-      title: isRw ? 'Gahunda y\'Amashuri Yisumbuye na Kaminuza' : 'High School & University Youth Program',
-      desc: isRw
-        ? 'Gufasha abanyeshuri barangije amashuri yisumbuye na za Kaminuza kubona uruhushya rw\'agateganyo (Provisional) mbere yo kwinjira ku isoko ry\'umurimo.'
-        : 'Equipping secondary school graduates and university students across Rwanda with essential road safety knowledge and provisional driver licenses before employment.',
-      highlights: isRw
-        ? [
-            'Amasomo yoroheje ateganyijwe mu biruhuko cyangwa muri wikendi',
-            'Ubufatanye n\'inzego z\'uburezi n\'amashuri akomeye mu Rwanda',
-            'Gushyigikira ubukangurambaga bwa Gerayo Amahoro',
-            'Uburyo bwihariye bwo kwishyura buhoro buhoro',
-          ]
-        : [
-            'Flexible holiday bootcamps & weekend theory crash courses',
-            'Direct partnership with secondary schools and higher learning institutes',
-            'Full alignment with the national Gerayo Amahoro safety curriculum',
-            'Subsidized installment tuition for student associations',
-          ],
-    },
-    {
-      badge: isRw ? 'Ibigo n\'Inganda' : 'Corporate Fleet',
-      title: isRw ? 'Amahugurwa y\'Abashoferi b\'Ibigo n\'Imishinga' : 'Corporate Fleet & Defensive Safety',
-      desc: isRw
-        ? 'Gutoza no gusuzuma abashoferi b\'ibigo by\'ubucuruzi, imiryango itegamiye kuri Leta (NGOs), na za Minisiteri mu kwirinda impanuka no kubungabunga ibinyabiziga.'
-        : 'Custom enterprise programs for transport fleets, NGOs, and corporate teams focused on defensive driving, hazard prevention, fuel economics, and risk audits.',
-      highlights: isRw
-        ? [
-            'Isuzumabushobozi ry\'abashoferi mbere yo kubaha akazi',
-            'Amasomo yo kwirinda impanuka no gutwara mu bihe bitoroshye',
-            'Uburyo bwo kuzigama lisanzi no kubungabunga moteri',
-            'Raporo irambuye y\'imyitwarire y\'umushoferi (Driver Risk Audit)',
-          ]
-        : [
-            'Pre-employment driving competency and reaction assessments',
-            'Defensive road safety, extreme weather, and night driving drills',
-            'Eco-driving techniques to optimize fuel efficiency & maintenance',
-            'Comprehensive corporate driver safety and compliance audit report',
-          ],
-    },
-    {
-      badge: isRw ? 'Abarimu b\'Umwuga' : 'Master Instructors',
-      title: isRw ? 'Kunoza Ubushobozi bw\'Abarimu (Instructor Academy)' : 'Instructor Pedagogy & Certification',
-      desc: isRw
-        ? 'Amahugurwa ku barimu basanzwe bigisha gutwara ibinyabiziga ku buryo bwo kwigisha bugezweho, imyitwarire n\'ubutabazi bw\'ibanze.'
-        : 'Continuing professional education for driving tutors covering modern pedagogical methods, road psychology, candidate stress management, and first aid.',
-      highlights: isRw
-        ? [
-            'Uburyo bwo gusobanurira amategeko abanyeshuri bafite ingorane zo gusoma',
-            'Ubutabazi bw\'ibanze mu gihe cy\'impanuka (First Aid Certification)',
-            'Imikoreshereze y\'ibikoresho bigezweho by\'ikoranabuhanga',
-            'Kwandikwa mu gitabo cy\'abarimu bemewe na Sifo Drive',
-          ]
-        : [
-            'Inclusive teaching strategies for non-literate candidates',
-            'Emergency road first-aid and trauma response certification',
-            'Digital teaching tool mastery: simulators, tablet logs, video analysis',
-            'Listing in the official Sifo Drive Verified Master Instructor directory',
-          ],
-    },
-  ];
+  const programs = rawPillars.map((p) => ({
+    id: p.id,
+    badge: isRw ? (p.badgeRw || p.badge) : (p.badge || p.badgeRw),
+    title: isRw ? (p.titleRw || p.title) : (p.title || p.titleRw),
+    desc: isRw ? (p.descRw || p.desc) : (p.desc || p.descRw),
+    highlights: isRw
+      ? (p.highlightsRw && p.highlightsRw.length > 0 ? p.highlightsRw : p.highlights)
+      : (p.highlights && p.highlights.length > 0 ? p.highlights : p.highlightsRw),
+  }));
 
   // Determine media for background
   const hasCustomBg = Boolean(schoolProgramConfig.useCustomBackground);
@@ -443,16 +375,16 @@ export const SchoolProgramPage: React.FC = () => {
               {/* Call To Action Buttons */}
               <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
                 <a
-                  href={activeSlide?.primaryBtnLink || '#enroll-institution'}
+                  href={activeSlide?.primaryBtnLink || '/partner-with-us#enroll-institution'}
                   className="btn btn-primary"
                   style={{
                     padding: '16px 36px',
                     fontSize: '1.08rem',
                     fontWeight: 800,
                     borderRadius: '12px',
-                    background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+                    background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
                     border: '1px solid rgba(255, 255, 255, 0.25)',
-                    boxShadow: '0 10px 25px rgba(5, 150, 105, 0.4)',
+                    boxShadow: '0 10px 25px rgba(2, 132, 199, 0.4)',
                     color: '#ffffff',
                     display: 'flex',
                     alignItems: 'center',
@@ -571,14 +503,14 @@ export const SchoolProgramPage: React.FC = () => {
               </p>
 
               <div style={{ display: 'flex', justifyContent: 'center', gap: '14px', flexWrap: 'wrap' }}>
-                <a
-                  href="#enroll-institution"
+                <Link
+                  to="/partner-with-us#enroll-institution"
                   className="btn btn-primary"
                   style={{ padding: '14px 32px', fontSize: '1.05rem', fontWeight: 700, borderRadius: 'var(--radius-xl)' }}
                 >
                   <span>{isRw ? 'Injiza Ishuri ryawe muri Sifo' : 'Partner Your School or Fleet'}</span>
                   <ArrowRight size={18} />
-                </a>
+                </Link>
                 <Link
                   to="/pricing"
                   className="btn btn-secondary"
@@ -627,54 +559,74 @@ export const SchoolProgramPage: React.FC = () => {
             )}
 
             {/* Bottom Accent Strip (Inspired by ALU's Bottom Graphic Banner) */}
-            <div
-              style={{
-                width: '100%',
-                background: 'linear-gradient(90deg, #059669 0%, #047857 50%, #0284c7 100%)',
-                padding: '16px 24px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-around',
-                flexWrap: 'wrap',
-                gap: '16px',
-                color: '#ffffff',
-                boxShadow: '0 -4px 20px rgba(0, 0, 0, 0.3)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <School size={20} color="#ffffff" />
-                <span style={{ fontSize: '0.88rem', fontWeight: 700 }}>
-                  {isRw ? 'Amashuri 40+ Yemewe mu Gihugu' : '40+ Accredited Driving Academies'}
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <Users size={20} color="#ffffff" />
-                <span style={{ fontSize: '0.88rem', fontWeight: 700 }}>
-                  {isRw ? 'Abanyeshuri 15,000+ Biyandikishije' : '15,000+ Candidates Enrolled'}
-                </span>
-              </div>
-
-              <a
-                href="#enroll-institution"
+            {(bottomStrip.enabled ?? true) && (
+              <div
                 style={{
-                  fontSize: '0.84rem',
-                  fontWeight: 800,
-                  color: '#ffffff',
-                  textDecoration: 'none',
-                  background: 'rgba(0, 0, 0, 0.25)',
-                  padding: '6px 16px',
-                  borderRadius: '999px',
-                  border: '1px solid rgba(255, 255, 255, 0.3)',
+                  width: '100%',
+                  background: 'linear-gradient(90deg, #0284c7 0%, #0284c7 75%, #ef4444 92%, #dc2626 100%)',
+                  padding: '16px 24px',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px',
+                  justifyContent: 'space-around',
+                  flexWrap: 'wrap',
+                  gap: '16px',
+                  color: '#ffffff',
+                  boxShadow: '0 -4px 20px rgba(0, 0, 0, 0.3)',
                 }}
               >
-                <span>{isRw ? 'Iyandikishe Ubu' : 'Register Now'}</span>
-                <ArrowRight size={14} />
-              </a>
-            </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <School size={20} color="#ffffff" />
+                  <span style={{ fontSize: '0.88rem', fontWeight: 700 }}>
+                    {isRw
+                      ? (bottomStrip.academiesCountTextRw || 'Amashuri 40+ Yemewe mu Gihugu')
+                      : (bottomStrip.academiesCountText || '40+ Accredited Driving Academies')}
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <Users size={20} color="#ffffff" />
+                  <span style={{ fontSize: '0.88rem', fontWeight: 700 }}>
+                    {isRw
+                      ? (bottomStrip.candidatesCountTextRw || 'Abanyeshuri 15,000+ Biyandikishije')
+                      : (bottomStrip.candidatesCountText || '15,000+ Candidates Enrolled')}
+                  </span>
+                </div>
+
+                <Link
+                  to={bottomStrip.actionLink || '/register'}
+                  style={{
+                    fontSize: '0.84rem',
+                    fontWeight: 800,
+                    color: '#ffffff',
+                    textDecoration: 'none',
+                    background: 'rgba(0, 0, 0, 0.25)',
+                    padding: '6px 16px',
+                    borderRadius: '999px',
+                    border: '1px solid rgba(255, 255, 255, 0.3)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    transition: 'all 0.2s ease',
+                    cursor: 'pointer',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = 'rgba(0, 0, 0, 0.45)';
+                    e.currentTarget.style.transform = 'translateY(-1px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'rgba(0, 0, 0, 0.25)';
+                    e.currentTarget.style.transform = 'translateY(0)';
+                  }}
+                >
+                  <span>
+                    {isRw
+                      ? (bottomStrip.actionTextRw || 'Iyandikishe Ubu')
+                      : (bottomStrip.actionText || 'Register Now')}
+                  </span>
+                  <ArrowRight size={14} />
+                </Link>
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -743,186 +695,521 @@ export const SchoolProgramPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Institutional Partnership Registration Form (Applying Page Portal) */}
-      <section id="enroll-institution" style={{ padding: '60px 24px 90px 24px', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
-        <div
+      {/* ── Journey & Intake Announcement Section (Under Pillars) ── */}
+      {journey.enabled !== false && (
+        <section
+          id="journey-intake"
           style={{
-            borderRadius: '28px',
-            padding: '40px',
-            background: isDark ? 'rgba(15, 23, 42, 0.85)' : '#ffffff',
-            border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(203, 213, 225, 0.9)',
-            boxShadow: isDark ? '0 20px 40px rgba(0, 0, 0, 0.6)' : '0 15px 35px rgba(0, 0, 0, 0.08)',
+            padding: '20px 24px 60px 24px',
+            maxWidth: '1240px',
+            margin: '0 auto',
+            width: '100%',
           }}
         >
-          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-            <Building2 size={36} color="#059669" style={{ margin: '0 auto 12px auto' }} />
-            <h3 style={{ fontSize: '1.8rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
-              {isRw ? 'Injiza Ishuri cyangwa Ikigo cyawe' : 'Register Your Institution or School'}
-            </h3>
-            <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.98rem' }}>
-              {isRw
-                ? 'Tuzaguha konti y\'ishuri (School Admin Dashboard), aho uzajya winjiza abanyeshuri bawe bakanakora ibizamini bya Polisi.'
-                : 'Connect your driving academy or organization to receive dedicated admin credentials, student seats, and official reporting.'}
-            </p>
-          </div>
-
-          {submitted ? (
+          <div
+            style={{
+              position: 'relative',
+              borderRadius: '28px',
+              overflow: 'hidden',
+              background: journey.bgImageUrl
+                ? `linear-gradient(135deg, rgba(11, 17, 32, 0.94) 0%, rgba(74, 14, 23, 0.90) 50%, rgba(13, 27, 42, 0.96) 100%), url(${journey.bgImageUrl})`
+                : `radial-gradient(ellipse at 85% 15%, ${journey.gradientColor1 || '#5c141e'} 0%, ${journey.gradientColor2 || '#17183b'} 45%, ${journey.gradientColor3 || '#080d1a'} 100%)`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              boxShadow: isDark
+                ? '0 25px 60px -15px rgba(0, 0, 0, 0.8)'
+                : '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.2)',
+              padding: '48px 40px',
+            }}
+          >
+            {/* Ambient decorative glow */}
             <div
               style={{
-                textAlign: 'center',
-                padding: '40px 20px',
-                borderRadius: '20px',
-                background: 'rgba(5, 150, 105, 0.1)',
-                border: '1px solid rgba(5, 150, 105, 0.3)',
+                position: 'absolute',
+                top: '-10%',
+                right: '-5%',
+                width: '450px',
+                height: '450px',
+                borderRadius: '50%',
+                background: `radial-gradient(circle, ${journey.gradientColor1 || '#5c141e'}66 0%, transparent 70%)`,
+                filter: 'blur(50px)',
+                pointerEvents: 'none',
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                bottom: '-15%',
+                left: '10%',
+                width: '400px',
+                height: '400px',
+                borderRadius: '50%',
+                background: `radial-gradient(circle, ${journey.gradientColor2 || '#17183b'}88 0%, transparent 70%)`,
+                filter: 'blur(60px)',
+                pointerEvents: 'none',
+              }}
+            />
+
+            <div
+              style={{
+                position: 'relative',
+                zIndex: 1,
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                gap: '40px',
+                alignItems: 'center',
               }}
             >
-              <CheckCircle2 size={48} color="#059669" style={{ margin: '0 auto 16px auto' }} />
-              <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#059669', marginBottom: '8px' }}>
-                {isRw ? 'Kwiyandikisha kwakiriwe neza!' : 'Registration Successfully Received!'}
-              </h4>
-              <p style={{ color: isDark ? '#cbd5e1' : '#334155', maxWidth: '480px', margin: '0 auto 24px auto', lineHeight: 1.6 }}>
-                {isRw
-                  ? `Urakoze cyane. Umuyobozi ushinzwe amashuri n'ibigo azakuvugisha kuri telefone ${formState.phone} aguhe uburyo bwo gutangira.`
-                  : `Thank you for choosing Sifo Drive. Our institutional partnership director will contact you via ${formState.phone} to finalize onboarding.`}
-              </p>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setSubmitted(false)}
-                style={{ borderRadius: 'var(--radius-lg)' }}
+              {/* Left Column: Picture / Graduate Portrait */}
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                }}
               >
-                {isRw ? 'Ohereza ukundi kwiyandikisha' : 'Submit Another Registration'}
-              </button>
+                <div
+                  style={{
+                    position: 'relative',
+                    width: '100%',
+                    maxWidth: '460px',
+                    borderRadius: '24px',
+                    overflow: 'hidden',
+                    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)',
+                    border: '1px solid rgba(255, 255, 255, 0.18)',
+                  }}
+                >
+                  <img
+                    src={journey.portraitImageUrl || '/images/school-graduates-journey.jpg'}
+                    alt="Sifo Drive Academy Scholars & Graduates"
+                    style={{
+                      width: '100%',
+                      height: 'auto',
+                      maxHeight: '440px',
+                      objectFit: 'cover',
+                      display: 'block',
+                      transition: 'transform 0.4s ease',
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'linear-gradient(to top, rgba(8, 13, 26, 0.7) 0%, transparent 40%)',
+                      pointerEvents: 'none',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Right Column: Text containers and regular text */}
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                {/* 1. Main Headline */}
+                <h2
+                  style={{
+                    fontSize: 'clamp(1.75rem, 3.2vw, 2.45rem)',
+                    fontWeight: 800,
+                    color: '#ffffff',
+                    lineHeight: 1.25,
+                    letterSpacing: '-0.02em',
+                    marginBottom: '14px',
+                  }}
+                >
+                  {isRw
+                    ? (journey.headlineRw || journey.headline)
+                    : (journey.headline || journey.headlineRw)}
+                </h2>
+
+                {/* 2. Description Paragraph */}
+                <p
+                  style={{
+                    fontSize: '0.94rem',
+                    color: 'rgba(241, 245, 249, 0.88)',
+                    lineHeight: 1.65,
+                    marginBottom: '14px',
+                    maxWidth: '560px',
+                  }}
+                >
+                  {isRw
+                    ? (journey.descriptionRw || journey.description)
+                    : (journey.description || journey.descriptionRw)}
+                </p>
+
+                {/* 3. Sub-lead Text */}
+                <p
+                  style={{
+                    fontSize: '0.92rem',
+                    fontWeight: 600,
+                    color: '#ffffff',
+                    marginBottom: '18px',
+                  }}
+                >
+                  {isRw
+                    ? (journey.subLeadRw || journey.subLead)
+                    : (journey.subLead || journey.subLeadRw)}
+                </p>
+
+                {/* 4. White Card (Text Container like in the attached image) */}
+                <div
+                  style={{
+                    background: '#ffffff',
+                    borderRadius: '16px',
+                    padding: '20px 24px',
+                    boxShadow: '0 12px 30px rgba(0, 0, 0, 0.35)',
+                    maxWidth: '430px',
+                    marginBottom: '16px',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: '1.35rem',
+                      fontWeight: 800,
+                      color: '#0f172a',
+                      lineHeight: 1.15,
+                    }}
+                  >
+                    {isRw
+                      ? (journey.intakeMonthRw || journey.intakeMonth)
+                      : (journey.intakeMonth || journey.intakeMonthRw)}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '0.86rem',
+                      fontWeight: 700,
+                      color: '#1e3a8a',
+                      marginTop: '2px',
+                    }}
+                  >
+                    {journey.intakeYear}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '0.84rem',
+                      color: '#475569',
+                      marginTop: '6px',
+                    }}
+                  >
+                    {isRw
+                      ? (journey.intakeStatusRw || journey.intakeStatus)
+                      : (journey.intakeStatus || journey.intakeStatusRw)}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      color: '#b91c1c',
+                      marginTop: '8px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                    }}
+                  >
+                    <span>
+                      {isRw
+                        ? (journey.intakeDeadlineRw || journey.intakeDeadline)
+                        : (journey.intakeDeadline || journey.intakeDeadlineRw)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* 5. Important Callout Container (as shown in the attached image) */}
+                <div
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.95)',
+                    borderRadius: '12px',
+                    padding: '12px 16px',
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '12px',
+                    boxShadow: '0 6px 20px rgba(0, 0, 0, 0.2)',
+                    maxWidth: '520px',
+                    marginBottom: '22px',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '50%',
+                      background: '#0f172a',
+                      color: '#ffffff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                      marginTop: '1px',
+                    }}
+                  >
+                    <Info size={14} />
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '0.76rem',
+                      color: '#0f172a',
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    {isRw
+                      ? (journey.importantNoticeRw || journey.importantNotice)
+                      : (journey.importantNotice || journey.importantNoticeRw)}
+                  </div>
+                </div>
+
+                {/* 6. Action Link (> REGISTER NOW as student onboarding link) */}
+                <div>
+                  {(() => {
+                    const rawLink = journey.actionLink?.trim();
+                    const targetLink = (!rawLink || rawLink === '#enroll-institution') ? '/register' : rawLink;
+                    const isInternal = targetLink.startsWith('/');
+                    const linkStyle: React.CSSProperties = {
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      color: '#ffffff',
+                      fontSize: '0.94rem',
+                      fontWeight: 800,
+                      letterSpacing: '0.04em',
+                      textDecoration: 'none',
+                      transition: 'transform 0.2s ease, color 0.2s ease',
+                      cursor: 'pointer',
+                    };
+                    const linkContent = (
+                      <>
+                        <ChevronRight size={18} />
+                        <span>
+                          {isRw
+                            ? (journey.actionTextRw || 'IYANDIKISHE NONAHA')
+                            : (journey.actionText || 'REGISTER NOW')}
+                        </span>
+                      </>
+                    );
+
+                    return isInternal ? (
+                      <Link
+                        to={targetLink}
+                        style={linkStyle}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.transform = 'translateX(4px)';
+                          e.currentTarget.style.color = '#38bdf8';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.transform = 'translateX(0)';
+                          e.currentTarget.style.color = '#ffffff';
+                        }}
+                      >
+                        {linkContent}
+                      </Link>
+                    ) : (
+                      <a
+                        href={targetLink}
+                        style={linkStyle}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.transform = 'translateX(4px)';
+                          e.currentTarget.style.color = '#38bdf8';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.transform = 'translateX(0)';
+                          e.currentTarget.style.color = '#ffffff';
+                        }}
+                      >
+                        {linkContent}
+                      </a>
+                    );
+                  })()}
+                </div>
+              </div>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '18px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
-                    {isRw ? 'Izina ry\'Ishuri cyangwa Ikigo' : 'Institution / Academy Name'} *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Sifo Auto-Ecole Kigali"
-                    value={formState.institutionName}
-                    onChange={(e) => setFormState({ ...formState, institutionName: e.target.value })}
-                    className="input"
-                    style={{ width: '100%' }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
-                    {isRw ? 'Amazina y\'Uhagarariye Ikigo' : 'Contact Person & Title'} *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Jean Paul Habimana (Director)"
-                    value={formState.contactPerson}
-                    onChange={(e) => setFormState({ ...formState, contactPerson: e.target.value })}
-                    className="input"
-                    style={{ width: '100%' }}
-                  />
+          </div>
+        </section>
+      )}
+
+      {/* Sponsors & Strategic Partners Section (Unified Row, Horizontally Displayed Full Bleed Edge-to-Edge) */}
+      {sponsorsPartners?.enabled !== false && (
+        <section
+          id="sponsors-partners"
+          style={{
+            padding: '48px 0',
+            width: '100%',
+            maxWidth: '100%',
+            margin: '0',
+            position: 'relative',
+            overflow: 'hidden',
+            boxSizing: 'border-box',
+            background: 'linear-gradient(108deg, #0284c7 0%, #0284c7 calc(70% - 3px), #ffffff calc(70% - 3px), #ffffff calc(70% + 3px), #dc2626 calc(70% + 3px), #dc2626 100%)',
+            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 30px -10px rgba(0, 0, 0, 0.35)',
+          }}
+        >
+          {(() => {
+            const allItems = (sponsorsPartners.items && sponsorsPartners.items.length > 0)
+              ? sponsorsPartners.items
+              : [
+                  ...(sponsorsPartners.sponsors || []),
+                  ...(sponsorsPartners.partners || []),
+                ];
+
+            if (allItems.length === 0) return null;
+
+            return (
+              <div style={{ position: 'relative', width: '100%' }}>
+                {/* Horizontal Scroll Controls (Floating circular chevrons - only when multiple items exist) */}
+                {allItems.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => scrollSponsors('left')}
+                      style={{
+                        position: 'absolute',
+                        left: '20px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        zIndex: 20,
+                        width: '44px',
+                        height: '44px',
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid #cbd5e1',
+                        background: isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.96)',
+                        backdropFilter: 'blur(10px)',
+                        boxShadow: isDark
+                          ? '0 8px 24px rgba(0, 0, 0, 0.7)'
+                          : '0 6px 20px rgba(0, 0, 0, 0.15)',
+                        color: isDark ? '#ffffff' : '#0f172a',
+                        cursor: 'pointer',
+                        transition: 'transform 0.18s ease, background 0.18s ease',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
+                      }}
+                      title="Scroll left"
+                      aria-label="Scroll left"
+                    >
+                      <ChevronLeft size={22} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => scrollSponsors('right')}
+                      style={{
+                        position: 'absolute',
+                        right: '20px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        zIndex: 20,
+                        width: '44px',
+                        height: '44px',
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid #cbd5e1',
+                        background: isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.96)',
+                        backdropFilter: 'blur(10px)',
+                        boxShadow: isDark
+                          ? '0 8px 24px rgba(0, 0, 0, 0.7)'
+                          : '0 6px 20px rgba(0, 0, 0, 0.15)',
+                        color: isDark ? '#ffffff' : '#0f172a',
+                        cursor: 'pointer',
+                        transition: 'transform 0.18s ease, background 0.18s ease',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
+                      }}
+                      title="Scroll right"
+                      aria-label="Scroll right"
+                    >
+                      <ChevronRight size={22} />
+                    </button>
+                  </>
+                )}
+
+                {/* Horizontal Row: Stretches all the way to both left & right edges, centralized contents */}
+                <div
+                  ref={sponsorsScrollRef}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    gap: '48px',
+                    alignItems: 'center',
+                    overflowX: 'auto',
+                    padding: '16px 40px',
+                    scrollBehavior: 'smooth',
+                    scrollbarWidth: 'none',
+                    msOverflowStyle: 'none',
+                    WebkitOverflowScrolling: 'touch',
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    justifyContent: allItems.length <= 4 ? 'center' : 'safe center',
+                  }}
+                >
+                  {allItems.map((item) => (
+                    <div
+                      key={item.id}
+                      style={{
+                        flex: '0 0 auto',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '12px',
+                        minWidth: '130px',
+                        maxWidth: '200px',
+                        textAlign: 'center',
+                      }}
+                    >
+                      <div
+                        style={{
+                          height: '56px',
+                          width: '160px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {item.logoUrl ? (
+                          <img
+                            src={item.logoUrl}
+                            alt={item.name}
+                            style={{
+                              maxHeight: '100%',
+                              maxWidth: '100%',
+                              objectFit: 'contain',
+                              display: 'block',
+                            }}
+                          />
+                        ) : (
+                          <Building2 size={42} style={{ color: '#ffffff', opacity: 0.9 }} />
+                        )}
+                      </div>
+                      <span
+                        style={{
+                          fontSize: '0.88rem',
+                          fontWeight: 400,
+                          color: '#ffffff',
+                          textShadow: '0 1px 3px rgba(0, 0, 0, 0.45)',
+                          lineHeight: 1.35,
+                          textAlign: 'center',
+                          wordBreak: 'break-word',
+                        }}
+                      >
+                        {item.name}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '18px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
-                    {isRw ? 'Telefone y\'Akazi' : 'Phone Number'} *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="0788 000 000"
-                    value={formState.phone}
-                    onChange={(e) => setFormState({ ...formState, phone: e.target.value })}
-                    className="input"
-                    style={{ width: '100%' }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
-                    {isRw ? 'Imeri (Email)' : 'Official Email'} *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="director@school.rw"
-                    value={formState.email}
-                    onChange={(e) => setFormState({ ...formState, email: e.target.value })}
-                    className="input"
-                    style={{ width: '100%' }}
-                  />
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '18px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
-                    {isRw ? 'Ubwoko bw\'Ikigo' : 'Institution Type'} *
-                  </label>
-                  <select
-                    value={formState.institutionType}
-                    onChange={(e) => setFormState({ ...formState, institutionType: e.target.value })}
-                    className="input"
-                    style={{ width: '100%' }}
-                  >
-                    <option value="auto_school">{isRw ? 'Ishuri ryigisha gutwara (Driving Academy)' : 'Licensed Driving School'}</option>
-                    <option value="high_school">{isRw ? 'Ishuri ryisumbuye (High School / TVET)' : 'Secondary / TVET School'}</option>
-                    <option value="university">{isRw ? 'Kaminuza cyangwa Ishuri Rikuru' : 'University / Higher Institute'}</option>
-                    <option value="corporate">{isRw ? 'Ikigo cy\'Ubucuruzi cyangwa NGO (Corporate Fleet)' : 'Corporate Company or NGO'}</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
-                    {isRw ? 'Umubare w\'Abanyeshuri ku Kwezi' : 'Estimated Monthly Students'} *
-                  </label>
-                  <select
-                    value={formState.studentVolume}
-                    onChange={(e) => setFormState({ ...formState, studentVolume: e.target.value })}
-                    className="input"
-                    style={{ width: '100%' }}
-                  >
-                    <option value="10-50">10 - 50 {isRw ? 'banyeshuri' : 'students'}</option>
-                    <option value="50-200">50 - 200 {isRw ? 'banyeshuri' : 'students'}</option>
-                    <option value="200-500">200 - 500 {isRw ? 'banyeshuri' : 'students'}</option>
-                    <option value="500+">500+ {isRw ? 'banyeshuri (Large Network)' : 'students'}</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
-                  {isRw ? 'Icyo Wifuza By\'umwihariko' : 'Specific Needs or Integration Inquiries'}
-                </label>
-                <textarea
-                  rows={3}
-                  placeholder={
-                    isRw
-                      ? 'e.g. Twifuza guhuza amashami yacu 3 y\'i Kigali n\'i Musanze...'
-                      : 'e.g. We have 3 branch campuses across Kigali and Musanze and wish to deploy digital theory classrooms...'
-                  }
-                  value={formState.notes}
-                  onChange={(e) => setFormState({ ...formState, notes: e.target.value })}
-                  className="input"
-                  style={{ width: '100%', resize: 'vertical' }}
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="btn btn-primary btn-lg"
-                style={{ width: '100%', justifyContent: 'center', fontWeight: 700, borderRadius: 'var(--radius-xl)', marginTop: '8px' }}
-              >
-                <Send size={18} />
-                <span>{isRw ? 'Ohereza Dosiye y\'Ikigo' : 'Submit Institutional Registration'}</span>
-              </button>
-            </form>
-          )}
-        </div>
-      </section>
+            );
+          })()}
+        </section>
+      )}
 
       <Footer />
     </div>

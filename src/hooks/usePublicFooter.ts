@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
-import type { PublicContactConfig, PublicLegalConfig, PlatformEnvironmentConfig } from '../features/settings/types';
+import type { PublicContactConfig, PublicLegalConfig } from '../features/settings/types';
 import { DEFAULT_PUBLIC_CONTACT, DEFAULT_PUBLIC_LEGAL } from '../features/settings/hooks/useAdminSettingsData';
 import { useTranslation } from '../context/I18nContext';
-
-const STORAGE_KEY = 'sifo_admin_settings_platform_config';
+import { getPlatformConfigSnapshot, subscribePlatformConfig } from '../utils/platformConfigStore';
 
 /**
  * Hook to retrieve and subscribe to real-time Contact & Support and Legal & Regulatory details
@@ -14,90 +13,28 @@ export function usePublicFooter() {
   const isRw = language === 'rw';
 
   const [contactConfig, setContactConfig] = useState<PublicContactConfig>(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed: PlatformEnvironmentConfig = JSON.parse(stored);
-        if (parsed.publicContact) {
-          return { ...DEFAULT_PUBLIC_CONTACT, ...parsed.publicContact };
-        }
-      }
-    } catch {}
-    return DEFAULT_PUBLIC_CONTACT;
+    const snapshot = getPlatformConfigSnapshot();
+    return snapshot.publicContact
+      ? { ...DEFAULT_PUBLIC_CONTACT, ...snapshot.publicContact }
+      : DEFAULT_PUBLIC_CONTACT;
   });
 
   const [legalConfig, setLegalConfig] = useState<PublicLegalConfig>(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed: PlatformEnvironmentConfig = JSON.parse(stored);
-        if (parsed.publicLegal) {
-          return { ...DEFAULT_PUBLIC_LEGAL, ...parsed.publicLegal };
-        }
-      }
-    } catch {}
-    return DEFAULT_PUBLIC_LEGAL;
+    const snapshot = getPlatformConfigSnapshot();
+    return snapshot.publicLegal
+      ? { ...DEFAULT_PUBLIC_LEGAL, ...snapshot.publicLegal }
+      : DEFAULT_PUBLIC_LEGAL;
   });
 
   useEffect(() => {
-    let isMounted = true;
-
-    const fetchLiveConfig = async () => {
-      try {
-        const res = await fetch(`/platform-settings-sync?t=${Date.now()}`);
-        if (res.ok && isMounted) {
-          const data: PlatformEnvironmentConfig = await res.json();
-          if (data) {
-            if (data.publicContact) setContactConfig({ ...DEFAULT_PUBLIC_CONTACT, ...data.publicContact });
-            if (data.publicLegal) setLegalConfig({ ...DEFAULT_PUBLIC_LEGAL, ...data.publicLegal });
-          }
-        }
-      } catch {}
-    };
-    fetchLiveConfig();
-
-    const handleConfigChange = (e: Event) => {
-      try {
-        const customEv = e as CustomEvent<PlatformEnvironmentConfig>;
-        if (customEv?.detail) {
-          if (customEv.detail.publicContact) setContactConfig({ ...DEFAULT_PUBLIC_CONTACT, ...customEv.detail.publicContact });
-          if (customEv.detail.publicLegal) setLegalConfig({ ...DEFAULT_PUBLIC_LEGAL, ...customEv.detail.publicLegal });
-        }
-      } catch {}
-    };
-
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY && e.newValue) {
-        try {
-          const parsed: PlatformEnvironmentConfig = JSON.parse(e.newValue);
-          if (parsed.publicContact) setContactConfig({ ...DEFAULT_PUBLIC_CONTACT, ...parsed.publicContact });
-          if (parsed.publicLegal) setLegalConfig({ ...DEFAULT_PUBLIC_LEGAL, ...parsed.publicLegal });
-        } catch {}
+    return subscribePlatformConfig((config) => {
+      if (config.publicContact) {
+        setContactConfig({ ...DEFAULT_PUBLIC_CONTACT, ...config.publicContact });
       }
-    };
-
-    let broadcast: BroadcastChannel | null = null;
-    try {
-      if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-        broadcast = new BroadcastChannel('sifo_platform_sync');
-        broadcast.onmessage = (event) => {
-          if (event.data?.publicContact) setContactConfig({ ...DEFAULT_PUBLIC_CONTACT, ...event.data.publicContact });
-          if (event.data?.publicLegal) setLegalConfig({ ...DEFAULT_PUBLIC_LEGAL, ...event.data.publicLegal });
-        };
+      if (config.publicLegal) {
+        setLegalConfig({ ...DEFAULT_PUBLIC_LEGAL, ...config.publicLegal });
       }
-    } catch {}
-
-    window.addEventListener('sifo_platform_config_updated', handleConfigChange);
-    window.addEventListener('storage', handleStorageChange);
-
-    return () => {
-      isMounted = false;
-      window.removeEventListener('sifo_platform_config_updated', handleConfigChange);
-      window.removeEventListener('storage', handleStorageChange);
-      if (broadcast) {
-        broadcast.close();
-      }
-    };
+    });
   }, []);
 
   const contact = {

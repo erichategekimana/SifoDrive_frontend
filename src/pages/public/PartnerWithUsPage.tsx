@@ -24,20 +24,37 @@ export const PartnerWithUsPage: React.FC = () => {
   const isRw = language === 'rw';
   const stats = usePublicStats();
 
-  const [formState, setFormState] = useState({
-    partnerType: 'driving_school',
-    organizationName: '',
-    contactName: '',
-    email: '',
+  const [agentFormState, setAgentFormState] = useState({
+    fullName: '',
     phone: '',
-    district: 'Kigali - Gasabo',
-    proposal: '',
+    email: '',
+    businessName: '',
+    nationalId: '',
+    district: '',
+    sector: '',
+    notes: '',
   });
   const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
+  };
+
+  const [institutionFormState, setInstitutionFormState] = useState({
+    institutionName: '',
+    contactPerson: '',
+    email: '',
+    phone: '',
+    institutionType: 'auto_school',
+    studentVolume: '50-200',
+    notes: '',
+  });
+  const [institutionSubmitted, setInstitutionSubmitted] = useState(false);
+
+  const handleInstitutionSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setInstitutionSubmitted(true);
   };
 
   const partnerTiers = [
@@ -363,7 +380,7 @@ export const PartnerWithUsPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Partner Application Form */}
+      {/* Agent Registration Form */}
       <section id="apply-partner" style={{ padding: '60px 24px 90px 24px', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
         <div
           style={{
@@ -377,12 +394,12 @@ export const PartnerWithUsPage: React.FC = () => {
           <div style={{ textAlign: 'center', marginBottom: '32px' }}>
             <Award size={36} color="#0284c7" style={{ margin: '0 auto 12px auto' }} />
             <h3 style={{ fontSize: '1.8rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
-              {isRw ? 'Inyandiko yo Gusaba Ubufatanye' : 'Strategic Partner Expression of Interest'}
+              {isRw ? 'Iyandikishe nk\'Umufatanyabikorwa (Agent)' : 'Agent Registration Application'}
             </h3>
             <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.98rem' }}>
               {isRw
-                ? 'Uzuza iyi fomu, Umuyobozi w\'Ubufatanye muri Sifo Drive azagusubiza mu masaha 24.'
-                : 'Complete the form below. Our institutional partnerships team will review your proposal and respond within 24 hours.'}
+                ? 'Uzuza amakuru yawe kugira ngo wemererwe gukora nk\'umuhuzabikorwa wa Sifo Drive (Field Agent) mu gace kawe.'
+                : 'Complete the form below to apply for an approved Sifo Drive Agent account (Field Kiosk & Service Concierge).'}
             </p>
           </div>
 
@@ -398,12 +415,12 @@ export const PartnerWithUsPage: React.FC = () => {
             >
               <CheckCircle2 size={48} color="#059669" style={{ margin: '0 auto 16px auto' }} />
               <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#059669', marginBottom: '8px' }}>
-                {isRw ? 'Dosiye y\'Ubufatanye Yakiriwe Neza!' : 'Partnership Application Received!'}
+                {isRw ? 'Ubusabe bwo Kuba Agent Bwakiriwe!' : 'Agent Registration Received!'}
               </h4>
               <p style={{ color: isDark ? '#cbd5e1' : '#334155', maxWidth: '480px', margin: '0 auto 24px auto', lineHeight: 1.6 }}>
                 {isRw
-                  ? `Urakoze ${formState.contactName || 'mufatanyabikorwa'}. Dosiye yawe yashyikirijwe ubuyobozi bwa Sifo Drive, tuzaguhamagara kuri ${formState.phone}.`
-                  : `Thank you ${formState.contactName || 'Partner'}. Your proposal has been transmitted to executive management. We look forward to collaborating.`}
+                  ? `Urakoze ${agentFormState.fullName || 'mufatanyabikorwa'}. Ubusabe bwawe bwo kuba Agent bwakiriwe, ubuyobozi buzagusuzumira bukuvugishe kuri ${agentFormState.phone}.`
+                  : `Thank you ${agentFormState.fullName || 'Applicant'}. Your Agent registration request has been submitted for approval. Our team will contact you at ${agentFormState.phone}.`}
               </p>
               <button
                 type="button"
@@ -419,61 +436,28 @@ export const PartnerWithUsPage: React.FC = () => {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '18px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
-                    {isRw ? 'Icyiciro cy\'Ubufatanye' : 'Partnership Category'} *
-                  </label>
-                  <select
-                    value={formState.partnerType}
-                    onChange={(e) => setFormState({ ...formState, partnerType: e.target.value })}
-                    className="input"
-                    style={{ width: '100%' }}
-                  >
-                    <option value="driving_school">{isRw ? 'Ishuri ryo Gutwara (Auto-École)' : 'Licensed Driving School'}</option>
-                    <option value="instructor">{isRw ? 'Umwarimu Wihariye (Certified Instructor)' : 'Independent Certified Instructor'}</option>
-                    <option value="corporate">{isRw ? 'Ikigo cy\'Ubucuruzi cyangwa NGO (Corporate Fleet)' : 'Corporate Fleet / NGO Operator'}</option>
-                    <option value="financial">{isRw ? 'Banki / Ubwishingizi (FinTech & Insurance)' : 'Financial & Insurance Partner'}</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
-                    {isRw ? 'Izina ry\'Ishuri cyangwa Ikigo' : 'Organization / Brand Name'} *
+                    {isRw ? 'Amazina Yuzuye' : 'Full Name'} *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Kigali Safe Drivers Association"
-                    value={formState.organizationName}
-                    onChange={(e) => setFormState({ ...formState, organizationName: e.target.value })}
-                    className="input"
-                    style={{ width: '100%' }}
-                  />
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '18px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
-                    {isRw ? 'Amazina y\'Uhagarariye Ikigo' : 'Contact Person & Title'} *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Marie Claire Mukamana"
-                    value={formState.contactName}
-                    onChange={(e) => setFormState({ ...formState, contactName: e.target.value })}
+                    placeholder="e.g. Jean Claude Mugabo"
+                    value={agentFormState.fullName}
+                    onChange={(e) => setAgentFormState({ ...agentFormState, fullName: e.target.value })}
                     className="input"
                     style={{ width: '100%' }}
                   />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
-                    {isRw ? 'Telefone yo Kuvuganiraho' : 'Direct Phone Number'} *
+                    {isRw ? 'Telefone yo Kuvuganiraho' : 'Phone Number'} *
                   </label>
                   <input
                     type="tel"
                     required
                     placeholder="0788 000 000"
-                    value={formState.phone}
-                    onChange={(e) => setFormState({ ...formState, phone: e.target.value })}
+                    value={agentFormState.phone}
+                    onChange={(e) => setAgentFormState({ ...agentFormState, phone: e.target.value })}
                     className="input"
                     style={{ width: '100%' }}
                   />
@@ -483,28 +467,29 @@ export const PartnerWithUsPage: React.FC = () => {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '18px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
-                    {isRw ? 'Imeri (Email)' : 'Official Email'} *
+                    {isRw ? 'Imeri (Email)' : 'Email Address'} *
                   </label>
                   <input
                     type="email"
                     required
-                    placeholder="contact@organization.rw"
-                    value={formState.email}
-                    onChange={(e) => setFormState({ ...formState, email: e.target.value })}
+                    placeholder="agent@example.com"
+                    value={agentFormState.email}
+                    onChange={(e) => setAgentFormState({ ...agentFormState, email: e.target.value })}
                     className="input"
                     style={{ width: '100%' }}
                   />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
-                    {isRw ? 'Akarere n\'Intara' : 'District / Operational Territory'} *
+                    {isRw ? 'Nomero y\'Indangamuntu (16)' : 'National ID (16 Digits)'} *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="Kigali - Gasabo"
-                    value={formState.district}
-                    onChange={(e) => setFormState({ ...formState, district: e.target.value })}
+                    maxLength={16}
+                    placeholder="1199..."
+                    value={agentFormState.nationalId}
+                    onChange={(e) => setAgentFormState({ ...agentFormState, nationalId: e.target.value })}
                     className="input"
                     style={{ width: '100%' }}
                   />
@@ -513,18 +498,63 @@ export const PartnerWithUsPage: React.FC = () => {
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
-                  {isRw ? 'Ibisobanuro ku Mishinga cyangwa Ubufatanye' : 'Partnership Proposal & Scope'} *
+                  {isRw ? 'Izina ry\'Ibiro / Kiosk (Business / Agency Name)' : 'Business / Agency Name'} *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Remera Kiosk Services"
+                  value={agentFormState.businessName}
+                  onChange={(e) => setAgentFormState({ ...agentFormState, businessName: e.target.value })}
+                  className="input"
+                  style={{ width: '100%' }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '18px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
+                    {isRw ? 'Akarere (District)' : 'District'} *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Gasabo"
+                    value={agentFormState.district}
+                    onChange={(e) => setAgentFormState({ ...agentFormState, district: e.target.value })}
+                    className="input"
+                    style={{ width: '100%' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
+                    {isRw ? 'Umurenge (Sector)' : 'Sector'} *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Remera"
+                    value={agentFormState.sector}
+                    onChange={(e) => setAgentFormState({ ...agentFormState, sector: e.target.value })}
+                    className="input"
+                    style={{ width: '100%' }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
+                  {isRw ? 'Ibindi Bisobanuro (Uburambe cyangwa Aho Ukorera)' : 'Additional Notes (Location / Experience)'}
                 </label>
                 <textarea
-                  rows={4}
-                  required
+                  rows={3}
                   placeholder={
                     isRw
-                      ? 'e.g. Dufite amakamyo 20 akora mu turere dutandukanye, twifuza ko abashoferi bacu bakorerwa isuzuma ryo kwirinda impanuka...'
-                      : 'e.g. We operate a commercial logistics fleet of 20 heavy trucks and wish to implement ongoing defensive safety audits for our drivers...'
+                      ? 'e.g. Nkorera hafi ya Gare ya Remera, mfite uburambe mu gufasha abakiliya muri serivisi za Irembo...'
+                      : 'e.g. Operating near Remera Taxi Park with experience assisting candidates with digital services...'
                   }
-                  value={formState.proposal}
-                  onChange={(e) => setFormState({ ...formState, proposal: e.target.value })}
+                  value={agentFormState.notes}
+                  onChange={(e) => setAgentFormState({ ...agentFormState, notes: e.target.value })}
                   className="input"
                   style={{ width: '100%', resize: 'vertical' }}
                 />
@@ -536,7 +566,188 @@ export const PartnerWithUsPage: React.FC = () => {
                 style={{ width: '100%', justifyContent: 'center', fontWeight: 700, borderRadius: 'var(--radius-xl)', marginTop: '8px' }}
               >
                 <Send size={18} />
-                <span>{isRw ? 'Ohereza Icyifuzo cy\'Ubufatanye' : 'Submit Partnership Application'}</span>
+                <span>{isRw ? 'Ohereza Ubusabe bwo Kuba Agent' : 'Submit Agent Registration'}</span>
+              </button>
+            </form>
+          )}
+        </div>
+      </section>
+
+      {/* Institutional Partnership Registration Form */}
+      <section id="enroll-institution" style={{ padding: '0 24px 90px 24px', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
+        <div
+          style={{
+            borderRadius: '28px',
+            padding: '40px',
+            background: isDark ? 'rgba(15, 23, 42, 0.85)' : '#ffffff',
+            border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(203, 213, 225, 0.9)',
+            boxShadow: isDark ? '0 20px 40px rgba(0, 0, 0, 0.6)' : '0 15px 35px rgba(0, 0, 0, 0.08)',
+          }}
+        >
+          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+            <Building2 size={36} color="#059669" style={{ margin: '0 auto 12px auto' }} />
+            <h3 style={{ fontSize: '1.8rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
+              {isRw ? 'Injiza Ishuri cyangwa Ikigo cyawe' : 'Register Your Institution or School'}
+            </h3>
+            <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.98rem' }}>
+              {isRw
+                ? 'Tuzaguha konti y\'ishuri (School Admin Dashboard), aho uzajya winjiza abanyeshuri bawe bakanakora ibizamini bya Polisi.'
+                : 'Connect your driving academy or organization to receive dedicated admin credentials, student seats, and official reporting.'}
+            </p>
+          </div>
+
+          {institutionSubmitted ? (
+            <div
+              style={{
+                textAlign: 'center',
+                padding: '40px 20px',
+                borderRadius: '20px',
+                background: 'rgba(5, 150, 105, 0.1)',
+                border: '1px solid rgba(5, 150, 105, 0.3)',
+              }}
+            >
+              <CheckCircle2 size={48} color="#059669" style={{ margin: '0 auto 16px auto' }} />
+              <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#059669', marginBottom: '8px' }}>
+                {isRw ? 'Kwiyandikisha kwakiriwe neza!' : 'Registration Successfully Received!'}
+              </h4>
+              <p style={{ color: isDark ? '#cbd5e1' : '#334155', maxWidth: '480px', margin: '0 auto 24px auto', lineHeight: 1.6 }}>
+                {isRw
+                  ? `Urakoze cyane. Umuyobozi ushinzwe amashuri n'ibigo azakuvugisha kuri telefone ${institutionFormState.phone} aguhe uburyo bwo gutangira.`
+                  : `Thank you for choosing Sifo Drive. Our institutional partnership director will contact you via ${institutionFormState.phone} to finalize onboarding.`}
+              </p>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setInstitutionSubmitted(false)}
+                style={{ borderRadius: 'var(--radius-lg)' }}
+              >
+                {isRw ? 'Ohereza ukundi kwiyandikisha' : 'Submit Another Registration'}
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleInstitutionSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '18px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
+                    {isRw ? 'Izina ry\'Ishuri cyangwa Ikigo' : 'Institution / Academy Name'} *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Sifo Auto-Ecole Kigali"
+                    value={institutionFormState.institutionName}
+                    onChange={(e) => setInstitutionFormState({ ...institutionFormState, institutionName: e.target.value })}
+                    className="input"
+                    style={{ width: '100%' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
+                    {isRw ? 'Amazina y\'Uhagarariye Ikigo' : 'Contact Person & Title'} *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Jean Paul Habimana (Director)"
+                    value={institutionFormState.contactPerson}
+                    onChange={(e) => setInstitutionFormState({ ...institutionFormState, contactPerson: e.target.value })}
+                    className="input"
+                    style={{ width: '100%' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '18px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
+                    {isRw ? 'Telefone y\'Akazi' : 'Phone Number'} *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="0788 000 000"
+                    value={institutionFormState.phone}
+                    onChange={(e) => setInstitutionFormState({ ...institutionFormState, phone: e.target.value })}
+                    className="input"
+                    style={{ width: '100%' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
+                    {isRw ? 'Imeri (Email)' : 'Official Email'} *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="director@school.rw"
+                    value={institutionFormState.email}
+                    onChange={(e) => setInstitutionFormState({ ...institutionFormState, email: e.target.value })}
+                    className="input"
+                    style={{ width: '100%' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '18px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
+                    {isRw ? 'Ubwoko bw\'Ikigo' : 'Institution Type'} *
+                  </label>
+                  <select
+                    value={institutionFormState.institutionType}
+                    onChange={(e) => setInstitutionFormState({ ...institutionFormState, institutionType: e.target.value })}
+                    className="input"
+                    style={{ width: '100%' }}
+                  >
+                    <option value="auto_school">{isRw ? 'Ishuri ryigisha gutwara (Driving Academy)' : 'Licensed Driving School'}</option>
+                    <option value="high_school">{isRw ? 'Ishuri ryisumbuye (High School / TVET)' : 'Secondary / TVET School'}</option>
+                    <option value="university">{isRw ? 'Kaminuza cyangwa Ishuri Rikuru' : 'University / Higher Institute'}</option>
+                    <option value="corporate">{isRw ? 'Ikigo cy\'Ubucuruzi cyangwa NGO (Corporate Fleet)' : 'Corporate Company or NGO'}</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
+                    {isRw ? 'Umubare w\'Abanyeshuri ku Kwezi' : 'Estimated Monthly Students'} *
+                  </label>
+                  <select
+                    value={institutionFormState.studentVolume}
+                    onChange={(e) => setInstitutionFormState({ ...institutionFormState, studentVolume: e.target.value })}
+                    className="input"
+                    style={{ width: '100%' }}
+                  >
+                    <option value="10-50">10 - 50 {isRw ? 'banyeshuri' : 'students'}</option>
+                    <option value="50-200">50 - 200 {isRw ? 'banyeshuri' : 'students'}</option>
+                    <option value="200-500">200 - 500 {isRw ? 'banyeshuri' : 'students'}</option>
+                    <option value="500+">500+ {isRw ? 'banyeshuri (Large Network)' : 'students'}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
+                  {isRw ? 'Icyo Wifuza By\'umwihariko' : 'Specific Needs or Integration Inquiries'}
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder={
+                    isRw
+                      ? 'e.g. Twifuza guhuza amashami yacu 3 y\'i Kigali n\'i Musanze...'
+                      : 'e.g. We have 3 branch campuses across Kigali and Musanze and wish to deploy digital theory classrooms...'
+                  }
+                  value={institutionFormState.notes}
+                  onChange={(e) => setInstitutionFormState({ ...institutionFormState, notes: e.target.value })}
+                  className="input"
+                  style={{ width: '100%', resize: 'vertical' }}
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="btn btn-primary btn-lg"
+                style={{ width: '100%', justifyContent: 'center', fontWeight: 700, borderRadius: 'var(--radius-xl)', marginTop: '8px' }}
+              >
+                <Send size={18} />
+                <span>{isRw ? 'Ohereza Dosiye y\'Ikigo' : 'Submit Institutional Registration'}</span>
               </button>
             </form>
           )}

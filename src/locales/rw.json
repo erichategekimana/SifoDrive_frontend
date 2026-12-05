@@ -117,6 +117,9 @@
     "lastName": "Izina Rikuru",
     "nationalId": "Numero y'Indangamuntu (Imibare 16)",
     "nationalIdHint": "Irakenerwa mu kwiyandikisha ku kizamini cy'amategeko kuri Irembo",
+    "email": "Imeri (Bikunze)",
+    "emailPlaceholder": "urugero@email.com",
+    "emailHint": "Bikunze: Kwakira amatangazo n'inyemezabwishyu",
     "password": "Ijambobanga (Byibuze inyuguti 8)",
     "acceptTerms": "Nemeye Amabwiriza n'Amategeko Agenga Imikoreshereze y'urubuga.",
     "acceptPrivacy": "Nemeye Politiki y'Ubwiteganyirize (Itegeko N° 058/2021) ryo kubika umwirondoro n'indangamuntu.",
@@ -574,6 +577,7 @@
       "users": "Urutonde rw'Abakoresha",
       "agentsStaff": "Abakozi & Abahagarikizi",
       "sms": "Itumanaho rya SMS",
+      "newsroom": "Ibiro by'Amakuru",
       "audit": "Umutekano & Raporo z'Ibyakozwe",
       "settings": "Igenamiterere",
       "footerBadge": "Uburyo bw'Umuyobozi w'Amasomo"

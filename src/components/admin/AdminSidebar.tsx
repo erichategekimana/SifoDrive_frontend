@@ -18,6 +18,7 @@ import {
   LifeBuoy,
   Radio,
   HelpCircle,
+  Newspaper,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from '../../context/I18nContext';
@@ -46,6 +47,7 @@ export const AdminSidebar: React.FC = () => {
     { to: '/admin/quizzes', label: 'Quiz Bank', icon: <HelpCircle size={18} /> },
     { to: '/admin/examinations', label: t('admin.sidebar.examinations'), icon: <Award size={18} /> },
     { to: '/admin/schedules', label: t('admin.sidebar.schedules'), icon: <CalendarDays size={18} /> },
+    { to: '/admin/newsroom', label: t('admin.sidebar.newsroom') || 'Newsroom', icon: <Newspaper size={18} /> },
     { to: '/admin/sms', label: t('admin.sidebar.sms'), icon: <MessageSquare size={18} /> },
     { to: '/admin/audit', label: t('admin.sidebar.audit'), icon: <ShieldCheck size={18} /> },
     { to: '/admin/settings', label: t('admin.sidebar.settings'), icon: <Settings size={18} /> },
@@ -59,6 +61,7 @@ export const AdminSidebar: React.FC = () => {
     { to: '/admin/examinations', label: t('admin.sidebar.examinations'), icon: <Award size={18} /> },
     { to: '/admin/schedules', label: t('admin.sidebar.schedules'), icon: <CalendarDays size={18} /> },
     { to: '/admin/live-classes', label: t('admin.sidebar.liveClasses'), icon: <Video size={18} /> },
+    { to: '/admin/newsroom', label: t('admin.sidebar.newsroom') || 'Newsroom', icon: <Newspaper size={18} /> },
     { to: '/admin/analytics', label: t('admin.sidebar.analytics'), icon: <TrendingUp size={18} /> },
   ];
 

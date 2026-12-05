@@ -132,6 +132,7 @@ export class AuthService {
     first_name: string;
     last_name: string;
     phone_number: string;
+    email?: string;
     password?: string;
     terms_of_service_accepted: boolean;
     privacy_policy_accepted: boolean;

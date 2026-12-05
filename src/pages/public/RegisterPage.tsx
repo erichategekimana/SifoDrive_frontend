@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { UserPlus, Phone, Lock, User as UserIcon, KeyRound, ArrowRight, AlertCircle, RotateCcw } from 'lucide-react';
+import { UserPlus, Phone, Lock, User as UserIcon, KeyRound, ArrowRight, AlertCircle, RotateCcw, Mail } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useTranslation } from '../../context/I18nContext';
@@ -21,7 +21,7 @@ export const RegisterPage: React.FC = () => {
   const [lastName, setLastName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [password, setPassword] = useState('');
-  const [nationalId, setNationalId] = useState('');
+  const [email, setEmail] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [otpCode, setOtpCode] = useState('');
@@ -73,10 +73,11 @@ export const RegisterPage: React.FC = () => {
           first_name: firstName.trim(),
           last_name: lastName.trim(),
           phone_number: cleanPhone,
+          email: email.trim() || undefined,
           password: password || undefined,
           terms_of_service_accepted: true,
           privacy_policy_accepted: true,
-          national_id: nationalId.trim() || undefined,
+          national_id: undefined,
         });
       }
 
@@ -170,11 +171,11 @@ export const RegisterPage: React.FC = () => {
               <UserPlus size={28} color="var(--primary)" />
             </div>
             <h2>{t('auth.registerTitle')}</h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '6px' }}>
-              {step === 'FORM'
-                ? t('auth.registerSubtitle')
-                : `${t('auth.loginSubtitleOtp')}: ${phoneNumber}`}
-            </p>
+            {step !== 'FORM' && (
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '6px' }}>
+                {`${t('auth.loginSubtitleOtp')}: ${phoneNumber}`}
+              </p>
+            )}
           </div>
 
           {step === 'FORM' && (
@@ -280,12 +281,13 @@ export const RegisterPage: React.FC = () => {
 
               {accountType === 'STUDENT' && (
                 <Input
-                  label={t('auth.nationalId')}
-                  placeholder="1 199X 8 0000000 0 00"
-                  maxLength={16}
-                  value={nationalId}
-                  onChange={(e) => setNationalId(e.target.value.replace(/\D/g, ''))}
-                  hint={t('auth.nationalIdHint')}
+                  label={t('auth.email') || 'Email (Optional)'}
+                  type="email"
+                  placeholder={t('auth.emailPlaceholder') || 'example@email.com'}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  icon={<Mail size={16} />}
+                  hint={t('auth.emailHint') || 'Optional: To receive official notifications and updates'}
                 />
               )}
 

@@ -1,5 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useToast } from '../../../context/ToastContext';
+import {
+  getPlatformConfigSnapshot,
+  persistPlatformConfigToLocal,
+  ensurePlatformConfigLoaded,
+} from '../../../utils/platformConfigStore';
 import type {
   SettingsTab,
   SubscriptionPlan,
@@ -19,6 +24,13 @@ import type {
   PublicAgentServicesConfig,
   PublicSchoolProgramConfig,
   SchoolProgramHeroSlide,
+  SchoolProgramBottomStripConfig,
+  SchoolProgramPillar,
+  SchoolProgramJourneySection,
+  SchoolProgramSponsorsPartnersSection,
+  NewsArticle,
+  NewsCategoryItem,
+  PublicNewsroomConfig,
   AgentServiceStep,
   AgentServicesBookingFormConfig,
   AgentServiceOption,
@@ -273,8 +285,8 @@ export const DEFAULT_PUBLIC_AGENT_SERVICES: PublicAgentServicesConfig = {
 export const DEFAULT_SCHOOL_PROGRAM_SLIDES: SchoolProgramHeroSlide[] = [
   {
     id: 'slide-1',
-    mediaType: 'video',
-    mediaUrl: 'https://assets.mixkit.co/videos/preview/mixkit-car-traveling-on-the-asphalt-road-in-the-countryside-41581-large.mp4',
+    mediaType: 'image',
+    mediaUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1920&q=80',
     posterUrl: '/default-public-bg.jpg',
     badge: 'GERAYO AMAHORO & POLICE EXAM ALIGNED',
     badgeRw: 'BYEMEWE NA POLISI Y\'U RWANDA & GERAYO AMAHORO',
@@ -325,6 +337,177 @@ export const DEFAULT_SCHOOL_PROGRAM_SLIDES: SchoolProgramHeroSlide[] = [
   },
 ];
 
+export const DEFAULT_SCHOOL_PROGRAM_PILLARS: SchoolProgramPillar[] = [
+  {
+    id: 'pillar-auto-schools',
+    badge: 'Auto-Schools',
+    badgeRw: 'Amashuri yo Gutwara',
+    title: 'Driving School Digital Partner Hub',
+    titleRw: 'Guhuza Ishuri n\'Ikoranabuhanga rya Sifo',
+    desc: 'Empower your driving academy with our turnkey digital LMS, standardized police mock tests, real-time student tracking, and automated progress reports.',
+    descRw: 'Amashuri yo gutwara ibinyabiziga yemewe akoresha sisitemu ya Sifo Drive mu kwigisha amategeko, gutanga ibizamini bya Polisi, no gukurikirana intambwe ya buri munyeshuri.',
+    highlights: [
+      'Official 161 Presidential Order articles & 64 standardized road signs',
+      '400+ simulated police exam questions with visual diagrams',
+      'Tamper-proof verifiable digital academy certificates',
+      'Institutional bulk credit pricing for enrolled student cohorts',
+    ],
+    highlightsRw: [
+      'Integanyanyigisho yuzuye y\'amategeko 161 n\'ibyapa 64',
+      'Ibizamini 400+ bya Polisi bikorwa kuri telefone cyangwa mudasobwa',
+      'Icyemezo (Certificate) cy\'ishuri kigenzurwa ku ikoranabuhanga',
+      'Kugabanyirizwa ibiciro ku munyeshuri (Bulk Student Discount)',
+    ],
+  },
+  {
+    id: 'pillar-youth-literacy',
+    badge: 'Youth Literacy',
+    badgeRw: 'Urubyiruko mu Mashuri',
+    title: 'High School & University Youth Program',
+    titleRw: 'Gahunda y\'Amashuri Yisumbuye na Kaminuza',
+    desc: 'Equipping secondary school graduates and university students across Rwanda with essential road safety knowledge and provisional driver licenses before employment.',
+    descRw: 'Gufasha abanyeshuri barangije amashuri yisumbuye na za Kaminuza kubona uruhushya rw\'agateganyo (Provisional) mbere yo kwinjira ku isoko ry\'umurimo.',
+    highlights: [
+      'Flexible holiday bootcamps & weekend theory crash courses',
+      'Direct partnership with secondary schools and higher learning institutes',
+      'Full alignment with the national Gerayo Amahoro safety curriculum',
+      'Subsidized installment tuition for student associations',
+    ],
+    highlightsRw: [
+      'Amasomo yoroheje ateganyijwe mu biruhuko cyangwa muri wikendi',
+      'Ubufatanye n\'inzego z\'uburezi n\'amashuri akomeye mu Rwanda',
+      'Gushyigikira ubukangurambaga bwa Gerayo Amahoro',
+      'Uburyo bwihariye bwo kwishyura buhoro buhoro',
+    ],
+  },
+  {
+    id: 'pillar-corporate-fleet',
+    badge: 'Corporate Fleet',
+    badgeRw: 'Ibigo n\'Inganda',
+    title: 'Corporate Fleet & Defensive Safety',
+    titleRw: 'Amahugurwa y\'Abashoferi b\'Ibigo n\'Imishinga',
+    desc: 'Custom enterprise programs for transport fleets, NGOs, and corporate teams focused on defensive driving, hazard prevention, fuel economics, and risk audits.',
+    descRw: 'Gutoza no gusuzuma abashoferi b\'ibigo by\'ubucuruzi, imiryango itegamiye kuri Leta (NGOs), na za Minisiteri mu kwirinda impanuka no kubungabunga ibinyabiziga.',
+    highlights: [
+      'Pre-employment driving competency and reaction assessments',
+      'Defensive road safety, extreme weather, and night driving drills',
+      'Eco-driving techniques to optimize fuel efficiency & maintenance',
+      'Comprehensive corporate driver safety and compliance audit report',
+    ],
+    highlightsRw: [
+      'Isuzumabushobozi ry\'abashoferi mbere yo kubaha akazi',
+      'Amasomo yo kwirinda impanuka no gutwara mu bihe bitoroshye',
+      'Uburyo bwo kuzigama lisanzi no kubungabunga moteri',
+      'Raporo irambuye y\'imyitwarire y\'umushoferi (Driver Risk Audit)',
+    ],
+  },
+  {
+    id: 'pillar-master-instructors',
+    badge: 'Master Instructors',
+    badgeRw: 'Abarimu b\'Umwuga',
+    title: 'Instructor Pedagogy & Certification',
+    titleRw: 'Kunoza Ubushobozi bw\'Abarimu (Instructor Academy)',
+    desc: 'Continuing professional education for driving tutors covering modern pedagogical methods, road psychology, candidate stress management, and first aid.',
+    descRw: 'Amahugurwa ku barimu basanzwe bigisha gutwara ibinyabiziga ku buryo bwo kwigisha bugezweho, imyitwarire n\'ubutabazi bw\'ibanze.',
+    highlights: [
+      'Inclusive teaching strategies for non-literate candidates',
+      'Emergency road first-aid and trauma response certification',
+      'Digital teaching tool mastery: simulators, tablet logs, video analysis',
+      'Listing in the official Sifo Drive Verified Master Instructor directory',
+    ],
+    highlightsRw: [
+      'Uburyo bwo gusobanurira amategeko abanyeshuri bafite ingorane zo gusoma',
+      'Ubutabazi bw\'ibanze mu gihe cy\'impanuka (First Aid Certification)',
+      'Imikoreshereze y\'ibikoresho bigezweho by\'ikoranabuhanga',
+      'Kwandikwa mu gitabo cy\'abarimu bemewe na Sifo Drive',
+    ],
+  },
+];
+
+export const DEFAULT_SCHOOL_PROGRAM_JOURNEY: SchoolProgramJourneySection = {
+  enabled: true,
+  bgImageUrl: '',
+  portraitImageUrl: '/images/school-graduates-journey.jpg',
+  gradientColor1: '#5c141e',
+  gradientColor2: '#17183b',
+  gradientColor3: '#080d1a',
+  headline: 'Begin your driving certification journey with Sifo Drive',
+  headlineRw: 'Tangira urugendo rwo kwiga no kubona uruhushya rwo gutwara na Sifo Drive',
+  description: 'Sifo Drive Rwanda is a premier driver education and examination preparation platform based in Kigali, Rwanda. Our standardized testing curriculum and institutional partner programs are accredited and built in full compliance with Presidential Order No. 85/01 and official Rwanda National Police testing standards.',
+  descriptionRw: 'Sifo Drive Rwanda ni ikigo cy\'ikoranabuhanga kinyuranye cyigisha gutwara ibinyabiziga giherereye i Kigali mu Rwanda. Gahunda zacu z\'amasomo n\'ubufatanye n\'amashuri byubahiriza 100% Iteka rya Perezida No 85/01 n\'amabwiriza ya Polisi y\'Igihugu.',
+  subLead: 'Start your registration with Sifo Drive through any of the following intakes.',
+  subLeadRw: 'Tangira kwiyandikisha muri gahunda ya Sifo Drive binyuze mu matsinda akurikira.',
+  intakeMonth: 'January',
+  intakeMonthRw: 'Mutarama',
+  intakeYear: '2027 Intake',
+  intakeStatus: 'Applications open and ongoing.',
+  intakeStatusRw: 'Kwiyandikisha birafunguye kandi birakomeje.',
+  intakeDeadline: 'Applications close: 30th November, 2026',
+  intakeDeadlineRw: 'Kwiyandikisha bizarangira: 30 Ugushyingo 2026',
+  importantNotice: 'IMPORTANT: Sifo Drive does not ask for money through unofficial agents or work with intermediaries that ask for recruitment fees. All official applications are processed directly through this verified portal.',
+  importantNoticeRw: 'ICYITONDERWA: Sifo Drive ntisaba amafaranga binyuze mu bamamyi cyangwa abantu batemewe. Kwiyandikisha kwose k\'umunyeshuri cyangwa ikigo gukorwa mu buryo bweruye binyuze kuri iyi paji.',
+  actionText: 'REGISTER NOW',
+  actionTextRw: 'IYANDIKISHE NONAHA',
+  actionLink: '/register',
+};
+
+export const DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS: SchoolProgramSponsorsPartnersSection = {
+  enabled: true,
+  items: [
+    {
+      id: 'sp-1',
+      name: 'Rwanda National Police (RNP)',
+      logoUrl: '',
+    },
+    {
+      id: 'sp-2',
+      name: 'Ministry of Infrastructure (MININFRA)',
+      logoUrl: '',
+    },
+    {
+      id: 'sp-3',
+      name: 'BK Group Plc',
+      logoUrl: '',
+    },
+    {
+      id: 'sp-4',
+      name: 'Radiant Insurance Rwanda',
+      logoUrl: '',
+    },
+    {
+      id: 'sp-5',
+      name: 'Association of Driving Schools (ANPER)',
+      logoUrl: '',
+    },
+    {
+      id: 'sp-6',
+      name: 'African Leadership University (ALU)',
+      logoUrl: '',
+    },
+    {
+      id: 'sp-7',
+      name: 'University of Rwanda (UR)',
+      logoUrl: '',
+    },
+    {
+      id: 'sp-8',
+      name: 'IremboGov Digital Services',
+      logoUrl: '',
+    },
+  ],
+};
+
+export const DEFAULT_SCHOOL_PROGRAM_BOTTOM_STRIP: SchoolProgramBottomStripConfig = {
+  enabled: true,
+  academiesCountText: '40+ Accredited Driving Academies',
+  academiesCountTextRw: 'Amashuri 40+ Yemewe mu Gihugu',
+  candidatesCountText: '15,000+ Candidates Enrolled',
+  candidatesCountTextRw: 'Abanyeshuri 15,000+ Biyandikishije',
+  actionText: 'Register Now',
+  actionTextRw: 'Iyandikishe Ubu',
+  actionLink: '/register',
+};
+
 export const DEFAULT_PUBLIC_SCHOOL_PROGRAM: PublicSchoolProgramConfig = {
   useCustomBackground: true,
   backgroundType: 'slideshow',
@@ -335,6 +518,10 @@ export const DEFAULT_PUBLIC_SCHOOL_PROGRAM: PublicSchoolProgramConfig = {
   overlayGradient: true,
   slideshowInterval: 8,
   slides: DEFAULT_SCHOOL_PROGRAM_SLIDES,
+  bottomStrip: DEFAULT_SCHOOL_PROGRAM_BOTTOM_STRIP,
+  pillars: DEFAULT_SCHOOL_PROGRAM_PILLARS,
+  journeySection: DEFAULT_SCHOOL_PROGRAM_JOURNEY,
+  sponsorsPartners: DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS,
 };
 
 export const DEFAULT_PUBLIC_LEGAL: PublicLegalConfig = {
@@ -485,6 +672,248 @@ export const DEFAULT_PUBLIC_NAV_TABS: PublicNavTabConfig[] = [
   },
 ];
 
+export const DEFAULT_NEWSROOM_CATEGORIES: NewsCategoryItem[] = [
+  { id: 'press_release', label: { en: 'Press Release', rw: 'Itangazo rya Press' } },
+  { id: 'gallery', label: { en: 'Gallery', rw: 'Amafoto' } },
+  { id: 'notices', label: { en: 'Notices', rw: 'Amatangazo' } },
+  { id: 'publications', label: { en: 'Publications', rw: 'Inyandiko' } },
+];
+
+export const DEFAULT_NEWSROOM_ARTICLES: NewsArticle[] = [
+  {
+    id: 'news-1',
+    category: 'publications',
+    badge: { en: 'Statutory Decree', rw: 'Iteka rya Perezida' },
+    title: {
+      en: 'Presidential Order No. 85/01: Key Provisions for Commercial Heavy Vehicles and Overtaking Protocols',
+      rw: 'Iteka rya Perezida No 85/01: Ingingo z\'ingenzi zireba amakamyo manini no kunyuranaho mu muhanda',
+    },
+    summary: {
+      en: 'A deep-dive regulatory analysis into Article 56 bis and speed limits on Kigali expressways, highlighting candidate compliance for provisional exam questions.',
+      rw: 'Isesengura ry\'ingingo ya 56 bis n\'umuvuduko wemewe ku mihanda migari ya Kigali, n\'uburyo abakandida bakwiye kuyitwaramo mu bizamini bya Polisi.',
+    },
+    content: {
+      en: `Presidential Order No. 85/01 of 02/09/2002 remains the cornerstone of Rwanda's road traffic jurisprudence. Recent administrative enforcement directives issued by the traffic department have sharpened focus on commercial transportation corridors across the City of Kigali and inter-provincial arteries.
+
+Key Highlights of the Regulatory Clarification:
+1. Speed Modulation on Dual Carriageways: Under Article 56 bis, commercial heavy goods vehicles exceeding 3.5 tonnes must maintain a calibrated governor restriction not exceeding 60 km/h in urban districts and 70 km/h on national trunk roads.
+2. Mandatory Minimum Following Intervals: Drivers of heavy utility convoys are obligated to maintain a minimum separation distance of at least 50 meters outside agglomerations to allow lighter vehicles safe overtaking refuge.
+3. Express Prohibitions on Overtaking in Blind Bends: Overtaking maneuvers on bridges, crests, and within 50 meters of railway crossings remain classified as critical category infractions.
+
+Candidates preparing for the provisional driver's license examination must note that diagrammatic questions concerning right-of-way and vehicle mass limits are weighted heavily in current computer-based testing sessions.`,
+      rw: `Iteka rya Perezida N° 85/01 ryo kuwa 02/09/2002 rishyiraho amategeko rusange agenga porisi y’umuhanda n’uburyo bwo kuwugendamo ryakomeje kuba umusingi ukomeye mu mutekano wo mu muhanda mu Rwanda.
+
+Ingingo z'ingenzi zibandwaho:
+1. Kugenzura Umuvuduko ku Mihanda Migari: Dukurikije ingingo ya 56 bis, ibinyabiziga bitwara imizigo irenga toni 3.5 bigomba gukoresha uburyo bwo kugabanya umuvuduko (speed governor) butarenza 60 km/h mu mijyi na 70 km/h ku mihanda y'igihugu.
+2. Intera Nyamukuru Hagati y'Ibinyabiziga: Abashoferi b'amakamyo n'imodoka nini bategetswe gusiga intera ya metero nibura 50 hagati yabo hanze y'imijyi kugira ngo boroheze ibinyabiziga bito bibanyuraho.
+3. Kubuzwa Kunyuranaho ahari Ibyago: Birabujijwe rwose kunyuranaho ku materanyirizo y'imihanda y'ibitaka n'iyariyo yose, ku biraro, mu makorosi abuza kureba imbere, no muri metero 50 mbere y'inzira ya gari ya moshi.
+
+Abanyeshuri bitegura ikizamini cy'agateganyo basabwa kwitondera ibi bibazo kuko biri mu by'ibanze bibazwa cyane muri iyi minsi ku ikoranabuhanga.`
+    },
+    date: '2026-10-20',
+    readTime: '5 min read',
+    isFeatured: true,
+    isPublished: true,
+    author: 'Legal & Regulatory Training Unit',
+  },
+  {
+    id: 'news-2',
+    category: 'notices',
+    badge: { en: 'Police Dispatch', rw: 'Amatangazo ya Polisi' },
+    title: {
+      en: 'Rwanda National Police Modernizes Practical Test Sessions with Real-Time Electronic Telemetry',
+      rw: 'Polisi y\'u Rwanda itangije ikoranabuhanga rishya ryo gukurikirana ibizamini ngiro byo gutwara',
+    },
+    summary: {
+      en: 'New sensorized dual-control vehicles and automated slot booking through IremboGov streamline testing day at Amahoro and Busanza grounds.',
+      rw: 'Imodoka zifite uburyo bwa kijyambere n\'ikoranabuhanga rya IremboGov byoroheje imitangire y\'ibizamini ku bibuga bya Remera na Busanza.',
+    },
+    content: {
+      en: `The Traffic and Road Safety Department of the Rwanda National Police (RNP) has operationalized its modernized digital examination testing infrastructure across Kigali testing grounds, beginning with Amahoro National Stadium and Busanza test centers.
+
+Technological Innovations in Testing:
+- Dual-Sensor Trajectory Logging: Testing vehicles have been retrofitted with precision LiDAR sensors and angle monitors that objectively measure hill-start rollback distance, parallel parking clearance, and slalom turning accuracy.
+- Seamless IremboGov Telemetry: Candidate biometric check-in eliminates administrative queue delays, automatically synchronizing provisional license verification with the testing roster.
+- Instant Digital Scorecards: Candidates receive SMS and portal notification of their test results within minutes of completing their circuit, with an itemized evaluation report highlighting performance indicators.`,
+      rw: `Ishami rya Polisi y'u Rwanda rishinzwe Umutekano wo mu Muhanda ryatangiye gukoresha uburyo bugezweho bw'ikoranabuhanga mu gupima ubushobozi bw'abakora ibizamini ngiro byo gutwara ibinyabiziga.
+
+Ibyiza by'Iri Koranabuhanga:
+- Utwuma dupima imyitwarire y'ikinyabiziga (Sensors): Imodoka zikoreshwa mu kizamini zashyizwemo utwuma dupima niba umunyeshuri yasubiye inyuma ubwo yahagurukaga ku musozi (demarrage en côte), uko yaparitse neza mu nkingi, no kumenya gukata amakorosi.
+- Guhuza na IremboGov: Umukandida yiyandikisha ku buryo bworoshye kandi imyirondoro ye igahita igaragara kuri mudasobwa y'umupolisi umusuzuma bitabaye ngombwa gutonda imirongo miremire.
+- Raporo y'Amanota Ako Kanya: Nyuma y'iminota mike usoje ikizamini, uhita ubona ubutumwa bugufi (SMS) bukumvisha amanota wagize n'aho wagize amakosa yo gukosora.`
+    },
+    date: '2026-10-18',
+    readTime: '4 min read',
+    isFeatured: false,
+    isPublished: true,
+    author: 'Police Coordination Desk',
+  },
+  {
+    id: 'news-3',
+    category: 'press_release',
+    badge: { en: 'Gerayo Amahoro', rw: 'Gerayo Amahoro' },
+    title: {
+      en: 'National Road Safety Campaign Expands to Secondary School Campuses Across All Provinces',
+      rw: 'Ubukangurambaga bwa Gerayo Amahoro bwegerejwe amashuri yisumbuye mu Turere twose',
+    },
+    summary: {
+      en: 'Collaborative curriculum trains over 45,000 youths on pedestrian rights, helmet usage, and provisional driver licensing before high school graduation.',
+      rw: 'Amasomo yo kumenya amategeko y\'umuhanda yagejejwe ku banyeshuri barenga 45,000 mu gihugu cyose mu rwego rwo kugabanya impanuka.',
+    },
+    content: {
+      en: `The Gerayo Amahoro initiative, spearheading road safety culture across Rwanda, has officially extended its structured secondary education campaign into 30 districts across the Northern, Southern, Eastern, Western Provinces, and the City of Kigali.
+
+Campaign Focus Areas:
+- Youth Road Literacy: Equipping students in Senior 4, 5, and 6 with foundational highway code competencies to prepare them for official provisional driving tests before university entry.
+- Helmet and Restraint Safety: Practical drills emphasizing standard-certified motorcycle helmets, high-visibility reflective gear, and zero tolerance for pedestrian distractions like smartphone use while crossing roadways.
+- Sifo Drive Partner Integration: High schools partnered with Sifo Drive receive complimentary digital computer lab access, allowing students to practice simulated police exams directly on school tablets and desktop computers.`,
+      rw: `Ubukangurambaga bwa Gerayo Amahoro bugamije gukundisha abaturarwanda umuco wo kubahiriza amategeko y'umuhanda bwageze mu mashuri yisumbuye yose yo mu Rwanda.
+
+Intego z'Ubu Bukangurambaga:
+- Gusobanurira Urubyiruko Amategeko: Abanyeshuri biga mu mwaka wa 4, uwa 5 n'uwa 6 bafashwa kwiga amategeko y'umuhanda ku buryo bazakora ikizamini cy'uruhushya rw'agateganyo (Provisional) mbere yo kwinjira muri kaminuza cyangwa ku isoko ry'umurimo.
+- Kwambara Ingofero Zujuje Ubuziranenge: Gutoza urubyiruko akamaro ko kwambara neza kasike y'abamotari, kwirinda gukoresha telefone igihe wambuka umuhanda, no kubahiriza amabwiriza y'abanyamaguru.
+- Ubufatanye na Sifo Drive: Amashuri afitanye amasezerano na Sifo Drive ahabwa uburyo bwo gukoresha mudasobwa z'ishuri zifite ibizamini bya Polisi byose kugira ngo abana bigire ku buntu.`
+    },
+    date: '2026-10-14',
+    readTime: '3 min read',
+    isFeatured: false,
+    isPublished: true,
+    author: 'Community Outreach Unit',
+  },
+  {
+    id: 'news-4',
+    category: 'gallery',
+    badge: { en: 'Sifo Platform Release', rw: 'Ikoranabuhanga rishya' },
+    title: {
+      en: 'Sifo Drive Launches Full Trilingual Traffic Law Database with 400+ Interactive Police Exam Questions',
+      rw: 'Sifo Drive itangije ububiko bwuzuye bw\'amategeko 161 n\'ibibazo 400+ bya Polisi mu ndimi 3',
+    },
+    summary: {
+      en: 'Complete digital transcription of the official 105-page statutory gazette, featuring audio narration, visual sign diagrams, and instant diagnostic scoring.',
+      rw: 'Ububiko bwa mbere bw\'amategeko y\'umuhanda buhuza inyandiko y\'igazeti, amajwi y\'ikinyarwanda, n\'ibibazo by\'ikitegererezo byose byakusanyijwe.',
+    },
+    content: {
+      en: `Sifo Drive is proud to announce the public release of its end-to-end digital corpus for Rwandan Traffic Law, bringing Presidential Order No. 85/01 directly to learners' smartphones, tablets, and desktop browsers.
+
+New Capabilities Included in this Release:
+- Complete Verbatim Statutory Coverage: All 161 articles and 43 legal definitions transcribed with utmost legal fidelity, mapped with French legal equivalents and Kinyarwanda statutory vocabulary.
+- Interactive Examination Engine: Over 400 multiple choice questions with accompanying high-resolution intersection diagrams, road marking illustrations, and police hand-signal demonstrations.
+- Native Audio Narration: Candidates can listen to crystal-clear Kinyarwanda audio explanations of difficult rules, ideal for audio learners and candidate accessibility.`,
+      rw: `Sifo Drive irabamenyesha ko yamuritse ku mugaragaro urubuga n'ikoranabuhanga rishyashya ry'amategeko y'umuhanda mu Rwanda, ririmo ingingo 161 zose z'Iteka rya Perezida N° 85/01 n'ibibazo byose bibazwa.
+
+Ibyo Uzasangamo:
+- Ingingo Zose z'Iteka rya Perezida: Ingingo 161 n'ibisobanuro by'amagambo 43 byakusanyirijwe hamwe mu rurimi rw'Ikinyarwanda, n'Igifaransa cy'amategeko.
+- Ibizamini Birenze 400: Ibibazo 400+ birimo amashusho y'ibyapa, ibishushanyo by'imihanda n'amasangano, n'ibimenyetso by'abapolisi berekana uko bayobora ibinyabiziga.
+- Amajwi Asoma Amategeko (Audio): Ushobora gutega amatwi amajwi meza asobanura ingingo zikomeye mu Kinyarwanda igihe utekereza cyangwa uri mu nzira.`
+    },
+    date: '2026-10-10',
+    readTime: '4 min read',
+    isFeatured: false,
+    isPublished: true,
+    author: 'Sifo Engineering Team',
+  },
+  {
+    id: 'news-5',
+    category: 'publications',
+    badge: { en: 'Road Signs Update', rw: 'Ibyapa bishya' },
+    title: {
+      en: 'Standardized Classification of 64 Rwanda Road Signs: Priority, Danger & Prohibitory Markings',
+      rw: 'Gushyira mu byiciro ibyapa 64 by\'umuhanda mu Rwanda: Iby\'integuza, iby\'ubutware n\'ibibuzwa',
+    },
+    summary: {
+      en: 'Comprehensive visual guide explaining triangular danger signs, octagonal stop signs, and continuous white line markings according to current traffic statutes.',
+      rw: 'Igitabo cy\'amashusho gisobanura ibyapa by\'amapembe atatu, ibyapa byo guhagarara (STOP) n\'umurongo umwe wera udacagaguye.',
+    },
+    content: {
+      en: `A proper understanding of road signage is one of the highest-yield sections of the driving theory examination. Sifo Drive has published a standardized taxonomy covering all 64 official traffic signs referenced in Part 4 of Presidential Order No. 85/01.
+
+Sign Categories & Exam Rules:
+1. Danger Warning Signs (A Series): Equilateral triangles with a red border and white or yellow ground. Placed 150m-200m before the hazard outside built-up areas, and 50m within towns.
+2. Priority Signs (B Series): Inverted triangles (Give Way), Octagonal STOP signs, and Yellow Diamond Priority Road indicators that mandate right-of-way hierarchies.
+3. Prohibitory Signs (C Series): Circular with red borders, forbidding specific vehicle types, turns, or U-turns.
+4. Mandatory Directional Signs (D Series): Circular blue signs instructing drivers on compulsory routes.`,
+      rw: `Gusobanukirwa ibyapa by'umuhanda n'amashusho yabyo ni ingenzi cyane mu gutsinda ikizamini cy'amategeko. Sifo Drive yateguye ibisobanuro birambuye by'ibyapa 64 byose biteganywa n'Iteka rya Perezida No 85/01.
+
+Ibyiciro by'Ibyapa:
+1. Ibyapa by'Integuza y'Ibyago (A): Bifite ishusho ya mpandeshatu ifite urubavu rutukura. Bishyirwa muri metero 150 kugeza kuri 200 mbere y'ahateje ibyago hanze y'imijyi, no muri metero 50 mu mijyi.
+2. Ibyapa by'Ubutware (B): Birimo icyapa cya STOP (mpande-umunani gitukura) n'icyapa cyo guha inzira abandi (Give Way).
+3. Ibyapa Bibuza (C): Bifite ishusho y'uruziga ruriho umurongo utukura, bibuza umuvuduko, gukata, cyangwa ibinyabiziga bimwe kwinjira.
+4. Ibyapa Bitegeka (D): Bifite ishusho y'uruziga rw'ubururu, bitegeka icyerekezo ubutegamiye ku mahitamo.`
+    },
+    date: '2026-10-05',
+    readTime: '6 min read',
+    isFeatured: false,
+    isPublished: true,
+    author: 'Curriculum & Pedagogy Committee',
+  },
+  {
+    id: 'news-6',
+    category: 'notices',
+    badge: { en: 'Exam Advisory', rw: 'Inama ku bizamini' },
+    title: {
+      en: 'Top 5 Most Common Mistakes Made by Provisional Exam Candidates and How to Avoid Them',
+      rw: 'Amakosa 5 akunze gukorwa cyane mu kizamini cy\'agateganyo n\'uburyo bwo kuyirinda',
+    },
+    summary: {
+      en: 'Detailed statistical review of the trickiest questions: right-of-way at roundabouts, tramway tracks, towing regulations, and vehicle illumination.',
+      rw: 'Ubushakashatsi ku bibazo bikunze kuremereza abakora ikizamini: ubutware mu ma-rond-point, gukurura ibinyabiziga, n\'amatara y\'ikinyabiziga mu ijoro.',
+    },
+    content: {
+      en: `Analysis of over 20,000 simulated mock tests conducted on the Sifo Drive examination runner reveals persistent errors among candidates. Here are the top 5 areas requiring rigorous review:
+
+1. Roundabout Right-of-Way (Article 14): Vehicles already circulating within a roundabout always maintain absolute priority over vehicles entering, unless specific signals indicate otherwise.
+2. Towing Broken-Down Vehicles (Article 47): Tow bars must not exceed 5 meters, and towed vehicles must display hazard illumination or an emergency warning triangle in low visibility.
+3. Light Signalling Requirements: Confusing position lamps (amatara yo kubisikana) with dipped headlights (amatara y'urugendo) remains the single most common error.
+4. Pedestrian Crossing Zones: Drivers must yield to pedestrians who have stepped onto the zebra crossing or who have clearly indicated an intention to cross.
+5. Permissible Tire Tread Depths: The minimum statutory tread depth across the entire circumference of passenger vehicle tires is 1.6 millimeters.`,
+      rw: `Isesengura ryakozwe ku bizamini birenze 20,000 byakorewe kuri Sifo Drive ryagaragaje amakosa 5 akunze gukorwa kenshi:
+
+1. Ubutware muri Rond-point (Ingingo ya 14): Ikinyabiziga kigeze muri rond-point gifite ubutware bwo gukomeza mbere y'ikinjiye, keretse iyo hari ikimenyetso kibitegeka ukundi.
+2. Gukurura Ibinyabiziga byagize Impanuka (Ingingo ya 47): Umurunga cyangwa igiti gikurura ntibigomba kurenga metero 5, kandi ikinyabiziga gikuruwe kigomba kugaragaza amatara y'integuza.
+3. Gutandukanya Amatara: Kwitiranya amatara yo kubisikana (codes) n'amatara yo kumurika kure (phares) biracyari ikosa rikomeye ku bakora ikizamini.
+4. Ahambukira Abanyamaguru (Zebra Crossing): Umushoferi agomba guhagarara akareka umunyamaguru wamaze gukandagira mu muhanda agambiriye kwambuka akabanza akagenda.
+5. Imiterere y'Ipine (Tire Depth): Ubujyakuzimu bw'imisaraba y'ipine ntibugomba kuba munsi ya milimetero 1.6 ku binyabiziga bitwara abagenzi.`
+    },
+    date: '2026-09-28',
+    readTime: '5 min read',
+    isFeatured: false,
+    isPublished: true,
+    author: 'Senior Training Master & Exam Specialist',
+  },
+];
+
+export const DEFAULT_PUBLIC_NEWSROOM: PublicNewsroomConfig = {
+  heroBadge: { en: 'NEWSROOM', rw: 'AMAKURU' },
+  heroTitle: { en: 'Traffic Law & Official Updates', rw: "Amakuru n'Amatangazo" },
+  heroSubtitle: {
+    en: 'Official updates on traffic regulations, police exams, and road safety.',
+    rw: "Amakuru mashya ku mategeko y'umuhanda, ibizamini bya Polisi n'umutekano.",
+  },
+  newsletterEnabled: true,
+  newsletterTitle: {
+    en: 'Get Exam & Traffic Law Alerts',
+    rw: 'Akira Amatangazo ku Imeri Yawe',
+  },
+  newsletterSubtitle: {
+    en: 'Instant email updates when new exam dates or regulations are published.',
+    rw: "Menya ako kanya igihe hatangajwe amatariki mashya y'ibizamini cyangwa amategeko.",
+  },
+  newsletterPlaceholder: {
+    en: 'Enter your email...',
+    rw: 'Injiza imeri yawe...',
+  },
+  newsletterButtonText: {
+    en: 'Subscribe',
+    rw: 'Iyandikishe',
+  },
+  newsletterSuccessText: {
+    en: 'Subscribed successfully.',
+    rw: 'Imeri yawe yanditswe neza.',
+  },
+  categories: DEFAULT_NEWSROOM_CATEGORIES,
+  articles: DEFAULT_NEWSROOM_ARTICLES,
+};
+
 export const DEFAULT_PLATFORM_CONFIG: PlatformEnvironmentConfig = {
   maintenanceMode: false,
   maintenanceMessage: 'Sifo Drive is currently performing scheduled system upgrades. Regular services will resume shortly.',
@@ -512,6 +941,7 @@ export const DEFAULT_PLATFORM_CONFIG: PlatformEnvironmentConfig = {
   publicStats: DEFAULT_PUBLIC_STATS,
   publicAgentServices: DEFAULT_PUBLIC_AGENT_SERVICES,
   publicSchoolProgram: DEFAULT_PUBLIC_SCHOOL_PROGRAM,
+  publicNewsroom: DEFAULT_PUBLIC_NEWSROOM,
 
   // Student Sub-section Settings
   studentAudioNarration: true,
@@ -736,48 +1166,52 @@ export const useAdminSettingsData = () => {
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<SettingsTab>('platform');
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const isFirstRenderRef = useRef<boolean>(true);
+  const isServerSyncingRef = useRef<boolean>(false);
 
-  // 0. Platform Settings & Feature Flags (with localStorage hydration fallback)
+  // 0. Platform Settings & Feature Flags (with shared memory + sanitized localStorage hydration)
   const [platformConfig, setPlatformConfig] = useState<PlatformEnvironmentConfig>(() => {
-    try {
-      const stored = localStorage.getItem('sifo_admin_settings_platform_config');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        const navTabs = parsed.publicNavTabs && Array.isArray(parsed.publicNavTabs)
-          ? DEFAULT_PUBLIC_NAV_TABS.map((def) => {
-              const existing = parsed.publicNavTabs.find((t: any) => t.id === def.id);
-              return existing ? { ...def, ...existing } : def;
-            })
-          : DEFAULT_PUBLIC_NAV_TABS;
+    const parsed = getPlatformConfigSnapshot();
+    const rawTabs = parsed.publicNavTabs;
+    const navTabs = Array.isArray(rawTabs)
+      ? DEFAULT_PUBLIC_NAV_TABS.map((def) => {
+          const existing = rawTabs.find((t) => t.id === def.id);
+          return existing ? { ...def, ...existing } : def;
+        })
+      : DEFAULT_PUBLIC_NAV_TABS;
 
-        return {
-          ...DEFAULT_PLATFORM_CONFIG,
-          ...parsed,
-          publicNavTabs: navTabs,
-          publicBackground: {
-            ...DEFAULT_PUBLIC_BACKGROUND,
-            ...(parsed.publicBackground || {}),
-            imageDataUrl: (parsed.publicBackground?.imageDataUrl && parsed.publicBackground.imageDataUrl.trim() !== '')
-              ? parsed.publicBackground.imageDataUrl
-              : DEFAULT_PUBLIC_BG_URL,
-            imageFileName: parsed.publicBackground?.imageFileName || 'Highway Landscape (Default)',
-          },
-          publicAboutUs: {
-            ...DEFAULT_PUBLIC_ABOUT_US,
-            ...(parsed.publicAboutUs || {}),
-          },
-          publicContact: {
-            ...DEFAULT_PUBLIC_CONTACT,
-            ...(parsed.publicContact || {}),
-          },
-          publicLegal: {
-            ...DEFAULT_PUBLIC_LEGAL,
-            ...(parsed.publicLegal || {}),
-          },
-        };
-      }
-    } catch {}
-    return DEFAULT_PLATFORM_CONFIG;
+    return {
+      ...DEFAULT_PLATFORM_CONFIG,
+      ...parsed,
+      publicNavTabs: navTabs,
+      publicBackground: {
+        ...DEFAULT_PUBLIC_BACKGROUND,
+        ...(parsed.publicBackground || {}),
+        imageDataUrl: (parsed.publicBackground?.imageDataUrl && parsed.publicBackground.imageDataUrl.trim() !== '')
+          ? parsed.publicBackground.imageDataUrl
+          : DEFAULT_PUBLIC_BG_URL,
+        imageFileName: parsed.publicBackground?.imageFileName || 'Highway Landscape (Default)',
+      },
+      publicAboutUs: {
+        ...DEFAULT_PUBLIC_ABOUT_US,
+        ...(parsed.publicAboutUs || {}),
+      },
+      publicContact: {
+        ...DEFAULT_PUBLIC_CONTACT,
+        ...(parsed.publicContact || {}),
+      },
+      publicLegal: {
+        ...DEFAULT_PUBLIC_LEGAL,
+        ...(parsed.publicLegal || {}),
+      },
+      publicNewsroom: {
+        ...DEFAULT_PUBLIC_NEWSROOM,
+        ...(parsed.publicNewsroom || {}),
+        articles: (parsed.publicNewsroom?.articles && Array.isArray(parsed.publicNewsroom.articles) && parsed.publicNewsroom.articles.length > 0)
+          ? parsed.publicNewsroom.articles
+          : DEFAULT_NEWSROOM_ARTICLES,
+      },
+    };
   });
 
   const [featureFlags, setFeatureFlags] = useState<PlatformFeatureFlag[]>(() => {
@@ -790,60 +1224,62 @@ export const useAdminSettingsData = () => {
 
   // Fetch shared platform configuration from server on mount so changes are unified
   useEffect(() => {
-    const syncFromServer = async () => {
-      try {
-        const res = await fetch(`/platform-settings-sync?t=${Date.now()}`);
-        if (res.ok) {
-          const serverData = await res.json();
-          if (serverData && typeof serverData === 'object') {
-            setPlatformConfig((prev) => {
-              // If local has custom uploaded image that server doesn't have yet, push to server
-              if (prev.publicBackground?.imageDataUrl && prev.publicBackground.imageDataUrl.startsWith('data:')) {
-                fetch('/platform-settings-sync', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify(prev),
-                }).catch(() => {});
-                return prev;
-              }
+    let mounted = true;
+    ensurePlatformConfigLoaded().then((serverData) => {
+      if (!mounted || !serverData) return;
+      isServerSyncingRef.current = true;
+      setPlatformConfig((prev) => {
+        const resolvedNavTabs = Array.isArray(serverData.publicNavTabs) && serverData.publicNavTabs.length > 0
+          ? serverData.publicNavTabs
+          : (prev.publicNavTabs || DEFAULT_PUBLIC_NAV_TABS);
 
-              const resolvedNavTabs = Array.isArray(serverData.publicNavTabs) && serverData.publicNavTabs.length > 0
-                ? serverData.publicNavTabs
-                : (prev.publicNavTabs || DEFAULT_PUBLIC_NAV_TABS);
-
-              return {
-                ...prev,
-                ...serverData,
-                publicNavTabs: resolvedNavTabs,
-                publicBackground: {
-                  ...DEFAULT_PUBLIC_BACKGROUND,
-                  ...(serverData.publicBackground || {}),
-                },
-                publicAboutUs: {
-                  ...DEFAULT_PUBLIC_ABOUT_US,
-                  ...(serverData.publicAboutUs || {}),
-                },
-                publicContact: {
-                  ...DEFAULT_PUBLIC_CONTACT,
-                  ...(serverData.publicContact || {}),
-                },
-                publicLegal: {
-                  ...DEFAULT_PUBLIC_LEGAL,
-                  ...(serverData.publicLegal || {}),
-                },
-              };
-            });
-          }
-        }
-      } catch {}
+        return {
+          ...prev,
+          ...serverData,
+          publicNavTabs: resolvedNavTabs,
+          publicBackground: {
+            ...DEFAULT_PUBLIC_BACKGROUND,
+            ...(serverData.publicBackground || {}),
+          },
+          publicAboutUs: {
+            ...DEFAULT_PUBLIC_ABOUT_US,
+            ...(serverData.publicAboutUs || {}),
+          },
+          publicContact: {
+            ...DEFAULT_PUBLIC_CONTACT,
+            ...(serverData.publicContact || {}),
+          },
+          publicLegal: {
+            ...DEFAULT_PUBLIC_LEGAL,
+            ...(serverData.publicLegal || {}),
+          },
+          publicNewsroom: {
+            ...DEFAULT_PUBLIC_NEWSROOM,
+            ...(serverData.publicNewsroom || {}),
+            articles: (serverData.publicNewsroom?.articles && Array.isArray(serverData.publicNewsroom.articles) && serverData.publicNewsroom.articles.length > 0)
+              ? serverData.publicNewsroom.articles
+              : (prev.publicNewsroom?.articles || DEFAULT_NEWSROOM_ARTICLES),
+          },
+        };
+      });
+    });
+    return () => {
+      mounted = false;
     };
-    syncFromServer();
   }, []);
 
-  // Auto-save & real-time broadcast platform configuration changes
+  // Auto-save & real-time broadcast platform configuration changes when modified by Admin
   useEffect(() => {
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
+    }
+    if (isServerSyncingRef.current) {
+      isServerSyncingRef.current = false;
+      return;
+    }
     try {
-      localStorage.setItem('sifo_admin_settings_platform_config', JSON.stringify(platformConfig));
+      persistPlatformConfigToLocal(platformConfig);
       window.dispatchEvent(new CustomEvent('sifo_platform_config_updated', { detail: platformConfig }));
       fetch('/platform-settings-sync', {
         method: 'POST',
@@ -1116,6 +1552,33 @@ export const useAdminSettingsData = () => {
     );
   };
 
+  const handleUpdateNewsroom = (updates: Partial<PublicNewsroomConfig>) => {
+    const currentNewsroom = platformConfig.publicNewsroom || DEFAULT_PUBLIC_NEWSROOM;
+    const nextNewsroom: PublicNewsroomConfig = {
+      ...currentNewsroom,
+      ...updates,
+    };
+    const nextConfig: PlatformEnvironmentConfig = {
+      ...platformConfig,
+      publicNewsroom: nextNewsroom,
+    };
+    setPlatformConfig(nextConfig);
+    try {
+      localStorage.setItem('sifo_admin_settings_platform_config', JSON.stringify(nextConfig));
+      window.dispatchEvent(new CustomEvent('sifo_platform_config_updated', { detail: nextConfig }));
+      if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+        const ch = new BroadcastChannel('sifo_platform_sync');
+        ch.postMessage({ publicNewsroom: nextNewsroom });
+        ch.close();
+      }
+      fetch('/platform-settings-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(nextConfig),
+      }).catch(() => {});
+    } catch {}
+  };
+
   const formatRwf = (val: number) => {
     return new Intl.NumberFormat('en-RW').format(val) + ' RWF';
   };
@@ -1129,6 +1592,7 @@ export const useAdminSettingsData = () => {
     featureFlags,
     setFeatureFlags,
     handleResetPlatformDefaults,
+    handleUpdateNewsroom,
     pricing,
     setPricing,
     guestTrialConfig,

@@ -336,24 +336,6 @@ export const Navbar: React.FC = () => {
                 <LogIn size={15} />
                 <span>{t('nav.login')}</span>
               </Link>
-              <Link
-                to="/register"
-                className={`btn ${location.pathname === '/register' ? 'btn-secondary' : 'btn-primary'} btn-sm`}
-                style={{
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                  ...(location.pathname === '/register'
-                    ? {
-                        background: 'var(--primary-700)',
-                        color: '#ffffff',
-                        borderColor: 'var(--primary-800)',
-                        boxShadow: '0 2px 8px var(--primary-glow)',
-                      }
-                    : {}),
-                }}
-              >
-                <span>{t('nav.joinFree')}</span>
-              </Link>
             </div>
           )}
         </div>

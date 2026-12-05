@@ -187,6 +187,87 @@ export interface SchoolProgramHeroSlide {
   secondaryBtnLink?: string;
 }
 
+export interface SchoolProgramPillar {
+  id: string;
+  badge: string;
+  badgeRw: string;
+  title: string;
+  titleRw: string;
+  desc: string;
+  descRw: string;
+  highlights: string[];
+  highlightsRw: string[];
+}
+
+export interface SchoolProgramJourneySection {
+  enabled?: boolean;
+  bgImageUrl?: string;
+  portraitImageUrl?: string;
+  gradientColor1?: string;
+  gradientColor2?: string;
+  gradientColor3?: string;
+  headline: string;
+  headlineRw: string;
+  description: string;
+  descriptionRw: string;
+  subLead: string;
+  subLeadRw: string;
+  intakeMonth: string;
+  intakeMonthRw: string;
+  intakeYear: string;
+  intakeStatus: string;
+  intakeStatusRw: string;
+  intakeDeadline: string;
+  intakeDeadlineRw: string;
+  importantNotice: string;
+  importantNoticeRw: string;
+  actionText: string;
+  actionTextRw: string;
+  actionLink: string;
+}
+
+export interface SchoolProgramPartnerOrSponsorItem {
+  id: string;
+  name: string;
+  nameRw?: string;
+  badge?: string;
+  badgeRw?: string;
+  logoUrl?: string;
+  websiteUrl?: string;
+  bgColor?: string;
+}
+
+export interface SchoolProgramSponsorsPartnersSection {
+  enabled?: boolean;
+  title?: string;
+  titleRw?: string;
+  subtitle?: string;
+  subtitleRw?: string;
+  items?: SchoolProgramPartnerOrSponsorItem[];
+  // Backwards compatibility fields
+  sponsors?: SchoolProgramPartnerOrSponsorItem[];
+  partners?: SchoolProgramPartnerOrSponsorItem[];
+  sponsorsTitle?: string;
+  sponsorsTitleRw?: string;
+  sponsorsSubtitle?: string;
+  sponsorsSubtitleRw?: string;
+  partnersTitle?: string;
+  partnersTitleRw?: string;
+  partnersSubtitle?: string;
+  partnersSubtitleRw?: string;
+}
+
+export interface SchoolProgramBottomStripConfig {
+  enabled?: boolean;
+  academiesCountText: string;
+  academiesCountTextRw: string;
+  candidatesCountText: string;
+  candidatesCountTextRw: string;
+  actionText?: string;
+  actionTextRw?: string;
+  actionLink?: string;
+}
+
 export interface PublicSchoolProgramConfig {
   useCustomBackground: boolean;
   backgroundType: 'video' | 'slideshow' | 'image';
@@ -197,6 +278,71 @@ export interface PublicSchoolProgramConfig {
   overlayGradient: boolean;
   slideshowInterval: number;
   slides: SchoolProgramHeroSlide[];
+  bottomStrip?: SchoolProgramBottomStripConfig;
+  pillars?: SchoolProgramPillar[];
+  journeySection?: SchoolProgramJourneySection;
+  sponsorsPartners?: SchoolProgramSponsorsPartnersSection;
+}
+
+export type NewsArticleCategory = string;
+
+export interface NewsCategoryItem {
+  id: string;
+  label: { en: string; rw: string };
+}
+
+export interface NewsArticleMediaItem {
+  id: string;
+  type: 'image' | 'video';
+  url: string;
+  caption?: string;
+}
+
+export type NewsArticleBlock =
+  | { id: string; type: 'text'; content: { en: string; rw: string } }
+  | { id: string; type: 'image'; url: string; caption?: { en: string; rw: string } }
+  | { id: string; type: 'video'; url: string; caption?: { en: string; rw: string } };
+
+export interface NewsArticleComment {
+  id: string;
+  articleId: string;
+  authorName: string;
+  authorEmail: string;
+  content: string;
+  createdAt: string;
+  status: 'pending' | 'approved' | 'hidden';
+}
+
+export interface NewsArticle {
+  id: string;
+  category: NewsArticleCategory;
+  badge: { en: string; rw: string };
+  title: { en: string; rw: string };
+  summary: { en: string; rw: string };
+  content?: { en: string; rw: string };
+  date: string;
+  readTime: string;
+  isFeatured?: boolean;
+  isPublished?: boolean;
+  author?: string;
+  coverImageUrl?: string;
+  media?: NewsArticleMediaItem[];
+  blocks?: NewsArticleBlock[];
+}
+
+export interface PublicNewsroomConfig {
+  heroBadge?: { en: string; rw: string };
+  heroTitle?: { en: string; rw: string };
+  heroSubtitle?: { en: string; rw: string };
+  newsletterEnabled?: boolean;
+  newsletterTitle?: { en: string; rw: string };
+  newsletterSubtitle?: { en: string; rw: string };
+  newsletterPlaceholder?: { en: string; rw: string };
+  newsletterButtonText?: { en: string; rw: string };
+  newsletterSuccessText?: { en: string; rw: string };
+  categories?: NewsCategoryItem[];
+  articles: NewsArticle[];
+  comments?: NewsArticleComment[];
 }
 
 export interface PlatformEnvironmentConfig {
@@ -226,6 +372,7 @@ export interface PlatformEnvironmentConfig {
   publicStats?: PublicStatsConfig;
   publicAgentServices?: PublicAgentServicesConfig;
   publicSchoolProgram?: PublicSchoolProgramConfig;
+  publicNewsroom?: PublicNewsroomConfig;
 
   // Student Sub-section Settings
   studentAudioNarration?: boolean;

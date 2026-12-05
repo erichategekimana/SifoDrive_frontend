@@ -7,7 +7,10 @@ interface SettingsTabsNavProps {
   onTabChange: (tab: SettingsTab) => void;
 }
 
-export const SettingsTabsNav: React.FC<SettingsTabsNavProps> = ({ activeTab, onTabChange }) => {
+export const SettingsTabsNav: React.FC<SettingsTabsNavProps> = ({
+  activeTab,
+  onTabChange,
+}) => {
   const tabs = [
     { key: 'platform' as const, label: 'Platform Settings', icon: <Sliders size={16} /> },
     { key: 'finance' as const, label: 'Finance', icon: <DollarSign size={16} /> },

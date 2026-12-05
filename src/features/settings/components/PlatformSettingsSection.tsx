@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Globe,
   GraduationCap,
@@ -33,7 +34,17 @@ import {
   Film,
   Image as ImageIcon,
   Layers,
+  Loader2,
+  Palette,
+  Building2,
+  School,
+  ArrowRight,
 } from 'lucide-react';
+import {
+  validateAndConvertImage,
+  validateAndProcessVideo,
+  uploadSchoolMedia,
+} from '../utils/schoolProgramMediaHelper';
 import type {
   PlatformFeatureFlag,
   PlatformEnvironmentConfig,
@@ -47,6 +58,11 @@ import type {
   PublicAgentServicesConfig,
   PublicSchoolProgramConfig,
   SchoolProgramHeroSlide,
+  SchoolProgramBottomStripConfig,
+  SchoolProgramPillar,
+  SchoolProgramJourneySection,
+  SchoolProgramSponsorsPartnersSection,
+  SchoolProgramPartnerOrSponsorItem,
   AgentServiceStep,
   AgentServicesBookingFormConfig,
   AgentServiceOption,
@@ -72,10 +88,15 @@ import {
   DEFAULT_SERVICE_FIELDS,
   DEFAULT_PUBLIC_SCHOOL_PROGRAM,
   DEFAULT_SCHOOL_PROGRAM_SLIDES,
+  DEFAULT_SCHOOL_PROGRAM_BOTTOM_STRIP,
+  DEFAULT_SCHOOL_PROGRAM_PILLARS,
+  DEFAULT_SCHOOL_PROGRAM_JOURNEY,
+  DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS,
 } from '../hooks/useAdminSettingsData';
 import { useToast } from '../../../context/ToastContext';
 import { useTranslation } from '../../../context/I18nContext';
 import { useTheme } from '../../../context/ThemeContext';
+import { LogoCropModal } from './LogoCropModal';
 
 interface PlatformSettingsSectionProps {
   platformConfig: PlatformEnvironmentConfig;
@@ -104,6 +125,7 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
 
   // Active Sub-Section: Public | Student | Tutors | Admins | General
   const [activeSubSection, setActiveSubSection] = useState<PlatformSubSection>('public');
+  const [publicPageTab, setPublicPageTab] = useState<'home' | 'agent_services' | 'school_program' | 'contact' | 'legal'>('home');
 
   // Search & Filters for Feature Flags
   const [searchQuery, setSearchQuery] = useState('');
@@ -914,10 +936,63 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
       slides: (platformConfig.publicSchoolProgram?.slides && platformConfig.publicSchoolProgram.slides.length > 0)
         ? platformConfig.publicSchoolProgram.slides
         : DEFAULT_SCHOOL_PROGRAM_SLIDES,
+      bottomStrip: {
+        ...DEFAULT_SCHOOL_PROGRAM_BOTTOM_STRIP,
+        ...(platformConfig.publicSchoolProgram?.bottomStrip || {}),
+      },
+      pillars: (platformConfig.publicSchoolProgram?.pillars && platformConfig.publicSchoolProgram.pillars.length > 0)
+        ? platformConfig.publicSchoolProgram.pillars
+        : DEFAULT_SCHOOL_PROGRAM_PILLARS,
+      journeySection: {
+        ...DEFAULT_SCHOOL_PROGRAM_JOURNEY,
+        ...(platformConfig.publicSchoolProgram?.journeySection || {}),
+      },
+      sponsorsPartners: {
+        ...DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS,
+        ...(platformConfig.publicSchoolProgram?.sponsorsPartners || {}),
+        items: (platformConfig.publicSchoolProgram?.sponsorsPartners?.items && platformConfig.publicSchoolProgram.sponsorsPartners.items.length > 0)
+          ? platformConfig.publicSchoolProgram.sponsorsPartners.items
+          : ((platformConfig.publicSchoolProgram?.sponsorsPartners?.sponsors || platformConfig.publicSchoolProgram?.sponsorsPartners?.partners)
+              ? [...(platformConfig.publicSchoolProgram.sponsorsPartners.sponsors || []), ...(platformConfig.publicSchoolProgram.sponsorsPartners.partners || [])]
+              : (DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS.items || [])),
+      },
     };
   }, [platformConfig.publicSchoolProgram]);
 
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+  const [activePillarIndex, setActivePillarIndex] = useState(0);
+  const [selectedEditingMode, setSelectedEditingMode] = useState<'slideshow' | 'video' | 'image'>(() => {
+    return (platformConfig.publicSchoolProgram?.backgroundType as 'slideshow' | 'video' | 'image') || 'slideshow';
+  });
+
+  const [videoUploading, setVideoUploading] = useState(false);
+  const [posterUploading, setPosterUploading] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
+  const [slideMediaUploading, setSlideMediaUploading] = useState(false);
+  const [journeyPortraitUploading, setJourneyPortraitUploading] = useState(false);
+  const [journeyBgUploading, setJourneyBgUploading] = useState(false);
+  const [isJourneyMediaModalOpen, setIsJourneyMediaModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isJourneyMediaModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsJourneyMediaModalOpen(false);
+    };
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isJourneyMediaModalOpen]);
+
+  const schoolVideoInputRef = useRef<HTMLInputElement>(null);
+  const schoolPosterInputRef = useRef<HTMLInputElement>(null);
+  const schoolImageBgInputRef = useRef<HTMLInputElement>(null);
+  const schoolSlideMediaInputRef = useRef<HTMLInputElement>(null);
+  const journeyPortraitInputRef = useRef<HTMLInputElement>(null);
+  const journeyBgInputRef = useRef<HTMLInputElement>(null);
 
   const handleUpdateSchoolProgram = (updates: Partial<PublicSchoolProgramConfig>) => {
     const updated: PublicSchoolProgramConfig = {
@@ -951,6 +1026,7 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
       publicSchoolProgram: DEFAULT_PUBLIC_SCHOOL_PROGRAM,
     };
     setPlatformConfig(nextConfig);
+    setSelectedEditingMode(DEFAULT_PUBLIC_SCHOOL_PROGRAM.backgroundType);
     try {
       localStorage.setItem('sifo_admin_settings_platform_config', JSON.stringify(nextConfig));
       window.dispatchEvent(new CustomEvent('sifo_platform_config_updated', { detail: nextConfig }));
@@ -974,6 +1050,15 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
       nextSlides[index] = { ...nextSlides[index], ...updates };
       handleUpdateSchoolProgram({ slides: nextSlides });
     }
+  };
+
+  const handleUpdateBottomStrip = (updates: Partial<SchoolProgramBottomStripConfig>) => {
+    const updatedBottomStrip: SchoolProgramBottomStripConfig = {
+      ...DEFAULT_SCHOOL_PROGRAM_BOTTOM_STRIP,
+      ...(currentSchoolProgram.bottomStrip || {}),
+      ...updates,
+    };
+    handleUpdateSchoolProgram({ bottomStrip: updatedBottomStrip });
   };
 
   const handleAddSlide = () => {
@@ -1009,6 +1094,323 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
     handleUpdateSchoolProgram({ slides: nextSlides });
     setActiveSlideIndex((prev) => Math.min(prev, nextSlides.length - 1));
     showToast(isRw ? 'Slide yakuwemo' : 'Slide removed', 'info');
+  };
+
+  const handleUpdatePillar = (index: number, updates: Partial<SchoolProgramPillar>) => {
+    const currentPillars = [...(currentSchoolProgram.pillars || DEFAULT_SCHOOL_PROGRAM_PILLARS)];
+    if (!currentPillars[index]) return;
+    currentPillars[index] = {
+      ...currentPillars[index],
+      ...updates,
+    };
+    handleUpdateSchoolProgram({ pillars: currentPillars });
+  };
+
+  const handleAddPillar = () => {
+    const currentPillars = currentSchoolProgram.pillars || DEFAULT_SCHOOL_PROGRAM_PILLARS;
+    const newNum = currentPillars.length + 1;
+    const newPillar: SchoolProgramPillar = {
+      id: `pillar-${Date.now()}`,
+      badge: `Pillar ${newNum}`,
+      badgeRw: `Inkingi ya ${newNum}`,
+      title: `New Academic Pillar ${newNum}`,
+      titleRw: `Inkingi Nshya ya ${newNum}`,
+      desc: 'Program overview and who it is designed for.',
+      descRw: 'Ibisobanuro birambuye by\'iyi gahunda n\'abo igenewe.',
+      highlights: [
+        'Curriculum article and standard alignment',
+        'Simulated police exam questions and practical tests',
+        'Tamper-proof verifiable completion certificate',
+      ],
+      highlightsRw: [
+        'Amasomo n\'amabwiriza y\'iteka rya Perezida',
+        'Ibizamini bya Polisi n\'imyitozo ifatika',
+        'Icyemezo kigenzurwa ku ikoranabuhanga',
+      ],
+    };
+    handleUpdateSchoolProgram({ pillars: [...currentPillars, newPillar] });
+    setActivePillarIndex(currentPillars.length);
+    showToast(isRw ? 'Inkingi nshya yongereweho' : 'New academic pillar added', 'success');
+  };
+
+  const handleDeletePillar = (index: number) => {
+    const currentPillars = currentSchoolProgram.pillars || DEFAULT_SCHOOL_PROGRAM_PILLARS;
+    if (currentPillars.length <= 1) {
+      showToast(isRw ? 'Ntushobora gusiba inkingi yonyine isigaye' : 'Cannot delete the only remaining pillar', 'warning');
+      return;
+    }
+    const nextPillars = currentPillars.filter((_, i) => i !== index);
+    handleUpdateSchoolProgram({ pillars: nextPillars });
+    setActivePillarIndex((prev) => Math.min(prev, nextPillars.length - 1));
+    showToast(isRw ? 'Inkingi y\'amasomo yakuwemo' : 'Academic pillar removed', 'info');
+  };
+
+  const handleMovePillar = (index: number, direction: 'up' | 'down') => {
+    const currentPillars = [...(currentSchoolProgram.pillars || DEFAULT_SCHOOL_PROGRAM_PILLARS)];
+    if (direction === 'up' && index === 0) return;
+    if (direction === 'down' && index === currentPillars.length - 1) return;
+
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    const [moved] = currentPillars.splice(index, 1);
+    currentPillars.splice(targetIndex, 0, moved);
+    handleUpdateSchoolProgram({ pillars: currentPillars });
+    setActivePillarIndex(targetIndex);
+  };
+
+  const handleUpdateJourney = (updates: Partial<SchoolProgramJourneySection>) => {
+    const currentJourney = currentSchoolProgram.journeySection || DEFAULT_SCHOOL_PROGRAM_JOURNEY;
+    const updated: SchoolProgramJourneySection = {
+      ...currentJourney,
+      ...updates,
+    };
+    handleUpdateSchoolProgram({ journeySection: updated });
+  };
+
+  const [uploadingLogoId, setUploadingLogoId] = useState<string | null>(null);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const [targetLogoItemId, setTargetLogoItemId] = useState<string | null>(null);
+  const [isCropModalOpen, setIsCropModalOpen] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [cropFilename, setCropFilename] = useState<string>('');
+  const [cropItemTarget, setCropItemTarget] = useState<SchoolProgramPartnerOrSponsorItem | null>(null);
+
+  const handleUpdateSponsorsPartners = (updates: Partial<SchoolProgramSponsorsPartnersSection>) => {
+    const current = currentSchoolProgram.sponsorsPartners || DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS;
+    const updated: SchoolProgramSponsorsPartnersSection = {
+      ...current,
+      ...updates,
+    };
+    handleUpdateSchoolProgram({ sponsorsPartners: updated });
+  };
+
+  const handleAddPartnerOrSponsorItem = () => {
+    const current = currentSchoolProgram.sponsorsPartners || DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS;
+    const currentItems = current.items && current.items.length > 0
+      ? current.items
+      : [...(current.sponsors || []), ...(current.partners || [])];
+
+    const newItem: SchoolProgramPartnerOrSponsorItem = {
+      id: `partner-sp-${Date.now()}`,
+      name: 'New Partner / Sponsor',
+      logoUrl: '',
+    };
+    handleUpdateSponsorsPartners({ items: [...currentItems, newItem] });
+  };
+
+  const handleUpdatePartnerOrSponsorItem = (id: string, updates: Partial<SchoolProgramPartnerOrSponsorItem>) => {
+    const current = currentSchoolProgram.sponsorsPartners || DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS;
+    const currentItems = current.items && current.items.length > 0
+      ? current.items
+      : [...(current.sponsors || []), ...(current.partners || [])];
+    const items = currentItems.map((item) => (item.id === id ? { ...item, ...updates } : item));
+    handleUpdateSponsorsPartners({ items });
+  };
+
+  const handleDeletePartnerOrSponsorItem = (id: string) => {
+    const current = currentSchoolProgram.sponsorsPartners || DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS;
+    const currentItems = current.items && current.items.length > 0
+      ? current.items
+      : [...(current.sponsors || []), ...(current.partners || [])];
+    const items = currentItems.filter((item) => item.id !== id);
+    handleUpdateSponsorsPartners({ items });
+  };
+
+  const triggerLogoUpload = (id: string) => {
+    setTargetLogoItemId(id);
+    logoInputRef.current?.click();
+  };
+
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !targetLogoItemId) return;
+
+    const current = currentSchoolProgram.sponsorsPartners || DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS;
+    const allItems = current.items && current.items.length > 0
+      ? current.items
+      : [...(current.sponsors || []), ...(current.partners || [])];
+    const targetItem = allItems.find((it) => it.id === targetLogoItemId) || null;
+
+    const reader = new FileReader();
+    reader.onload = (loadEv) => {
+      const dataUrl = loadEv.target?.result as string;
+      if (dataUrl) {
+        setCropImageSrc(dataUrl);
+        setCropFilename(file.name);
+        setCropItemTarget(targetItem);
+        setIsCropModalOpen(true);
+      }
+    };
+    reader.readAsDataURL(file);
+
+    if (e.target) e.target.value = '';
+  };
+
+  const handleCropComplete = async (croppedDataUrl: string) => {
+    if (!cropItemTarget) return;
+    try {
+      setUploadingLogoId(cropItemTarget.id);
+      showToast(isRw ? 'Gushyiraho ikirango...' : 'Saving cropped logo...', 'info');
+
+      const baseName = (cropFilename || 'logo').replace(/\.[^/.]+$/, '');
+      const uploadedUrl = await uploadSchoolMedia(`${baseName}_logo.png`, croppedDataUrl);
+
+      handleUpdatePartnerOrSponsorItem(cropItemTarget.id, { logoUrl: uploadedUrl });
+      showToast(isRw ? 'Ikirango cyashyizweho neza' : 'Logo cropped and applied successfully', 'success');
+    } catch (err: any) {
+      showToast(err.message || (isRw ? 'Gushyiraho ikirango byanze' : 'Failed to save logo'), 'error');
+    } finally {
+      setUploadingLogoId(null);
+      setTargetLogoItemId(null);
+      setCropItemTarget(null);
+      setCropImageSrc(null);
+    }
+  };
+
+  const handleSchoolVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setVideoUploading(true);
+      showToast(isRw ? 'Gusuzuma no gutunganya videwo...' : 'Validating & processing video...', 'info');
+      const processed = await validateAndProcessVideo(file, 35);
+      const videoUrl = await uploadSchoolMedia(processed.filename, processed.dataUrl);
+
+      let posterUrl = currentSchoolProgram.videoPosterUrl;
+      if (processed.posterDataUrl) {
+        const posterName = `${processed.filename.replace(/\.[^/.]+$/, '')}_poster.jpg`;
+        posterUrl = await uploadSchoolMedia(posterName, processed.posterDataUrl);
+      }
+
+      handleUpdateSchoolProgram({
+        backgroundType: 'video',
+        videoUrl,
+        ...(posterUrl ? { videoPosterUrl: posterUrl } : {}),
+      });
+
+      showToast(
+        isRw
+          ? `Videwo yashyizweho neza (${(processed.size / (1024 * 1024)).toFixed(1)} MB)`
+          : `Video uploaded successfully (${(processed.size / (1024 * 1024)).toFixed(1)} MB)`,
+        'success'
+      );
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to process or upload video.', 'error');
+    } finally {
+      setVideoUploading(false);
+      if (e.target) e.target.value = '';
+    }
+  };
+
+  const handleSchoolPosterUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setPosterUploading(true);
+      showToast(isRw ? 'Gutunganya ifoto...' : 'Processing image...', 'info');
+      const processed = await validateAndConvertImage(file, 1920, 0.85);
+      const posterUrl = await uploadSchoolMedia(processed.filename, processed.dataUrl);
+      handleUpdateSchoolProgram({ videoPosterUrl: posterUrl });
+      showToast(isRw ? 'Ifoto y\'ibanze yashyizweho neza' : 'Poster image uploaded successfully', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to process poster image.', 'error');
+    } finally {
+      setPosterUploading(false);
+      if (e.target) e.target.value = '';
+    }
+  };
+
+  const handleSchoolImageBgUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setImageUploading(true);
+      showToast(isRw ? 'Gutunganya ifoto...' : 'Processing image...', 'info');
+      const processed = await validateAndConvertImage(file, 1920, 0.85);
+      const imageUrl = await uploadSchoolMedia(processed.filename, processed.dataUrl);
+      handleUpdateSchoolProgram({ imageBgUrl: imageUrl });
+      showToast(isRw ? 'Ifoto y\'inyuma yashyizweho neza' : 'Background image uploaded successfully', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to process image.', 'error');
+    } finally {
+      setImageUploading(false);
+      if (e.target) e.target.value = '';
+    }
+  };
+
+  const handleSchoolSlideMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>, slideIndex: number) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Strict validation: Interactive slideshow only accepts images. Videos are restricted to Looping Video mode.
+    if (file.type && file.type.startsWith('video/')) {
+      showToast(
+        isRw
+          ? 'Videwo ntizemewe muri Slideshow. Koresha ubwoko bwa "Looping Background Video" niba ushaka gukoresha videwo.'
+          : 'Interactive Slideshow only accepts images. Please switch to "Looping Background Video" mode to use videos.',
+        'error'
+      );
+      if (e.target) e.target.value = '';
+      return;
+    }
+
+    if (!file.type || !file.type.startsWith('image/')) {
+      showToast(
+        isRw ? 'Hitamo dosiye y\'ifoto yemewe (JPG, PNG, WebP cyangwa AVIF)' : 'Please select a valid image file (JPG, PNG, WebP, or AVIF)',
+        'error'
+      );
+      if (e.target) e.target.value = '';
+      return;
+    }
+
+    try {
+      setSlideMediaUploading(true);
+      showToast(isRw ? 'Gutunganya ifoto ya slide...' : 'Processing slide image...', 'info');
+      const processed = await validateAndConvertImage(file, 1920, 0.85);
+      const imageUrl = await uploadSchoolMedia(processed.filename, processed.dataUrl);
+      handleUpdateSlide(slideIndex, { mediaType: 'image', mediaUrl: imageUrl });
+      showToast(isRw ? 'Ifoto ya slide yashyizweho neza' : 'Slide image uploaded successfully', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to process slide image.', 'error');
+    } finally {
+      setSlideMediaUploading(false);
+      if (e.target) e.target.value = '';
+    }
+  };
+
+  const handleJourneyPortraitUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setJourneyPortraitUploading(true);
+      showToast(isRw ? 'Gutunganya ifoto...' : 'Processing portrait image...', 'info');
+      const processed = await validateAndConvertImage(file, 1920, 0.85);
+      const imageUrl = await uploadSchoolMedia(processed.filename, processed.dataUrl);
+      handleUpdateJourney({ portraitImageUrl: imageUrl });
+      showToast(isRw ? 'Ifoto yashyizweho neza' : 'Portrait image uploaded successfully', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to process portrait image.', 'error');
+    } finally {
+      setJourneyPortraitUploading(false);
+      if (e.target) e.target.value = '';
+    }
+  };
+
+  const handleJourneyBgUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setJourneyBgUploading(true);
+      showToast(isRw ? 'Gutunganya ifoto...' : 'Processing background image...', 'info');
+      const processed = await validateAndConvertImage(file, 1920, 0.85);
+      const imageUrl = await uploadSchoolMedia(processed.filename, processed.dataUrl);
+      handleUpdateJourney({ bgImageUrl: imageUrl });
+      showToast(isRw ? 'Ifoto y\'inyuma yashyizweho neza' : 'Background image uploaded successfully', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to process background image.', 'error');
+    } finally {
+      setJourneyBgUploading(false);
+      if (e.target) e.target.value = '';
+    }
   };
 
   const publicBg = platformConfig.publicBackground || DEFAULT_PUBLIC_BACKGROUND;
@@ -1080,7 +1482,7 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
         showToast('Corrupted image file.', 'error');
       };
 
-      img.onload = () => {
+      img.onload = async () => {
         const width = img.naturalWidth;
         const height = img.naturalHeight;
 
@@ -1100,7 +1502,7 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
           return;
         }
 
-        // 5. Optimize via Canvas to max width 1280 to keep performance snappy and well within storage limits
+        // 5. Optimize via Canvas to max width 1280 and persist to static uploads
         try {
           const maxTargetW = 1280;
           const scale = width > maxTargetW ? maxTargetW / width : 1;
@@ -1114,10 +1516,11 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
           if (ctx) {
             ctx.drawImage(img, 0, 0, targetW, targetH);
             const optimized = canvas.toDataURL('image/jpeg', 0.65);
+            const uploadedUrl = await uploadSchoolMedia(file.name, optimized);
 
             updatePublicBg({
               enabled: true,
-              imageDataUrl: optimized,
+              imageDataUrl: uploadedUrl,
               imageFileName: file.name,
               imageDimensions: { width, height },
             });
@@ -1454,6 +1857,64 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
       {/* ═════════════════════════════════════════════════════════════════════════ */}
       {activeSubSection === 'public' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+          {/* ── PUBLIC PAGE SUB-SECTIONS NAV ── */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              flexWrap: 'wrap',
+              padding: '10px 14px',
+              borderRadius: '14px',
+              background: isDark ? 'rgba(15, 23, 42, 0.55)' : '#f8fafc',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
+            }}
+          >
+            {(
+              [
+                { id: 'home', label: isRw ? 'Ahabanza (Home)' : 'Home' },
+                { id: 'agent_services', label: isRw ? 'Serivisi z\'Abahuzabikorwa' : 'Agent Services' },
+                { id: 'school_program', label: isRw ? 'Gahunda y\'Amashuri' : 'School Program' },
+                { id: 'contact', label: isRw ? 'Twandikire (Contact)' : 'Contact' },
+                { id: 'legal', label: isRw ? 'Amategeko & Politiki' : 'Legal & Regulatory' },
+              ] as const
+            ).map((tab) => {
+              const active = publicPageTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setPublicPageTab(tab.id)}
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: '10px',
+                    border: active
+                      ? '1px solid #0284c7'
+                      : isDark
+                      ? '1px solid rgba(255, 255, 255, 0.08)'
+                      : '1px solid #e2e8f0',
+                    background: active
+                      ? isDark
+                        ? 'rgba(2, 132, 199, 0.2)'
+                        : '#0284c7'
+                      : isDark
+                      ? 'rgba(255, 255, 255, 0.03)'
+                      : '#ffffff',
+                    color: active ? '#ffffff' : isDark ? '#cbd5e1' : '#334155',
+                    fontSize: '0.84rem',
+                    fontWeight: active ? 700 : 600,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {publicPageTab === 'home' && (
+            <>
           {/* ── BACKGROUND IMAGE ── */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {/* Header with Title and Toggle */}
@@ -2442,19 +2903,10 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
           )}
         </div>
       </div>
+            </>
+          )}
 
-      {/* Row 2: Contact & Support Details (Left) + Legal & Regulatory (Right) */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))',
-          gap: '20px',
-          alignItems: 'start',
-        }}
-      >
-        {/* Left Column: Contact & Support Details + Homepage Statistics */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {/* Contact & Support Details Manager */}
+      {publicPageTab === 'contact' && (
           <div
             className="glass-panel"
             style={{
@@ -2656,8 +3108,9 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
               </div>
             </div>
           </div>
+      )}
 
-          {/* Homepage Statistics & Numbers Manager */}
+      {publicPageTab === 'home' && (
           <div
             className="glass-panel"
             style={{
@@ -2879,9 +3332,9 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
               </div>
             </div>
           </div>
-        </div>
+      )}
 
-        {/* Legal & Regulatory Manager */}
+      {publicPageTab === 'legal' && (
         <div
           className="glass-panel"
           style={{
@@ -3100,23 +3553,9 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
             </div>
           )}
         </div>
-      </div>
+      )}
 
-      {/* ───────────────────────────────────────────────────────────── */}
-      {/* ── TAB SETTINGS DIVIDER LINE ── */}
-      {/* ───────────────────────────────────────────────────────────── */}
-      <div
-        style={{
-          width: '100%',
-          height: '1px',
-          background: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0',
-          margin: '36px 0 28px 0',
-        }}
-      />
-
-      {/* ───────────────────────────────────────────────────────────── */}
-      {/* ── AGENT SERVICES TAB SETTINGS ── */}
-      {/* ───────────────────────────────────────────────────────────── */}
+      {publicPageTab === 'agent_services' && (
       <div
         className="glass-panel"
         style={{
@@ -4056,19 +4495,9 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
           </div>
         </div>
       </div>
+      )}
 
-      <div
-        style={{
-          width: '100%',
-          height: '1px',
-          background: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0',
-          margin: '36px 0 28px 0',
-        }}
-      />
-
-      {/* ───────────────────────────────────────────────────────────── */}
-      {/* ── SCHOOL PROGRAM TAB SETTINGS (INDEPENDENT BACKGROUND) ── */}
-      {/* ───────────────────────────────────────────────────────────── */}
+      {publicPageTab === 'school_program' && (
       <div
         className="glass-panel"
         style={{
@@ -4138,16 +4567,9 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
             gap: '14px',
           }}
         >
-          <div>
-            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Layers size={17} color={isDark ? '#94a3b8' : '#64748b'} />
-              <span>{isRw ? 'Ishusho y\'Inyuma Yihariye' : 'Independent Background'}</span>
-            </div>
-            <div style={{ fontSize: '0.78rem', color: isDark ? '#94a3b8' : '#64748b', marginTop: '3px' }}>
-              {isRw
-                ? 'Hitamo niba iyi paji igira ishusho yayo bwite yihariye.'
-                : 'Choose whether this page has its own background independently.'}
-            </div>
+          <div style={{ fontSize: '0.92rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Layers size={17} color={isDark ? '#94a3b8' : '#64748b'} />
+            <span>{isRw ? 'Ishusho y\'Inyuma Yihariye' : 'Independent Background'}</span>
           </div>
 
           <input
@@ -4164,176 +4586,494 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
             {/* Mode Switcher */}
             <div>
               <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, marginBottom: '8px', color: isDark ? '#e2e8f0' : '#1e293b' }}>
-                {isRw ? 'Ubwoko bw\'Ishusho y\'Inyuma' : 'Background Media Mode'}
+                {isRw ? 'Ubwoko bw\'Ishusho y\'Inyuma' : 'Background Mode'}
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
                 {[
                   {
                     type: 'slideshow' as const,
                     icon: <Film size={18} />,
-                    title: isRw ? 'Amafoto / Videwo Anyerera' : 'Interactive Slideshow',
-                    desc: isRw ? 'Amafoto na videwo binyerera' : 'Video and image slides',
+                    title: isRw ? 'Amafoto Anyerera' : 'Interactive Slideshow',
                   },
                   {
                     type: 'video' as const,
                     icon: <Video size={18} />,
                     title: isRw ? 'Videwo Ikina Idahagarara' : 'Looping Background Video',
-                    desc: isRw ? 'Videwo ikina idahagarara' : 'Continuous looping video',
                   },
                   {
                     type: 'image' as const,
                     icon: <ImageIcon size={18} />,
                     title: isRw ? 'Ishusho Imwe Idahinduka' : 'Static Image',
-                    desc: isRw ? 'Ifoto idahinduka' : 'Static background image',
                   },
                 ].map((item) => {
-                  const isSelected = currentSchoolProgram.backgroundType === item.type;
+                  const isEditing = selectedEditingMode === item.type;
+                  const isActive = currentSchoolProgram.backgroundType === item.type;
+
                   return (
-                    <button
+                    <div
                       key={item.type}
-                      type="button"
-                      onClick={() => handleUpdateSchoolProgram({ backgroundType: item.type })}
+                      onClick={() => setSelectedEditingMode(item.type)}
                       style={{
                         padding: '14px 16px',
                         borderRadius: '12px',
-                        textAlign: 'left',
                         cursor: 'pointer',
-                        border: isSelected ? '2px solid #0284c7' : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0'),
-                        background: isSelected
-                          ? (isDark ? 'rgba(2, 132, 199, 0.15)' : 'rgba(2, 132, 199, 0.08)')
+                        border: isEditing
+                          ? '2px solid #0284c7'
+                          : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0'),
+                        background: isEditing
+                          ? (isDark ? 'rgba(2, 132, 199, 0.12)' : 'rgba(2, 132, 199, 0.05)')
                           : (isDark ? 'rgba(255, 255, 255, 0.02)' : '#ffffff'),
                         color: isDark ? '#ffffff' : '#0f172a',
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: '6px',
-                        transition: 'all 0.2s ease',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        transition: 'all 0.15s ease',
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: isSelected ? '#0284c7' : (isDark ? '#94a3b8' : '#64748b') }}>
-                        {item.icon}
-                        <span style={{ fontSize: '0.88rem', fontWeight: 800 }}>{item.title}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: isEditing ? '#0284c7' : (isDark ? '#94a3b8' : '#64748b') }}>
+                          {item.icon}
+                          <span style={{ fontSize: '0.88rem', fontWeight: 800 }}>{item.title}</span>
+                        </div>
+                        {isActive && (
+                          <span
+                            style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 700,
+                              padding: '2px 8px',
+                              borderRadius: '4px',
+                              background: '#0284c7',
+                              color: '#ffffff',
+                            }}
+                          >
+                            {isRw ? 'Kuri Paji' : 'Active'}
+                          </span>
+                        )}
                       </div>
-                      <span style={{ fontSize: '0.74rem', color: isDark ? '#94a3b8' : '#64748b' }}>{item.desc}</span>
-                    </button>
+
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '8px', borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid #f1f5f9' }}>
+                        <span style={{ fontSize: '0.72rem', color: isEditing ? '#0284c7' : (isDark ? '#64748b' : '#94a3b8'), fontWeight: 600 }}>
+                          {isEditing ? (isRw ? 'Biri guhindurwa' : 'Currently Editing') : (isRw ? 'Kanda uhindure' : 'Click to edit')}
+                        </span>
+                        {!isActive && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleUpdateSchoolProgram({ backgroundType: item.type });
+                              showToast(isRw ? `Igenamiterere ryahindutse: ${item.title}` : `Active background set to ${item.title}`, 'success');
+                            }}
+                            className="btn btn-secondary btn-sm"
+                            style={{
+                              fontSize: '0.72rem',
+                              padding: '3px 8px',
+                              height: 'auto',
+                              fontWeight: 700,
+                            }}
+                          >
+                            {isRw ? 'Koresha Iyi' : 'Activate'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
             </div>
 
-            {/* Video Presets & URL Controls (For Video or Slideshow Mode) */}
-            <div
-              style={{
-                padding: '16px',
-                borderRadius: '12px',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
-                background: isDark ? 'rgba(255, 255, 255, 0.02)' : '#f8fafc',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '14px',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                <span style={{ fontSize: '0.86rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Video size={16} color="#0284c7" />
-                  {isRw ? 'Videwo Zateguwe' : 'Video Presets'}
-                </span>
-                <span style={{ fontSize: '0.74rem', color: isDark ? '#94a3b8' : '#64748b' }}>
-                  {isRw ? 'Kanda rimwe uhitemo videwo' : 'Click a preset to apply'}
-                </span>
-              </div>
+            {/* Looping Background Video Editor */}
+            {selectedEditingMode === 'video' && (
+              <div
+                style={{
+                  padding: '18px',
+                  borderRadius: '12px',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
+                  background: isDark ? 'rgba(255, 255, 255, 0.02)' : '#f8fafc',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '16px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Video size={17} color="#0284c7" />
+                    <span style={{ fontSize: '0.88rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a' }}>
+                      {isRw ? 'Videwo Ikina Idahagarara' : 'Looping Background Video'}
+                    </span>
+                    {currentSchoolProgram.backgroundType === 'video' ? (
+                      <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: '4px', background: 'rgba(2, 132, 199, 0.15)', color: '#0284c7' }}>
+                        {isRw ? 'Kuri paji' : 'Active'}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleUpdateSchoolProgram({ backgroundType: 'video' });
+                          showToast(isRw ? 'Videwo yashyizweho nk\'ishusho ikina' : 'Looping video activated', 'success');
+                        }}
+                        className="btn btn-primary btn-sm"
+                        style={{ fontSize: '0.72rem', padding: '3px 9px', height: 'auto' }}
+                      >
+                        {isRw ? 'Koresha Iyi' : 'Set as Active'}
+                      </button>
+                    )}
+                  </div>
+                </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
-                {[
-                  {
-                    name: isRw ? 'Umuhanda n\'Amashuri yo Gutwara' : 'Driving Academy Highway (Countryside)',
-                    url: 'https://assets.mixkit.co/videos/preview/mixkit-car-traveling-on-the-asphalt-road-in-the-countryside-41581-large.mp4',
-                  },
-                  {
-                    name: isRw ? 'Umujyi & Imodoka mu Ijoro' : 'Urban Night Mobility & Traffic',
-                    url: 'https://assets.mixkit.co/videos/preview/mixkit-traffic-on-a-highway-at-night-41584-large.mp4',
-                  },
-                  {
-                    name: isRw ? 'Umuhanda w\'Icyaro & Amahugurwa' : 'Rural Road & Fleet Maneuver',
-                    url: 'https://assets.mixkit.co/videos/preview/mixkit-driving-down-a-rural-road-42689-large.mp4',
-                  },
-                ].map((preset, pIdx) => {
-                  const isActive = currentSchoolProgram.videoUrl === preset.url;
-                  return (
-                    <button
-                      key={pIdx}
-                      type="button"
-                      onClick={() => handleUpdateSchoolProgram({ videoUrl: preset.url })}
+                {/* Presets */}
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#94a3b8' : '#475569' }}>
+                    {isRw ? 'Videwo Zateguwe' : 'Video Presets'}
+                  </label>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+                    {[
+                      {
+                        name: isRw ? 'Umuhanda n\'Amashuri yo Gutwara' : 'Driving Academy Highway (Countryside)',
+                        url: 'https://assets.mixkit.co/videos/preview/mixkit-car-traveling-on-the-asphalt-road-in-the-countryside-41581-large.mp4',
+                      },
+                      {
+                        name: isRw ? 'Umujyi & Imodoka mu Ijoro' : 'Urban Night Mobility & Traffic',
+                        url: 'https://assets.mixkit.co/videos/preview/mixkit-traffic-on-a-highway-at-night-41584-large.mp4',
+                      },
+                      {
+                        name: isRw ? 'Umuhanda w\'Icyaro & Amahugurwa' : 'Rural Road & Fleet Maneuver',
+                        url: 'https://assets.mixkit.co/videos/preview/mixkit-driving-down-a-rural-road-42689-large.mp4',
+                      },
+                    ].map((preset, pIdx) => {
+                      const isActivePreset = currentSchoolProgram.videoUrl === preset.url;
+                      return (
+                        <button
+                          key={pIdx}
+                          type="button"
+                          onClick={() => handleUpdateSchoolProgram({ videoUrl: preset.url })}
+                          style={{
+                            padding: '10px 14px',
+                            borderRadius: '8px',
+                            border: isActivePreset ? '1px solid #0284c7' : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #cbd5e1'),
+                            background: isActivePreset ? 'rgba(2, 132, 199, 0.12)' : (isDark ? 'rgba(255, 255, 255, 0.03)' : '#ffffff'),
+                            color: isDark ? '#f1f5f9' : '#1e293b',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            textAlign: 'left',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                          }}
+                        >
+                          <span>{preset.name}</span>
+                          {isActivePreset && <span style={{ color: '#0284c7', fontSize: '0.72rem' }}>✓ Active</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Hidden File Inputs for Video & Poster Upload */}
+                <input
+                  ref={schoolVideoInputRef}
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime"
+                  onChange={handleSchoolVideoUpload}
+                  style={{ display: 'none' }}
+                />
+                <input
+                  ref={schoolPosterInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  onChange={handleSchoolPosterUpload}
+                  style={{ display: 'none' }}
+                />
+
+                {/* Direct Video URL & Poster Inputs */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
+                      <label style={{ fontSize: '0.78rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#475569' }}>
+                        {isRw ? 'Aderesi ya Videwo' : 'Video URL'}
+                      </label>
+                      <button
+                        type="button"
+                        disabled={videoUploading}
+                        onClick={() => schoolVideoInputRef.current?.click()}
+                        className="btn btn-outline btn-sm"
+                        style={{ fontSize: '0.72rem', padding: '2px 8px', display: 'inline-flex', alignItems: 'center', gap: '4px', height: 'auto' }}
+                      >
+                        {videoUploading ? <Loader2 size={11} className="animate-spin" /> : <Upload size={11} />}
+                        <span>{videoUploading ? (isRw ? 'Guhindura...' : 'Processing...') : (isRw ? 'Injiza Fayiro' : 'Upload Video')}</span>
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={currentSchoolProgram.videoUrl}
+                      onChange={(e) => handleUpdateSchoolProgram({ videoUrl: e.target.value })}
+                      placeholder="https://.../video.mp4"
+                      className="input"
+                      style={{ width: '100%', fontSize: '0.84rem' }}
+                    />
+                    <span style={{ display: 'block', fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8', marginTop: '4px' }}>
+                      {isRw ? 'MP4 cyangwa WebM (munsi ya 35MB). Ifoto y\'ibanze ikorwa mu buryo bwikora.' : 'MP4/WebM (max 35MB). Poster is extracted automatically.'}
+                    </span>
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
+                      <label style={{ fontSize: '0.78rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#475569' }}>
+                        {isRw ? 'Aderesi y\'Ifoto y\'Ibanze' : 'Poster Image URL'}
+                      </label>
+                      <button
+                        type="button"
+                        disabled={posterUploading}
+                        onClick={() => schoolPosterInputRef.current?.click()}
+                        className="btn btn-outline btn-sm"
+                        style={{ fontSize: '0.72rem', padding: '2px 8px', display: 'inline-flex', alignItems: 'center', gap: '4px', height: 'auto' }}
+                      >
+                        {posterUploading ? <Loader2 size={11} className="animate-spin" /> : <Upload size={11} />}
+                        <span>{posterUploading ? (isRw ? 'Guhindura...' : 'Processing...') : (isRw ? 'Injiza Ifoto' : 'Upload Poster')}</span>
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={currentSchoolProgram.videoPosterUrl || ''}
+                      onChange={(e) => handleUpdateSchoolProgram({ videoPosterUrl: e.target.value })}
+                      placeholder="/default-public-bg.jpg"
+                      className="input"
+                      style={{ width: '100%', fontSize: '0.84rem' }}
+                    />
+                    <span style={{ display: 'block', fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8', marginTop: '4px' }}>
+                      {isRw ? 'JPG cyangwa PNG. Ihindurwa mu buryo bwa web (1920px max).' : 'JPG/PNG. Scaled & compressed for web (1920px max).'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Live Video Preview Box */}
+                {currentSchoolProgram.videoUrl && (
+                  <div
+                    style={{
+                      borderRadius: '12px',
+                      overflow: 'hidden',
+                      border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid #cbd5e1',
+                      background: '#020617',
+                      position: 'relative',
+                    }}
+                  >
+                    <div
                       style={{
-                        padding: '10px 14px',
-                        borderRadius: '8px',
-                        border: isActive ? '1px solid #0284c7' : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #cbd5e1'),
-                        background: isActive ? 'rgba(2, 132, 199, 0.12)' : (isDark ? 'rgba(255, 255, 255, 0.03)' : '#ffffff'),
-                        color: isDark ? '#f1f5f9' : '#1e293b',
-                        fontSize: '0.78rem',
-                        fontWeight: 700,
-                        textAlign: 'left',
-                        cursor: 'pointer',
+                        padding: '8px 14px',
+                        background: 'rgba(15, 23, 42, 0.9)',
+                        borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
                       }}
                     >
-                      <span>{preset.name}</span>
-                      {isActive && <span style={{ color: '#0284c7', fontSize: '0.72rem' }}>✓ Active</span>}
-                    </button>
-                  );
-                })}
-              </div>
+                      <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#38bdf8' }}>
+                        {isRw ? 'Igaragaza rya Videwo Ikina' : 'Live Video Background Preview'}
+                      </span>
+                      <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>
+                        {currentSchoolProgram.videoUrl.startsWith('data:') ? 'Local Upload' : (currentSchoolProgram.videoUrl.startsWith('/uploads') ? 'Uploaded to Server' : 'External Stream')}
+                      </span>
+                    </div>
 
-              {/* Direct Video URL Input */}
-              <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '5px', color: isDark ? '#94a3b8' : '#475569' }}>
-                  {isRw ? 'Aderesi ya Videwo' : 'Video URL'}
-                </label>
+                    <div style={{ position: 'relative', width: '100%', maxHeight: '220px', overflow: 'hidden' }}>
+                      <video
+                        key={currentSchoolProgram.videoUrl}
+                        src={currentSchoolProgram.videoUrl}
+                        poster={currentSchoolProgram.videoPosterUrl || '/default-public-bg.jpg'}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        style={{
+                          width: '100%',
+                          height: '200px',
+                          objectFit: 'cover',
+                          display: 'block',
+                        }}
+                      />
+                      {/* Scrim preview matching settings */}
+                      <div
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          backgroundColor: `rgba(11, 15, 23, ${currentSchoolProgram.overlayOpacity ?? 0.60})`,
+                          pointerEvents: 'none',
+                        }}
+                      />
+                      {currentSchoolProgram.overlayGradient && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            inset: 0,
+                            background: 'linear-gradient(to bottom, rgba(11, 15, 23, 0.4) 0%, rgba(11, 15, 23, 0.1) 40%, rgba(11, 15, 23, 0.95) 100%)',
+                            pointerEvents: 'none',
+                          }}
+                        />
+                      )}
+                      <div
+                        style={{
+                          position: 'absolute',
+                          bottom: '10px',
+                          left: '12px',
+                          color: '#ffffff',
+                          fontSize: '0.74rem',
+                          fontWeight: 700,
+                          textShadow: '0 1px 3px rgba(0,0,0,0.8)',
+                          pointerEvents: 'none',
+                        }}
+                      >
+                        {isRw ? 'Uko bizagaragara ku muryango' : 'How it appears on public page header'}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Overlay Opacity & Gradient Controls */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', paddingTop: '6px' }}>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#e2e8f0' : '#334155' }}>
+                      <span>{isRw ? 'Kwijimisha Ishusho' : 'Overlay Opacity'}</span>
+                      <span>{Math.round(currentSchoolProgram.overlayOpacity * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0.2"
+                      max="0.85"
+                      step="0.05"
+                      value={currentSchoolProgram.overlayOpacity}
+                      onChange={(e) => handleUpdateSchoolProgram({ overlayOpacity: parseFloat(e.target.value) })}
+                      style={{ width: '100%', accentColor: '#0284c7', cursor: 'pointer' }}
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', borderRadius: '8px', background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#ffffff', border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid #e2e8f0' }}>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 600, color: isDark ? '#e2e8f0' : '#1e293b' }}>
+                      {isRw ? 'Umwijima wo Hasi' : 'Bottom Gradient'}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={currentSchoolProgram.overlayGradient}
+                      onChange={(e) => handleUpdateSchoolProgram({ overlayGradient: e.target.checked })}
+                      style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#0284c7' }}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Static Image Editor */}
+            {selectedEditingMode === 'image' && (
+              <div
+                style={{
+                  padding: '18px',
+                  borderRadius: '12px',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
+                  background: isDark ? 'rgba(255, 255, 255, 0.02)' : '#f8fafc',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '16px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <ImageIcon size={17} color="#0284c7" />
+                    <span style={{ fontSize: '0.88rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a' }}>
+                      {isRw ? 'Ishusho Imwe Idahinduka' : 'Static Image'}
+                    </span>
+                    {currentSchoolProgram.backgroundType === 'image' ? (
+                      <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: '4px', background: 'rgba(2, 132, 199, 0.15)', color: '#0284c7' }}>
+                        {isRw ? 'Kuri paji' : 'Active'}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleUpdateSchoolProgram({ backgroundType: 'image' });
+                          showToast(isRw ? 'Ifoto yashyizweho nk\'ishusho y\'inyuma' : 'Static image activated', 'success');
+                        }}
+                        className="btn btn-primary btn-sm"
+                        style={{ fontSize: '0.72rem', padding: '3px 9px', height: 'auto' }}
+                      >
+                        {isRw ? 'Koresha Iyi' : 'Set as Active'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Hidden File Input for Static Image Upload */}
                 <input
-                  type="text"
-                  value={currentSchoolProgram.videoUrl}
-                  onChange={(e) => handleUpdateSchoolProgram({ videoUrl: e.target.value })}
-                  placeholder="https://.../video.mp4"
-                  className="input"
-                  style={{ width: '100%', fontSize: '0.84rem' }}
+                  ref={schoolImageBgInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  onChange={handleSchoolImageBgUpload}
+                  style={{ display: 'none' }}
                 />
-              </div>
 
-              {/* Overlay Opacity & Gradient Controls */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', paddingTop: '6px' }}>
+                {/* Direct Image URL Input */}
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#e2e8f0' : '#334155' }}>
-                    <span>{isRw ? 'Kwijimisha Ishusho' : 'Overlay Opacity'}</span>
-                    <span>{Math.round(currentSchoolProgram.overlayOpacity * 100)}%</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#475569' }}>
+                      {isRw ? 'Aderesi y\'Ifoto (Image URL)' : 'Image URL'}
+                    </label>
+                    <button
+                      type="button"
+                      disabled={imageUploading}
+                      onClick={() => schoolImageBgInputRef.current?.click()}
+                      className="btn btn-outline btn-sm"
+                      style={{ fontSize: '0.72rem', padding: '2px 8px', display: 'inline-flex', alignItems: 'center', gap: '4px', height: 'auto' }}
+                    >
+                      {imageUploading ? <Loader2 size={11} className="animate-spin" /> : <Upload size={11} />}
+                      <span>{imageUploading ? (isRw ? 'Guhindura...' : 'Processing...') : (isRw ? 'Injiza Ifoto' : 'Upload Image')}</span>
+                    </button>
                   </div>
                   <input
-                    type="range"
-                    min="0.2"
-                    max="0.85"
-                    step="0.05"
-                    value={currentSchoolProgram.overlayOpacity}
-                    onChange={(e) => handleUpdateSchoolProgram({ overlayOpacity: parseFloat(e.target.value) })}
-                    style={{ width: '100%', accentColor: '#0284c7', cursor: 'pointer' }}
+                    type="text"
+                    value={currentSchoolProgram.imageBgUrl || ''}
+                    onChange={(e) => handleUpdateSchoolProgram({ imageBgUrl: e.target.value })}
+                    placeholder="/default-public-bg.jpg or https://.../photo.jpg"
+                    className="input"
+                    style={{ width: '100%', fontSize: '0.84rem' }}
                   />
+                  <span style={{ display: 'block', fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8', marginTop: '4px' }}>
+                    {isRw ? 'JPG, PNG, cyangwa WebP. Ihindurwa mu buryo bwihuta bwa web (1920px max).' : 'JPG, PNG, or WebP. Auto-scaled & compressed for web (1920px max).'}
+                  </span>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', borderRadius: '8px', background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#ffffff', border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid #e2e8f0' }}>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 600, color: isDark ? '#e2e8f0' : '#1e293b' }}>
-                    {isRw ? 'Umwijima wo Hasi' : 'Bottom Gradient'}
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={currentSchoolProgram.overlayGradient}
-                    onChange={(e) => handleUpdateSchoolProgram({ overlayGradient: e.target.checked })}
-                    style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#0284c7' }}
-                  />
+                {/* Overlay Opacity & Gradient Controls */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', paddingTop: '6px' }}>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#e2e8f0' : '#334155' }}>
+                      <span>{isRw ? 'Kwijimisha Ishusho' : 'Overlay Opacity'}</span>
+                      <span>{Math.round(currentSchoolProgram.overlayOpacity * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0.2"
+                      max="0.85"
+                      step="0.05"
+                      value={currentSchoolProgram.overlayOpacity}
+                      onChange={(e) => handleUpdateSchoolProgram({ overlayOpacity: parseFloat(e.target.value) })}
+                      style={{ width: '100%', accentColor: '#0284c7', cursor: 'pointer' }}
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', borderRadius: '8px', background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#ffffff', border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid #e2e8f0' }}>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 600, color: isDark ? '#e2e8f0' : '#1e293b' }}>
+                      {isRw ? 'Umwijima wo Hasi' : 'Bottom Gradient'}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={currentSchoolProgram.overlayGradient}
+                      onChange={(e) => handleUpdateSchoolProgram({ overlayGradient: e.target.checked })}
+                      style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#0284c7' }}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
-            {/* Slideshow Manager (When 'slideshow' mode is selected) */}
-            {currentSchoolProgram.backgroundType === 'slideshow' && (
+            {/* Slideshow Manager */}
+            {selectedEditingMode === 'slideshow' && (
               <div
                 style={{
                   padding: '18px',
@@ -4346,14 +5086,28 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                  <div>
-                    <h4 style={{ margin: 0, fontSize: '0.94rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Film size={17} color="#0284c7" />
-                      <span>{isRw ? 'Gucunga Amafoto n\'Amashusho Anyerera' : 'Slides Manager'}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Film size={17} color="#0284c7" />
+                    <h4 style={{ margin: 0, fontSize: '0.94rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a' }}>
+                      {isRw ? 'Amafoto Anyerera' : 'Interactive Slideshow'}
                     </h4>
-                    <span style={{ fontSize: '0.74rem', color: isDark ? '#94a3b8' : '#64748b' }}>
-                      {isRw ? 'Buri slide igira ifoto cyangwa videwo n\'inyandiko zayo.' : 'Configure slides, media, and buttons.'}
-                    </span>
+                    {currentSchoolProgram.backgroundType === 'slideshow' ? (
+                      <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: '4px', background: 'rgba(2, 132, 199, 0.15)', color: '#0284c7' }}>
+                        {isRw ? 'Kuri paji' : 'Active'}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleUpdateSchoolProgram({ backgroundType: 'slideshow' });
+                          showToast(isRw ? 'Amafoto anyerera yashyizweho nk\'ishusho y\'inyuma' : 'Slideshow activated', 'success');
+                        }}
+                        className="btn btn-primary btn-sm"
+                        style={{ fontSize: '0.72rem', padding: '3px 9px', height: 'auto' }}
+                      >
+                        {isRw ? 'Koresha Iyi' : 'Set as Active'}
+                      </button>
+                    )}
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -4409,7 +5163,7 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
                         gap: '6px',
                       }}
                     >
-                      {s.mediaType === 'video' ? <Video size={13} /> : <ImageIcon size={13} />}
+                      <ImageIcon size={13} />
                       <span>Slide {idx + 1}</span>
                     </button>
                   ))}
@@ -4459,36 +5213,61 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
                         )}
                       </div>
 
-                      {/* Media Type & Media URL */}
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
-                            {isRw ? 'Ubwoko bw\'Ifoto / Videwo' : 'Slide Media Type'}
-                          </label>
-                          <select
-                            value={activeSlide.mediaType}
-                            onChange={(e) => handleUpdateSlide(activeSlideIndex, { mediaType: e.target.value as 'video' | 'image' })}
-                            className="input"
-                            style={{ width: '100%', fontSize: '0.82rem' }}
-                          >
-                            <option value="video">Looping Video (.mp4 / .webm)</option>
-                            <option value="image">High-Definition Image</option>
-                          </select>
-                        </div>
+                      {/* Hidden File Input for Slide Image Upload */}
+                      <input
+                        ref={schoolSlideMediaInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/avif"
+                        onChange={(e) => handleSchoolSlideMediaUpload(e, activeSlideIndex)}
+                        style={{ display: 'none' }}
+                      />
 
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
-                            {isRw ? 'Aderesi y\'Ifoto cyangwa Videwo (Media URL)' : 'Media URL'}
+                      {/* Slide Image URL & Upload */}
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                          <label style={{ fontSize: '0.76rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#475569' }}>
+                            {isRw ? 'Ifoto ya Slide (Image URL cyangwa Fayiro)' : 'Slide Image URL or File'}
                           </label>
-                          <input
-                            type="text"
-                            value={activeSlide.mediaUrl}
-                            onChange={(e) => handleUpdateSlide(activeSlideIndex, { mediaUrl: e.target.value })}
-                            className="input"
-                            style={{ width: '100%', fontSize: '0.82rem' }}
-                            placeholder="https://.../video.mp4 or photo.jpg"
-                          />
+                          <button
+                            type="button"
+                            disabled={slideMediaUploading}
+                            onClick={() => schoolSlideMediaInputRef.current?.click()}
+                            className="btn btn-outline btn-sm"
+                            style={{ fontSize: '0.72rem', padding: '2px 8px', display: 'inline-flex', alignItems: 'center', gap: '4px', height: 'auto' }}
+                          >
+                            {slideMediaUploading ? <Loader2 size={11} className="animate-spin" /> : <Upload size={11} />}
+                            <span>
+                              {slideMediaUploading
+                                ? (isRw ? 'Guhindura...' : 'Processing...')
+                                : (isRw ? 'Injiza Ifoto' : 'Upload Image')}
+                            </span>
+                          </button>
                         </div>
+                        <input
+                          type="text"
+                          value={activeSlide.mediaUrl}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val && (val.endsWith('.mp4') || val.endsWith('.webm') || val.endsWith('.mov'))) {
+                              showToast(
+                                isRw
+                                  ? 'Videwo ntizemewe muri Slideshow. Koresha "Looping Background Video" kuri videwo.'
+                                  : 'Interactive Slideshow only accepts images. Please switch to "Looping Background Video" for videos.',
+                                'warning'
+                              );
+                              return;
+                            }
+                            handleUpdateSlide(activeSlideIndex, { mediaType: 'image', mediaUrl: val });
+                          }}
+                          className="input"
+                          style={{ width: '100%', fontSize: '0.82rem' }}
+                          placeholder="https://.../photo.jpg or /default-public-bg.jpg"
+                        />
+                        <span style={{ display: 'block', fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8', marginTop: '4px' }}>
+                          {isRw
+                            ? 'Amafoto gusa niyo yemewe muri Slideshow (JPG, PNG, WebP). Videwo ikoreshwa muri "Looping Background Video".'
+                            : 'Only images are supported for Interactive Slideshow (JPG, PNG, WebP). Videos are reserved for "Looping Background Video" mode.'}
+                        </span>
                       </div>
 
                       {/* Badge (EN & RW) */}
@@ -4635,8 +5414,1462 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
             )}
           </div>
         )}
-      </div>
 
+        {/* ── BOTTOM STATS STRIP / BANNER MANAGER ── */}
+        {(() => {
+          const bottomStrip = currentSchoolProgram.bottomStrip || DEFAULT_SCHOOL_PROGRAM_BOTTOM_STRIP;
+          const isStripEnabled = bottomStrip.enabled ?? true;
+
+          return (
+            <div
+              style={{
+                borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
+                paddingTop: '20px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '16px',
+              }}
+            >
+              {/* Header with Title and Toggle */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '8px',
+                      background: 'rgba(2, 132, 199, 0.15)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#0284c7',
+                    }}
+                  >
+                    <School size={18} />
+                  </div>
+                  <div>
+                    <h4 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a' }}>
+                      {isRw ? 'Umurongo w’Ibarurishamibare munsi ya Slides (Bottom Stats Banner)' : 'Bottom Slides Banner & Enrolled Stats'}
+                    </h4>
+                    <div style={{ fontSize: '0.74rem', color: isDark ? '#94a3b8' : '#64748b', marginTop: '2px' }}>
+                      {isRw
+                        ? 'Hindura imibare y\'amashuri yemewe (40+), abanyeshuri biyandikishije (15,000+), na buto yo kwiyandikisha.'
+                        : 'Edit the banner below hero slides showing accredited academies, enrolled candidates, and action button.'}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span style={{ fontSize: '0.74rem', fontWeight: 700, color: isStripEnabled ? '#34d399' : '#64748b' }}>
+                    {isStripEnabled ? 'VISIBLE' : 'HIDDEN'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateBottomStrip({ enabled: !isStripEnabled })}
+                    aria-label="Toggle Bottom Slides Banner"
+                    style={{
+                      width: '40px',
+                      height: '22px',
+                      borderRadius: '999px',
+                      border: 'none',
+                      backgroundColor: isStripEnabled ? '#0284c7' : '#334155',
+                      position: 'relative',
+                      cursor: 'pointer',
+                      transition: 'background-color 0.2s ease',
+                      padding: 0,
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '16px',
+                        height: '16px',
+                        borderRadius: '50%',
+                        backgroundColor: '#ffffff',
+                        position: 'absolute',
+                        top: '3px',
+                        left: isStripEnabled ? '21px' : '3px',
+                        transition: 'left 0.2s ease',
+                        boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
+                      }}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              {/* Live Preview of the Accent Strip */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  {isRw ? 'Icyitegererezo cy\'Ukuri (Live Banner Preview)' : 'Live Banner Preview'}
+                </div>
+                <div
+                  style={{
+                    width: '100%',
+                    background: 'linear-gradient(90deg, #0284c7 0%, #0284c7 75%, #ef4444 92%, #dc2626 100%)',
+                    padding: '14px 20px',
+                    borderRadius: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-around',
+                    flexWrap: 'wrap',
+                    gap: '14px',
+                    color: '#ffffff',
+                    boxShadow: '0 4px 15px rgba(0, 0, 0, 0.2)',
+                    opacity: isStripEnabled ? 1 : 0.45,
+                    filter: isStripEnabled ? 'none' : 'grayscale(0.7)',
+                    transition: 'all 0.2s ease',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <School size={18} color="#ffffff" />
+                    <span style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+                      {isRw
+                        ? (bottomStrip.academiesCountTextRw || 'Amashuri 40+ Yemewe mu Gihugu')
+                        : (bottomStrip.academiesCountText || '40+ Accredited Driving Academies')}
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Users size={18} color="#ffffff" />
+                    <span style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+                      {isRw
+                        ? (bottomStrip.candidatesCountTextRw || 'Abanyeshuri 15,000+ Biyandikishije')
+                        : (bottomStrip.candidatesCountText || '15,000+ Candidates Enrolled')}
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      fontSize: '0.8rem',
+                      fontWeight: 800,
+                      color: '#ffffff',
+                      background: 'rgba(0, 0, 0, 0.25)',
+                      padding: '5px 14px',
+                      borderRadius: '999px',
+                      border: '1px solid rgba(255, 255, 255, 0.3)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                    }}
+                  >
+                    <span>
+                      {isRw
+                        ? (bottomStrip.actionTextRw || 'Iyandikishe Ubu')
+                        : (bottomStrip.actionText || 'Register Now')}
+                    </span>
+                    <ArrowRight size={13} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Editable Fields Grid */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                  gap: '16px',
+                  background: isDark ? 'rgba(255, 255, 255, 0.02)' : '#f8fafc',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.05)' : '1px solid #e2e8f0',
+                  borderRadius: '12px',
+                  padding: '16px',
+                }}
+              >
+                {/* 1. Accredited Academies */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', fontWeight: 700, color: '#0284c7' }}>
+                    <School size={15} />
+                    <span>{isRw ? 'Amashuri Yemewe (Driving Academies)' : 'Accredited Academies Counter'}</span>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '3px', color: isDark ? '#94a3b8' : '#64748b' }}>
+                      {isRw ? 'Inyandiko mu Cyongereza (English)' : 'Badge Text (English)'}
+                    </label>
+                    <input
+                      type="text"
+                      className="input"
+                      value={bottomStrip.academiesCountText || ''}
+                      onChange={(e) => handleUpdateBottomStrip({ academiesCountText: e.target.value })}
+                      placeholder="e.g. 40+ Accredited Driving Academies"
+                      style={{ width: '100%', fontSize: '0.78rem' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '3px', color: isDark ? '#94a3b8' : '#64748b' }}>
+                      {isRw ? 'Inyandiko mu Kinyarwanda' : 'Badge Text (Kinyarwanda)'}
+                    </label>
+                    <input
+                      type="text"
+                      className="input"
+                      value={bottomStrip.academiesCountTextRw || ''}
+                      onChange={(e) => handleUpdateBottomStrip({ academiesCountTextRw: e.target.value })}
+                      placeholder="Urugero: Amashuri 40+ Yemewe mu Gihugu"
+                      style={{ width: '100%', fontSize: '0.78rem' }}
+                    />
+                  </div>
+                </div>
+
+                {/* 2. Candidates Enrolled */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', fontWeight: 700, color: '#0284c7' }}>
+                    <Users size={15} />
+                    <span>{isRw ? 'Abanyeshuri Biyandikishije (Candidates)' : 'Candidates Enrolled Counter'}</span>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '3px', color: isDark ? '#94a3b8' : '#64748b' }}>
+                      {isRw ? 'Inyandiko mu Cyongereza (English)' : 'Badge Text (English)'}
+                    </label>
+                    <input
+                      type="text"
+                      className="input"
+                      value={bottomStrip.candidatesCountText || ''}
+                      onChange={(e) => handleUpdateBottomStrip({ candidatesCountText: e.target.value })}
+                      placeholder="e.g. 15,000+ Candidates Enrolled"
+                      style={{ width: '100%', fontSize: '0.78rem' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '3px', color: isDark ? '#94a3b8' : '#64748b' }}>
+                      {isRw ? 'Inyandiko mu Kinyarwanda' : 'Badge Text (Kinyarwanda)'}
+                    </label>
+                    <input
+                      type="text"
+                      className="input"
+                      value={bottomStrip.candidatesCountTextRw || ''}
+                      onChange={(e) => handleUpdateBottomStrip({ candidatesCountTextRw: e.target.value })}
+                      placeholder="Urugero: Abanyeshuri 15,000+ Biyandikishije"
+                      style={{ width: '100%', fontSize: '0.78rem' }}
+                    />
+                  </div>
+                </div>
+
+                {/* 3. Action Button (CTA) */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', fontWeight: 700, color: '#ef4444' }}>
+                    <ArrowRight size={15} />
+                    <span>{isRw ? 'Buto yo Kwiyandikisha (Action CTA)' : 'Action Button & Link'}</span>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '3px', color: isDark ? '#94a3b8' : '#64748b' }}>
+                        {isRw ? 'Inyandiko (EN)' : 'Text (EN)'}
+                      </label>
+                      <input
+                        type="text"
+                        className="input"
+                        value={bottomStrip.actionText || ''}
+                        onChange={(e) => handleUpdateBottomStrip({ actionText: e.target.value })}
+                        placeholder="Register Now"
+                        style={{ width: '100%', fontSize: '0.78rem' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '3px', color: isDark ? '#94a3b8' : '#64748b' }}>
+                        {isRw ? 'Inyandiko (RW)' : 'Text (RW)'}
+                      </label>
+                      <input
+                        type="text"
+                        className="input"
+                        value={bottomStrip.actionTextRw || ''}
+                        onChange={(e) => handleUpdateBottomStrip({ actionTextRw: e.target.value })}
+                        placeholder="Iyandikishe Ubu"
+                        style={{ width: '100%', fontSize: '0.78rem' }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '3px', color: isDark ? '#94a3b8' : '#64748b' }}>
+                      {isRw ? 'Aho Igana (Link / Route)' : 'Target Link (URL or route)'}
+                    </label>
+                    <input
+                      type="text"
+                      className="input"
+                      value={bottomStrip.actionLink || ''}
+                      onChange={(e) => handleUpdateBottomStrip({ actionLink: e.target.value })}
+                      placeholder="/register or #enroll-institution"
+                      style={{ width: '100%', fontSize: '0.78rem' }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* ── ACADEMIC PILLARS MANAGER ── */}
+        <div
+          style={{
+            borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
+            paddingTop: '20px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
+          }}
+        >
+          {/* Header */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <GraduationCap size={18} color="#059669" />
+              <h4 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a' }}>
+                {isRw ? 'Inkingi z\'Amasomo (Academic Pillars)' : 'Academic Pillars'}
+              </h4>
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  background: 'rgba(5, 150, 105, 0.1)',
+                  color: '#059669',
+                  border: '1px solid rgba(5, 150, 105, 0.2)',
+                }}
+              >
+                {(currentSchoolProgram.pillars || DEFAULT_SCHOOL_PROGRAM_PILLARS).length} {isRw ? 'Inkingi' : 'Pillars'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={handleAddPillar}
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: '#059669', borderColor: '#059669' }}
+            >
+              <Plus size={14} />
+              <span>{isRw ? 'Ongeraho Inkingi' : 'Add Pillar'}</span>
+            </button>
+          </div>
+
+          {/* Pillars List Tabs */}
+          <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
+            {(currentSchoolProgram.pillars || DEFAULT_SCHOOL_PROGRAM_PILLARS).map((pillar, idx) => {
+              const isSelected = activePillarIndex === idx;
+              return (
+                <button
+                  key={pillar.id || idx}
+                  type="button"
+                  onClick={() => setActivePillarIndex(idx)}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: '8px',
+                    border: isSelected
+                      ? '2px solid #059669'
+                      : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #cbd5e1'),
+                    background: isSelected
+                      ? (isDark ? 'rgba(5, 150, 105, 0.2)' : 'rgba(5, 150, 105, 0.1)')
+                      : (isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'),
+                    color: isSelected ? '#059669' : (isDark ? '#cbd5e1' : '#334155'),
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <span style={{ opacity: 0.7 }}>#{idx + 1}</span>
+                  <span>{isRw ? (pillar.badgeRw || pillar.badge) : (pillar.badge || pillar.badgeRw)}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Pillar Editor Form */}
+          {(() => {
+            const pillarsList = currentSchoolProgram.pillars || DEFAULT_SCHOOL_PROGRAM_PILLARS;
+            const activePillar = pillarsList[activePillarIndex] || pillarsList[0];
+            if (!activePillar) return null;
+
+            return (
+              <div
+                style={{
+                  padding: '18px',
+                  borderRadius: '12px',
+                  background: isDark ? 'rgba(0, 0, 0, 0.2)' : '#f8fafc',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid #e2e8f0',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '16px',
+                }}
+              >
+                {/* Form Header with Move and Delete Controls */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '0.86rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a' }}>
+                      {isRw ? `Guhindura Inkingi ya ${activePillarIndex + 1}` : `Editing Pillar #${activePillarIndex + 1}`}
+                    </span>
+                    <span style={{ fontSize: '0.74rem', color: isDark ? '#94a3b8' : '#64748b' }}>
+                      ({activePillar.badge})
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    {/* Move Up */}
+                    <button
+                      type="button"
+                      disabled={activePillarIndex === 0}
+                      onClick={() => handleMovePillar(activePillarIndex, 'up')}
+                      className="btn btn-outline btn-sm"
+                      style={{
+                        padding: '3px 8px',
+                        fontSize: '0.72rem',
+                        opacity: activePillarIndex === 0 ? 0.4 : 1,
+                        cursor: activePillarIndex === 0 ? 'not-allowed' : 'pointer',
+                      }}
+                      title={isRw ? 'Kuzamura hejuru' : 'Move Up'}
+                    >
+                      <ChevronUp size={13} />
+                    </button>
+
+                    {/* Move Down */}
+                    <button
+                      type="button"
+                      disabled={activePillarIndex === pillarsList.length - 1}
+                      onClick={() => handleMovePillar(activePillarIndex, 'down')}
+                      className="btn btn-outline btn-sm"
+                      style={{
+                        padding: '3px 8px',
+                        fontSize: '0.72rem',
+                        opacity: activePillarIndex === pillarsList.length - 1 ? 0.4 : 1,
+                        cursor: activePillarIndex === pillarsList.length - 1 ? 'not-allowed' : 'pointer',
+                      }}
+                      title={isRw ? 'Kumanura hasi' : 'Move Down'}
+                    >
+                      <ChevronDown size={13} />
+                    </button>
+
+                    {/* Delete Pillar */}
+                    {pillarsList.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePillar(activePillarIndex)}
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          color: '#ef4444',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '0.76rem',
+                          fontWeight: 700,
+                          padding: '4px 8px',
+                          borderRadius: '6px',
+                        }}
+                      >
+                        <Trash2 size={13} />
+                        <span>{isRw ? 'Siba iyi Nkingi' : 'Delete Pillar'}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Badge (EN & RW) */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                      {isRw ? 'Badge (Mu Cyongereza)' : 'Badge Label (English)'}
+                    </label>
+                    <input
+                      type="text"
+                      value={activePillar.badge}
+                      onChange={(e) => handleUpdatePillar(activePillarIndex, { badge: e.target.value })}
+                      className="input"
+                      style={{ width: '100%', fontSize: '0.82rem' }}
+                      placeholder="e.g. Auto-Schools"
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                      {isRw ? 'Badge (Mu Kinyarwanda)' : 'Badge Label (Kinyarwanda)'}
+                    </label>
+                    <input
+                      type="text"
+                      value={activePillar.badgeRw}
+                      onChange={(e) => handleUpdatePillar(activePillarIndex, { badgeRw: e.target.value })}
+                      className="input"
+                      style={{ width: '100%', fontSize: '0.82rem' }}
+                      placeholder="urugero: Amashuri yo Gutwara"
+                    />
+                  </div>
+                </div>
+
+                {/* Title (EN & RW) */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                      {isRw ? 'Umutwe w\'Inkingi (Title - English)' : 'Pillar Title (English)'}
+                    </label>
+                    <input
+                      type="text"
+                      value={activePillar.title}
+                      onChange={(e) => handleUpdatePillar(activePillarIndex, { title: e.target.value })}
+                      className="input"
+                      style={{ width: '100%', fontSize: '0.82rem' }}
+                      placeholder="e.g. Driving School Digital Partner Hub"
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                      {isRw ? 'Umutwe w\'Inkingi (Title - Kinyarwanda)' : 'Pillar Title (Kinyarwanda)'}
+                    </label>
+                    <input
+                      type="text"
+                      value={activePillar.titleRw}
+                      onChange={(e) => handleUpdatePillar(activePillarIndex, { titleRw: e.target.value })}
+                      className="input"
+                      style={{ width: '100%', fontSize: '0.82rem' }}
+                      placeholder="urugero: Guhuza Ishuri n'Ikoranabuhanga"
+                    />
+                  </div>
+                </div>
+
+                {/* Description (EN & RW) */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                      {isRw ? 'Ibisobanuro (Description - English)' : 'Description (English)'}
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={activePillar.desc}
+                      onChange={(e) => handleUpdatePillar(activePillarIndex, { desc: e.target.value })}
+                      className="input"
+                      style={{ width: '100%', fontSize: '0.82rem' }}
+                      placeholder="Explain who this pillar serves and its core value proposition..."
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                      {isRw ? 'Ibisobanuro (Description - Kinyarwanda)' : 'Description (Kinyarwanda)'}
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={activePillar.descRw}
+                      onChange={(e) => handleUpdatePillar(activePillarIndex, { descRw: e.target.value })}
+                      className="input"
+                      style={{ width: '100%', fontSize: '0.82rem' }}
+                      placeholder="Sobanura abo iyi nkingi igenewe n'akamaro kayo..."
+                    />
+                  </div>
+                </div>
+
+                {/* Highlights / Bullet Points (EN & RW) */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                      <label style={{ fontSize: '0.76rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#475569' }}>
+                        {isRw ? 'Ingingo z\'Integanyanyigisho (English)' : 'Curriculum Highlights (English)'}
+                      </label>
+                      <span style={{ fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8' }}>
+                        {isRw ? 'Buri ngingo ku murongo wayo' : 'One bullet per line'}
+                      </span>
+                    </div>
+                    <textarea
+                      rows={4}
+                      value={(activePillar.highlights || []).join('\n')}
+                      onChange={(e) => {
+                        const lines = e.target.value.split('\n');
+                        handleUpdatePillar(activePillarIndex, { highlights: lines });
+                      }}
+                      className="input"
+                      style={{ width: '100%', fontSize: '0.82rem', fontFamily: 'monospace' }}
+                      placeholder={'Official 161 Presidential Order articles\n400+ simulated police exam questions\nTamper-proof certificates'}
+                    />
+                  </div>
+
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                      <label style={{ fontSize: '0.76rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#475569' }}>
+                        {isRw ? 'Ingingo z\'Integanyanyigisho (Kinyarwanda)' : 'Curriculum Highlights (Kinyarwanda)'}
+                      </label>
+                      <span style={{ fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8' }}>
+                        {isRw ? 'Buri ngingo ku murongo wayo' : 'One bullet per line'}
+                      </span>
+                    </div>
+                    <textarea
+                      rows={4}
+                      value={(activePillar.highlightsRw || []).join('\n')}
+                      onChange={(e) => {
+                        const lines = e.target.value.split('\n');
+                        handleUpdatePillar(activePillarIndex, { highlightsRw: lines });
+                      }}
+                      className="input"
+                      style={{ width: '100%', fontSize: '0.82rem', fontFamily: 'monospace' }}
+                      placeholder={'Integanyanyigisho yuzuye y\'amategeko 161\nIbizamini 400+ bya Polisi\nIcyemezo kigenzurwa'}
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+
+        {/* ── JOURNEY & INTAKE BANNER MANAGER ── */}
+        <div
+          style={{
+            borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
+            paddingTop: '20px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
+          }}
+        >
+          {/* Header */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Film size={18} color="#b91c1c" />
+              <h4 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a' }}>
+                {isRw ? 'Itsinda ry\'Amasomo n\'Urugendo (Journey & Intake Banner)' : 'Journey & Intake Announcement'}
+              </h4>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => setIsJourneyMediaModalOpen(true)}
+                className="btn btn-outline btn-sm"
+                style={{
+                  fontSize: '0.74rem',
+                  padding: '4px 10px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  height: 'auto',
+                  borderRadius: '8px',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : '#cbd5e1',
+                  color: isDark ? '#f1f5f9' : '#1e293b',
+                }}
+              >
+                <Palette size={13} color="#ec4899" />
+                <span>{isRw ? 'Amafoto n\'Amabara y\'Inyuma' : 'Images & Background'}</span>
+              </button>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '0.78rem', fontWeight: 600, color: isDark ? '#cbd5e1' : '#475569' }}>
+                  {isRw ? 'Kugaragaza iyi paji' : 'Display Section'}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={currentSchoolProgram.journeySection?.enabled ?? true}
+                  onChange={(e) => handleUpdateJourney({ enabled: e.target.checked })}
+                  style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#059669' }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Form */}
+          <div
+            style={{
+              padding: '18px',
+              borderRadius: '12px',
+              background: isDark ? 'rgba(0, 0, 0, 0.2)' : '#f8fafc',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid #e2e8f0',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px',
+            }}
+          >
+            {/* Headline (EN & RW) */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                  {isRw ? 'Umutwe Mukuru (Headline - English)' : 'Main Headline (English)'}
+                </label>
+                <input
+                  type="text"
+                  value={currentSchoolProgram.journeySection?.headline || ''}
+                  onChange={(e) => handleUpdateJourney({ headline: e.target.value })}
+                  className="input"
+                  style={{ width: '100%', fontSize: '0.82rem' }}
+                  placeholder="Begin your driving certification journey with Sifo Drive"
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                  {isRw ? 'Umutwe Mukuru (Headline - Kinyarwanda)' : 'Main Headline (Kinyarwanda)'}
+                </label>
+                <input
+                  type="text"
+                  value={currentSchoolProgram.journeySection?.headlineRw || ''}
+                  onChange={(e) => handleUpdateJourney({ headlineRw: e.target.value })}
+                  className="input"
+                  style={{ width: '100%', fontSize: '0.82rem' }}
+                  placeholder="Tangira urugendo rwo kwiga no kubona uruhushya rwo gutwara na Sifo Drive"
+                />
+              </div>
+            </div>
+
+            {/* Description (EN & RW) */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                  {isRw ? 'Ibisobanuro (Description - English)' : 'Description (English)'}
+                </label>
+                <textarea
+                  rows={2}
+                  value={currentSchoolProgram.journeySection?.description || ''}
+                  onChange={(e) => handleUpdateJourney({ description: e.target.value })}
+                  className="input"
+                  style={{ width: '100%', fontSize: '0.82rem' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                  {isRw ? 'Ibisobanuro (Description - Kinyarwanda)' : 'Description (Kinyarwanda)'}
+                </label>
+                <textarea
+                  rows={2}
+                  value={currentSchoolProgram.journeySection?.descriptionRw || ''}
+                  onChange={(e) => handleUpdateJourney({ descriptionRw: e.target.value })}
+                  className="input"
+                  style={{ width: '100%', fontSize: '0.82rem' }}
+                />
+              </div>
+            </div>
+
+            {/* Intake Card Details (Month, Year, Status, Deadline) */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                  {isRw ? 'Ukwezi (Intake Month)' : 'Intake Month (e.g. January)'}
+                </label>
+                <input
+                  type="text"
+                  value={currentSchoolProgram.journeySection?.intakeMonth || ''}
+                  onChange={(e) => handleUpdateJourney({ intakeMonth: e.target.value })}
+                  className="input"
+                  style={{ width: '100%', fontSize: '0.82rem' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                  {isRw ? 'Ukwezi mu Kinyarwanda' : 'Intake Month (Kinyarwanda)'}
+                </label>
+                <input
+                  type="text"
+                  value={currentSchoolProgram.journeySection?.intakeMonthRw || ''}
+                  onChange={(e) => handleUpdateJourney({ intakeMonthRw: e.target.value })}
+                  className="input"
+                  style={{ width: '100%', fontSize: '0.82rem' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                  {isRw ? 'Umwaka / Intake Tag' : 'Intake Year / Label'}
+                </label>
+                <input
+                  type="text"
+                  value={currentSchoolProgram.journeySection?.intakeYear || ''}
+                  onChange={(e) => handleUpdateJourney({ intakeYear: e.target.value })}
+                  className="input"
+                  style={{ width: '100%', fontSize: '0.82rem' }}
+                  placeholder="2027 Intake"
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                  {isRw ? 'Igihe cyo Gufunga' : 'Deadline Notice (e.g. 30th Nov)'}
+                </label>
+                <input
+                  type="text"
+                  value={currentSchoolProgram.journeySection?.intakeDeadline || ''}
+                  onChange={(e) => handleUpdateJourney({ intakeDeadline: e.target.value })}
+                  className="input"
+                  style={{ width: '100%', fontSize: '0.82rem' }}
+                />
+              </div>
+            </div>
+
+            {/* Important Notice Text (Callout Box) */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                  {isRw ? 'Itangazo ry\'Icyitonderwa (Important Notice - English)' : 'Important Notice Box (English)'}
+                </label>
+                <textarea
+                  rows={2}
+                  value={currentSchoolProgram.journeySection?.importantNotice || ''}
+                  onChange={(e) => handleUpdateJourney({ importantNotice: e.target.value })}
+                  className="input"
+                  style={{ width: '100%', fontSize: '0.82rem' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                  {isRw ? 'Itangazo ry\'Icyitonderwa (Important Notice - Kinyarwanda)' : 'Important Notice Box (Kinyarwanda)'}
+                </label>
+                <textarea
+                  rows={2}
+                  value={currentSchoolProgram.journeySection?.importantNoticeRw || ''}
+                  onChange={(e) => handleUpdateJourney({ importantNoticeRw: e.target.value })}
+                  className="input"
+                  style={{ width: '100%', fontSize: '0.82rem' }}
+                />
+              </div>
+
+              {/* Action Button & Boarding Link Settings */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', borderTop: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0', paddingTop: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                    {isRw ? 'Inyandiko ya Buto (English)' : 'Action Button Text (English)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={currentSchoolProgram.journeySection?.actionText || ''}
+                    placeholder="REGISTER NOW"
+                    onChange={(e) => handleUpdateJourney({ actionText: e.target.value })}
+                    className="input"
+                    style={{ width: '100%', fontSize: '0.82rem' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                    {isRw ? 'Inyandiko ya Buto (Kinyarwanda)' : 'Action Button Text (Kinyarwanda)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={currentSchoolProgram.journeySection?.actionTextRw || ''}
+                    placeholder="IYANDIKISHE NONAHA"
+                    onChange={(e) => handleUpdateJourney({ actionTextRw: e.target.value })}
+                    className="input"
+                    style={{ width: '100%', fontSize: '0.82rem' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px', color: isDark ? '#94a3b8' : '#475569' }}>
+                    {isRw ? 'Aho Buto Yerekeza (Boarding Link)' : 'Student Boarding Link (Action Link)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={currentSchoolProgram.journeySection?.actionLink || ''}
+                    placeholder="/register"
+                    onChange={(e) => handleUpdateJourney({ actionLink: e.target.value })}
+                    className="input"
+                    style={{ width: '100%', fontSize: '0.82rem' }}
+                  />
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          {/* ── Journey Media & Background Modal Dialog ── */}
+          {isJourneyMediaModalOpen && typeof document !== 'undefined' && createPortal(
+            <div
+              style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                width: '100vw',
+                height: '100vh',
+                zIndex: 999999,
+                backgroundColor: 'rgba(0, 0, 0, 0.78)',
+                backdropFilter: 'blur(6px)',
+                WebkitBackdropFilter: 'blur(6px)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '20px',
+                margin: 0,
+                boxSizing: 'border-box',
+              }}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setIsJourneyMediaModalOpen(false);
+              }}
+            >
+              <div
+                style={{
+                  backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                  color: isDark ? '#f1f5f9' : '#0f172a',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid #cbd5e1',
+                  borderRadius: '16px',
+                  maxWidth: '680px',
+                  width: '100%',
+                  maxHeight: '88vh',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  boxShadow: isDark ? '0 25px 60px -15px rgba(0, 0, 0, 0.9)' : '0 20px 30px -5px rgba(0, 0, 0, 0.2)',
+                  overflow: 'hidden',
+                  position: 'relative',
+                  margin: 'auto',
+                }}
+              >
+                {/* Modal Header */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '18px 24px',
+                    borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
+                  }}
+                >
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800 }}>
+                      {isRw ? 'Amafoto n\'Amabara y\'Inyuma' : 'Section Images & Background'}
+                    </h3>
+                    <p style={{ margin: 0, fontSize: '0.74rem', color: isDark ? '#94a3b8' : '#64748b' }}>
+                      {isRw
+                        ? 'Guhindura amafoto n\'amabara y\'ikibanza cy\'urugendo (Journey banner)'
+                        : 'Customize portrait photo, custom background, and ambient gradient'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsJourneyMediaModalOpen(false)}
+                    className="btn btn-ghost btn-sm"
+                    style={{ padding: '6px', borderRadius: '8px', color: isDark ? '#94a3b8' : '#64748b' }}
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                {/* Modal Body */}
+                <div
+                  style={{
+                    padding: '20px 24px',
+                    overflowY: 'auto',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '18px',
+                  }}
+                >
+                  {/* Hidden file inputs */}
+                  <input
+                    ref={journeyPortraitInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    onChange={handleJourneyPortraitUpload}
+                    style={{ display: 'none' }}
+                  />
+                  <input
+                    ref={journeyBgInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    onChange={handleJourneyBgUpload}
+                    style={{ display: 'none' }}
+                  />
+
+                  {/* Section Images Management */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '14px',
+                      padding: '16px',
+                      borderRadius: '12px',
+                      background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc',
+                      border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
+                    }}
+                  >
+                    <div>
+                      <span style={{ fontSize: '0.84rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a' }}>
+                        {isRw ? 'Amafoto y\'Iki Cyiciro (Section Images)' : 'Section Images'}
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
+                      {/* Scholars Portrait Image */}
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
+                          <label style={{ fontSize: '0.76rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#475569' }}>
+                            {isRw ? 'Ifoto y\'Abanyeshuri (Scholars Portrait)' : 'Scholars Portrait Image'}
+                          </label>
+                          <button
+                            type="button"
+                            disabled={journeyPortraitUploading}
+                            onClick={() => journeyPortraitInputRef.current?.click()}
+                            className="btn btn-outline btn-sm"
+                            style={{ fontSize: '0.72rem', padding: '2px 8px', display: 'inline-flex', alignItems: 'center', gap: '4px', height: 'auto' }}
+                          >
+                            {journeyPortraitUploading ? <Loader2 size={11} className="animate-spin" /> : <Upload size={11} />}
+                            <span>{journeyPortraitUploading ? (isRw ? 'Guhindura...' : 'Processing...') : (isRw ? 'Injiza Ifoto' : 'Upload Image')}</span>
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={currentSchoolProgram.journeySection?.portraitImageUrl || ''}
+                          onChange={(e) => handleUpdateJourney({ portraitImageUrl: e.target.value })}
+                          className="input"
+                          style={{ width: '100%', fontSize: '0.82rem' }}
+                          placeholder="/images/school-graduates-journey.jpg"
+                        />
+                        {currentSchoolProgram.journeySection?.portraitImageUrl && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
+                            <img
+                              src={currentSchoolProgram.journeySection.portraitImageUrl}
+                              alt="Scholars Portrait Preview"
+                              style={{ width: '56px', height: '42px', objectFit: 'cover', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)' }}
+                              onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateJourney({ portraitImageUrl: '/images/school-graduates-journey.jpg' })}
+                              className="btn btn-ghost btn-sm"
+                              style={{ fontSize: '0.7rem', padding: '2px 6px', height: 'auto', color: isDark ? '#94a3b8' : '#64748b' }}
+                            >
+                              {isRw ? 'Gusubiza ku bisanzwe' : 'Reset to Default Image'}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Optional Custom Background Image */}
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
+                          <label style={{ fontSize: '0.76rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#475569' }}>
+                            {isRw ? 'Ifoto y\'Inyuma (Custom Background - Idasabwa)' : 'Custom Background Image (Optional)'}
+                          </label>
+                          <button
+                            type="button"
+                            disabled={journeyBgUploading}
+                            onClick={() => journeyBgInputRef.current?.click()}
+                            className="btn btn-outline btn-sm"
+                            style={{ fontSize: '0.72rem', padding: '2px 8px', display: 'inline-flex', alignItems: 'center', gap: '4px', height: 'auto' }}
+                          >
+                            {journeyBgUploading ? <Loader2 size={11} className="animate-spin" /> : <Upload size={11} />}
+                            <span>{journeyBgUploading ? (isRw ? 'Guhindura...' : 'Processing...') : (isRw ? 'Injiza Ifoto' : 'Upload Image')}</span>
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={currentSchoolProgram.journeySection?.bgImageUrl || ''}
+                          onChange={(e) => handleUpdateJourney({ bgImageUrl: e.target.value })}
+                          className="input"
+                          style={{ width: '100%', fontSize: '0.82rem' }}
+                          placeholder={isRw ? 'Nta foto (Hakorera gradient y\'amabara yo hasi)' : 'Empty = Uses ambient gradient below'}
+                        />
+                        {currentSchoolProgram.journeySection?.bgImageUrl && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
+                            <img
+                              src={currentSchoolProgram.journeySection.bgImageUrl}
+                              alt="Background Preview"
+                              style={{ width: '56px', height: '42px', objectFit: 'cover', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)' }}
+                              onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateJourney({ bgImageUrl: '' })}
+                              className="btn btn-ghost btn-sm"
+                              style={{ fontSize: '0.7rem', padding: '2px 6px', height: 'auto', color: '#ef4444' }}
+                            >
+                              {isRw ? 'Gukuraho Ifoto (Koresha Gradient)' : 'Remove Image (Use Gradient)'}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Ambient Background Gradient Colors */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '14px',
+                      padding: '16px',
+                      borderRadius: '12px',
+                      background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc',
+                      border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                      <div>
+                        <span style={{ fontSize: '0.84rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a' }}>
+                          {isRw ? 'Amabara ya Gradient y\'Inyuma' : 'Ambient Background Gradient Colors'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleUpdateJourney({
+                            gradientColor1: '#5c141e',
+                            gradientColor2: '#17183b',
+                            gradientColor3: '#080d1a',
+                          })
+                        }
+                        className="btn btn-ghost btn-sm"
+                        style={{ fontSize: '0.7rem', padding: '2px 8px', height: 'auto', color: isDark ? '#94a3b8' : '#64748b' }}
+                      >
+                        {isRw ? 'Subiza ku Bisanzwe' : 'Reset to Default Colors'}
+                      </button>
+                    </div>
+
+                    {/* Live Gradient Preview Strip */}
+                    <div
+                      style={{
+                        height: '42px',
+                        borderRadius: '8px',
+                        background: `radial-gradient(ellipse at 85% 15%, ${
+                          currentSchoolProgram.journeySection?.gradientColor1 || '#5c141e'
+                        } 0%, ${
+                          currentSchoolProgram.journeySection?.gradientColor2 || '#17183b'
+                        } 45%, ${
+                          currentSchoolProgram.journeySection?.gradientColor3 || '#080d1a'
+                        } 100%)`,
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid #cbd5e1',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '0 14px',
+                        boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.3)',
+                      }}
+                    >
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}>
+                        {isRw ? 'Imiterere ya Gradient' : 'Live Ambient Gradient Preview'}
+                      </span>
+                      <span style={{ fontSize: '0.68rem', fontFamily: 'monospace', color: 'rgba(255,255,255,0.85)', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }}>
+                        {currentSchoolProgram.journeySection?.gradientColor1 || '#5c141e'} → {currentSchoolProgram.journeySection?.gradientColor2 || '#17183b'} → {currentSchoolProgram.journeySection?.gradientColor3 || '#080d1a'}
+                      </span>
+                    </div>
+
+                    {/* Quick Presets */}
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, marginBottom: '8px', color: isDark ? '#94a3b8' : '#64748b' }}>
+                        {isRw ? 'Guhitamo Amabara (Quick Presets):' : 'Quick Presets:'}
+                      </label>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                        {[
+                          { label: 'ALU Burgundy & Indigo', c1: '#5c141e', c2: '#17183b', c3: '#080d1a' },
+                          { label: 'Sifo Emerald & Slate', c1: '#064e3b', c2: '#0f172a', c3: '#022c22' },
+                          { label: 'Royal Sapphire & Navy', c1: '#1e3a8a', c2: '#1e1b4b', c3: '#0b1120' },
+                          { label: 'Sunset Crimson & Violet', c1: '#831843', c2: '#3b0764', c3: '#090514' },
+                          { label: 'Onyx & Charcoal', c1: '#27272a', c2: '#18181b', c3: '#09090b' },
+                          { label: 'Deep Plum & Violet', c1: '#701a75', c2: '#311042', c3: '#0b0410' },
+                          { label: 'Teal & Midnight', c1: '#0f766e', c2: '#134e4a', c3: '#042f2e' },
+                          { label: 'Warm Amber & Espresso', c1: '#7c2d12', c2: '#3b1406', c3: '#0f0502' },
+                        ].map((preset) => {
+                          const isSelected =
+                            currentSchoolProgram.journeySection?.gradientColor1 === preset.c1 &&
+                            currentSchoolProgram.journeySection?.gradientColor2 === preset.c2 &&
+                            currentSchoolProgram.journeySection?.gradientColor3 === preset.c3;
+
+                          return (
+                            <button
+                              key={preset.label}
+                              type="button"
+                              title={preset.label}
+                              aria-label={preset.label}
+                              onClick={() =>
+                                handleUpdateJourney({
+                                  gradientColor1: preset.c1,
+                                  gradientColor2: preset.c2,
+                                  gradientColor3: preset.c3,
+                                })
+                              }
+                              style={{
+                                width: '42px',
+                                height: '30px',
+                                borderRadius: '8px',
+                                cursor: 'pointer',
+                                padding: 0,
+                                border: isSelected
+                                  ? '2px solid #38bdf8'
+                                  : isDark
+                                  ? '1px solid rgba(255, 255, 255, 0.16)'
+                                  : '1px solid #cbd5e1',
+                                background: `linear-gradient(135deg, ${preset.c1} 0%, ${preset.c2} 50%, ${preset.c3} 100%)`,
+                                boxShadow: isSelected
+                                  ? '0 0 0 2px rgba(56, 189, 248, 0.4), 0 2px 6px rgba(0,0,0,0.4)'
+                                  : '0 1px 3px rgba(0,0,0,0.25)',
+                                transition: 'transform 0.15s ease, border-color 0.15s ease',
+                                outline: 'none',
+                              }}
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Modal Footer */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    padding: '14px 24px',
+                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
+                    background: isDark ? 'rgba(0, 0, 0, 0.15)' : '#f8fafc',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setIsJourneyMediaModalOpen(false)}
+                    className="btn btn-primary btn-sm"
+                    style={{ fontSize: '0.8rem', padding: '6px 18px' }}
+                  >
+                    {isRw ? 'Birasobanutse' : 'Done'}
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )}
+        </div>
+
+        {/* ── SPONSORS & PARTNERS MANAGER ── */}
+        <div
+          style={{
+            borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
+            paddingTop: '20px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
+          }}
+        >
+          {/* Hidden File Input for Sponsor/Partner Logo Uploads */}
+          <input
+            type="file"
+            ref={logoInputRef}
+            onChange={handleLogoFileChange}
+            accept="image/*"
+            style={{ display: 'none' }}
+          />
+
+          {/* Section Header */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h4 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a' }}>
+                {isRw ? 'Abaterankunga n\'Abafatanyabikorwa (Sponsors & Partners)' : 'Sponsors & Strategic Partners'}
+              </h4>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '0.78rem', fontWeight: 600, color: isDark ? '#cbd5e1' : '#475569' }}>
+                {isRw ? 'Kugaragaza iki gice' : 'Display Section'}
+              </span>
+              <input
+                type="checkbox"
+                checked={currentSchoolProgram.sponsorsPartners?.enabled ?? true}
+                onChange={(e) => handleUpdateSponsorsPartners({ enabled: e.target.checked })}
+                style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#059669' }}
+              />
+            </div>
+          </div>
+
+          <p style={{ margin: 0, fontSize: '0.82rem', color: isDark ? '#94a3b8' : '#64748b', lineHeight: 1.5 }}>
+            {isRw
+              ? 'Iki gice kigaragaza abaterankunga n\'abafatanyabikorwa b’ingirakamaro mu burezi bwo gutwara ibinyabiziga, bikurikirana mu buryo buringaniye (horizontal side-by-side).'
+              : 'Configure sponsors and strategic institutional partners displayed side-by-side horizontally directly beneath the Journey & Intake Announcement banner.'}
+          </p>
+
+
+          {/* Unified Items Header with Add Button */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '0.9rem', fontWeight: 800, color: isDark ? '#f1f5f9' : '#0f172a' }}>
+                {isRw ? 'Urutonde rw\'Abaterankunga n\'Abafatanyabikorwa' : 'Sponsors & Partners List'}
+              </span>
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  background: 'rgba(5, 150, 105, 0.12)',
+                  color: '#059669',
+                }}
+              >
+                {(() => {
+                  const items = (currentSchoolProgram.sponsorsPartners?.items && currentSchoolProgram.sponsorsPartners.items.length > 0)
+                    ? currentSchoolProgram.sponsorsPartners.items
+                    : [...(currentSchoolProgram.sponsorsPartners?.sponsors || []), ...(currentSchoolProgram.sponsorsPartners?.partners || [])];
+                  return `${items.length} ${isRw ? 'Ibigo' : 'Partners'}`;
+                })()}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleAddPartnerOrSponsorItem}
+              className="btn btn-primary btn-sm"
+              style={{ fontSize: '0.78rem', padding: '6px 14px', borderRadius: '8px' }}
+            >
+              <Plus size={14} style={{ marginRight: '6px' }} />
+              {isRw ? 'Ongeraho Umufatanyabikorwa / Umuterankunga' : 'Add Partner or Sponsor'}
+            </button>
+          </div>
+
+          {/* Items Grid for Admin editing */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+              gap: '14px',
+            }}
+          >
+            {(() => {
+              const allItems = (currentSchoolProgram.sponsorsPartners?.items && currentSchoolProgram.sponsorsPartners.items.length > 0)
+                ? currentSchoolProgram.sponsorsPartners.items
+                : [
+                    ...(currentSchoolProgram.sponsorsPartners?.sponsors || []),
+                    ...(currentSchoolProgram.sponsorsPartners?.partners || []),
+                  ];
+
+              return allItems.map((item) => (
+                <div
+                  key={item.id}
+                  style={{
+                    borderRadius: '12px',
+                    padding: '16px',
+                    background: isDark ? 'rgba(0, 0, 0, 0.25)' : '#ffffff',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '12px',
+                  }}
+                >
+                  {/* Item Top Row */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.84rem', fontWeight: 800, color: isDark ? '#f1f5f9' : '#0f172a' }}>
+                      {item.name || (isRw ? 'Umufatanyabikorwa / Umuterankunga' : 'Partner / Sponsor')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleDeletePartnerOrSponsorItem(item.id)}
+                      className="btn btn-ghost btn-sm"
+                      style={{ color: '#ef4444', padding: '2px 6px', height: 'auto' }}
+                      title="Delete item"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+
+                  {/* Company Name */}
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.68rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', marginBottom: '2px' }}>
+                      {isRw ? "Izina ry'Ikigo (Company Name)" : 'Company Name'}
+                    </label>
+                    <input
+                      type="text"
+                      value={item.name}
+                      onChange={(e) => handleUpdatePartnerOrSponsorItem(item.id, { name: e.target.value })}
+                      className="input"
+                      style={{ width: '100%', fontSize: '0.78rem' }}
+                      placeholder="e.g. Rwanda National Police"
+                    />
+                  </div>
+
+                  {/* Logo Image Upload & Prominent Preview */}
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.68rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', marginBottom: '4px' }}>
+                      {isRw ? "Ikirango cy'Ikigo (Company Logo)" : 'Company Logo'}
+                    </label>
+
+                    {/* Logo Display Box - visually matches frontend sizing */}
+                    <div
+                      style={{
+                        width: '100%',
+                        height: '66px',
+                        borderRadius: '8px',
+                        background: isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc',
+                        border: isDark ? '1px dashed rgba(255, 255, 255, 0.16)' : '1px dashed #cbd5e1',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '6px',
+                        boxSizing: 'border-box',
+                        marginBottom: '8px',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      {item.logoUrl ? (
+                        <img
+                          src={item.logoUrl}
+                          alt={item.name}
+                          style={{
+                            maxHeight: '52px',
+                            maxWidth: '160px',
+                            objectFit: 'contain',
+                            display: 'block',
+                          }}
+                        />
+                      ) : (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: isDark ? '#64748b' : '#94a3b8', fontSize: '0.74rem' }}>
+                          <Building2 size={22} />
+                          <span>{isRw ? 'Nta kirango kirashyirwaho' : 'No logo uploaded'}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <button
+                        type="button"
+                        onClick={() => triggerLogoUpload(item.id)}
+                        disabled={uploadingLogoId === item.id}
+                        className="btn btn-outline btn-xs"
+                        style={{ fontSize: '0.74rem', padding: '5px 12px', flex: 1 }}
+                      >
+                        {uploadingLogoId === item.id ? (
+                          <Loader2 size={13} className="animate-spin" style={{ margin: '0 auto' }} />
+                        ) : (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <Upload size={13} />
+                            {item.logoUrl
+                              ? (isRw ? 'Hindura & Koresha Crop' : 'Change & Crop Logo')
+                              : (isRw ? 'Injiza & Koresha Crop' : 'Upload & Crop Logo')}
+                          </span>
+                        )}
+                      </button>
+
+                      {item.logoUrl && (
+                        <button
+                          type="button"
+                          onClick={() => handleUpdatePartnerOrSponsorItem(item.id, { logoUrl: '' })}
+                          className="btn btn-ghost btn-xs"
+                          style={{ color: '#ef4444', fontSize: '0.72rem', padding: '5px 8px' }}
+                          title="Remove logo"
+                        >
+                          {isRw ? 'Gukuraho' : 'Remove'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ));
+            })()}
+          </div>
+
+          {/* Interactive Logo Crop Modal (WhatsApp style) */}
+          <LogoCropModal
+            isOpen={isCropModalOpen}
+            imageSrc={cropImageSrc}
+            filename={cropFilename}
+            companyName={cropItemTarget?.name || ''}
+            onClose={() => {
+              setIsCropModalOpen(false);
+              setCropImageSrc(null);
+              setCropItemTarget(null);
+              setTargetLogoItemId(null);
+            }}
+            onCropComplete={handleCropComplete}
+            isRw={isRw}
+          />
+        </div>
+      </div>
+      )}
+
+      {publicPageTab === 'home' && (
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
               <Globe size={18} color="#38bdf8" />
@@ -4885,6 +7118,7 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
               </div>
             </div>
           </div>
+      )}
         </div>
       )}
 

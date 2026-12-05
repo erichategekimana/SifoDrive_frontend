@@ -117,6 +117,9 @@
     "lastName": "Last Name",
     "nationalId": "National ID Number (16 Digits)",
     "nationalIdHint": "Required for official Irembo test registration",
+    "email": "Email Address (Optional)",
+    "emailPlaceholder": "example@email.com",
+    "emailHint": "Optional: To receive official notifications and updates",
     "password": "Password (min 8 characters)",
     "acceptTerms": "I accept the Terms of Service governing online learning and conduct.",
     "acceptPrivacy": "I consent to the Privacy Policy (Law N° 058/2021) for ID processing & exam booking.",
@@ -573,6 +576,7 @@
       "users": "User Directory",
       "agentsStaff": "Agents & Staff",
       "sms": "SMS Communication",
+      "newsroom": "Newsroom",
       "audit": "Security & Audit Logs",
       "settings": "Settings",
       "footerBadge": "Training Admin Studio"

@@ -1,99 +1,35 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../../context/ThemeContext';
-import type { PublicBackgroundConfig, PlatformEnvironmentConfig } from '../../features/settings/types';
+import type { PublicBackgroundConfig } from '../../features/settings/types';
 import { DEFAULT_PUBLIC_BACKGROUND, DEFAULT_PUBLIC_BG_URL } from '../../features/settings/hooks/useAdminSettingsData';
+import { getPlatformConfigSnapshot, subscribePlatformConfig } from '../../utils/platformConfigStore';
+
+function resolveBgConfig(incoming?: Partial<PublicBackgroundConfig>): PublicBackgroundConfig {
+  if (!incoming) return DEFAULT_PUBLIC_BACKGROUND;
+  return {
+    ...DEFAULT_PUBLIC_BACKGROUND,
+    ...incoming,
+    imageDataUrl:
+      incoming.imageDataUrl && incoming.imageDataUrl.trim() !== ''
+        ? incoming.imageDataUrl
+        : DEFAULT_PUBLIC_BG_URL,
+  };
+}
 
 export const PublicPageBackground: React.FC = () => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
   const [bgConfig, setBgConfig] = useState<PublicBackgroundConfig>(() => {
-    try {
-      const stored = localStorage.getItem('sifo_admin_settings_platform_config');
-      if (stored) {
-        const parsed: PlatformEnvironmentConfig = JSON.parse(stored);
-        if (parsed.publicBackground) {
-          return {
-            ...DEFAULT_PUBLIC_BACKGROUND,
-            ...parsed.publicBackground,
-            imageDataUrl: (parsed.publicBackground.imageDataUrl && parsed.publicBackground.imageDataUrl.trim() !== '')
-              ? parsed.publicBackground.imageDataUrl
-              : DEFAULT_PUBLIC_BG_URL,
-          };
-        }
-      }
-    } catch {}
-    return DEFAULT_PUBLIC_BACKGROUND;
+    const snapshot = getPlatformConfigSnapshot();
+    return resolveBgConfig(snapshot.publicBackground);
   });
 
   useEffect(() => {
-    const handleSync = (e?: Event) => {
-      try {
-        const customEv = e as CustomEvent<PlatformEnvironmentConfig>;
-        let nextConfig: PublicBackgroundConfig | undefined;
-        if (customEv?.detail && 'publicBackground' in customEv.detail) {
-          nextConfig = customEv.detail.publicBackground;
-        } else {
-          const stored = localStorage.getItem('sifo_admin_settings_platform_config');
-          if (stored) {
-            const parsed: PlatformEnvironmentConfig = JSON.parse(stored);
-            nextConfig = parsed.publicBackground;
-          }
-        }
-
-        if (nextConfig) {
-          setBgConfig({
-            ...DEFAULT_PUBLIC_BACKGROUND,
-            ...nextConfig,
-            imageDataUrl: (nextConfig.imageDataUrl && nextConfig.imageDataUrl.trim() !== '')
-              ? nextConfig.imageDataUrl
-              : DEFAULT_PUBLIC_BG_URL,
-          });
-          return;
-        }
-        setBgConfig(DEFAULT_PUBLIC_BACKGROUND);
-      } catch {
-        setBgConfig(DEFAULT_PUBLIC_BACKGROUND);
-      }
-    };
-
-    window.addEventListener('sifo_platform_config_updated', handleSync);
-    window.addEventListener('storage', handleSync);
-
-    // Fetch shared platform configuration from server so guests, students, and other browser sessions automatically receive admin settings
-    const fetchSharedConfig = async () => {
-      try {
-        const res = await fetch('/platform-settings-sync');
-        if (res.ok) {
-          const data: PlatformEnvironmentConfig = await res.json();
-          if (data && data.publicBackground) {
-            const merged: PublicBackgroundConfig = {
-              ...DEFAULT_PUBLIC_BACKGROUND,
-              ...data.publicBackground,
-              imageDataUrl: (data.publicBackground.imageDataUrl && data.publicBackground.imageDataUrl.trim() !== '')
-                ? data.publicBackground.imageDataUrl
-                : DEFAULT_PUBLIC_BG_URL,
-            };
-            setBgConfig(merged);
-            try {
-              localStorage.setItem('sifo_admin_settings_platform_config', JSON.stringify({
-                ...data,
-                publicBackground: merged,
-              }));
-            } catch {}
-          }
-        }
-      } catch {}
-    };
-
-    fetchSharedConfig();
-
-    return () => {
-      window.removeEventListener('sifo_platform_config_updated', handleSync);
-      window.removeEventListener('storage', handleSync);
-    };
+    return subscribePlatformConfig((config) => {
+      setBgConfig(resolveBgConfig(config.publicBackground));
+    });
   }, []);
-
 
   // When disabled/OFF, render nothing so the page remains in its exact default state
   if (!bgConfig.enabled) {
