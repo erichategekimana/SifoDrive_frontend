@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Rocket,
@@ -26,9 +26,14 @@ import { LiveClass } from '../../core/models/LiveClass';
 import { Spinner } from '../../components/common/Spinner';
 import { TutorLmsService, type CohortActivityItem } from '../../core/services/TutorLmsService';
 import { SupportTicketService, type SupportAnnouncementDTO } from '../../core/services/SupportTicketService';
-import { StudentSubmitActivityModal } from '../../features/lms/components/student/StudentSubmitActivityModal';
+import { lazyLoad } from '../../routes/lazyLoad';
 import { AdminService, type QuizItem, type StudentAvailableExamItem } from '../../core/services/AdminService';
 import { HttpClient } from '../../core/api/HttpClient';
+
+const StudentSubmitActivityModal = lazyLoad(
+  () => import('../../features/lms/components/student/StudentSubmitActivityModal'),
+  'StudentSubmitActivityModal'
+);
 
 import { Course } from '../../core/models/Course';
 
@@ -131,38 +136,39 @@ export const StudentCanvasDashboard: React.FC = () => {
         setOfficialExams(examsData || []);
 
 
-        // Enrich quizzes with student's actual database submissions
-        let enrichedQuizzes: QuizItem[] = quizData || [];
-        if (quizData && quizData.length > 0) {
-          try {
-            enrichedQuizzes = await Promise.all(
-              quizData.map(async (q) => {
-                try {
-                  const subs = await AdminService.getInstance().getQuizSubmissions(q.id);
-                  if (subs && subs.length > 0) {
-                    const latestSub = subs[subs.length - 1];
-                    return {
-                      ...q,
-                      my_submission: latestSub,
-                      my_score: latestSub.score,
-                    };
-                  }
-                } catch {}
-                return q;
-              })
-            );
-          } catch (e) {
-            console.warn('Failed to enrich quiz submissions:', e);
-          }
-        }
-        setQuizzes(enrichedQuizzes);
+        const list = quizData || [];
+        setQuizzes(list);
 
         if (attRes) {
           setAttendanceSummary(attRes.data?.summary || attRes.summary || null);
         }
+
+        // Unblock UI immediately; only fall back to per-quiz submission fetch if backend didn't embed my_submission
+        setIsLoading(false);
+
+        if (list.length > 0 && list.some((q: any) => q.my_submission === undefined)) {
+          Promise.all(
+            list.map(async (q) => {
+              if ((q as any).my_submission !== undefined) return q;
+              try {
+                const subs = await AdminService.getInstance().getQuizSubmissions(q.id);
+                if (subs && subs.length > 0) {
+                  const latestSub = subs[subs.length - 1];
+                  return {
+                    ...q,
+                    my_submission: latestSub,
+                    my_score: latestSub.score,
+                  };
+                }
+              } catch {}
+              return q;
+            })
+          )
+            .then((enriched) => setQuizzes(enriched))
+            .catch((e) => console.warn('Failed to enrich quiz submissions:', e));
+        }
       } catch (err) {
         console.error('Failed to load student canvas dashboard:', err);
-      } finally {
         setIsLoading(false);
       }
     };
@@ -238,7 +244,7 @@ export const StudentCanvasDashboard: React.FC = () => {
           totalPct += (score / max) * 100;
         }
         for (const act of gradedActivities) {
-          const max = act.max_score || 100;
+          const max = act.max_score ?? act.total_points ?? 100;
           const score = act.my_submission?.score || 0;
           totalPct += (score / max) * 100;
         }
@@ -319,17 +325,18 @@ export const StudentCanvasDashboard: React.FC = () => {
           priorityItems.push({
             id: act.id,
             title: act.title,
-            points: act.max_score,
+            points: act.max_score ?? act.total_points,
             dueDate: formatTodoDueDate(act.due_date),
             rawDateMs: isNaN(rawMs) ? Number.MAX_SAFE_INTEGER : rawMs,
             type: actType === 'EXAM' ? 'exam' : actType === 'QUIZ' ? 'quiz' : 'activity',
             targetUrl: '/courses',
           });
         } else if (actType === 'DISCUSSION') {
+          const pts = act.max_score ?? act.total_points;
           secondaryItems.push({
             id: act.id,
             title: act.title,
-            points: act.max_score ? `${act.max_score} pts` : undefined,
+            points: pts != null ? `${pts} pts` : undefined,
             dueDate: formatTodoDueDate(act.due_date),
             rawDateMs: isNaN(rawMs) ? Number.MAX_SAFE_INTEGER : rawMs,
             type: 'discussion',
@@ -426,7 +433,7 @@ export const StudentCanvasDashboard: React.FC = () => {
           courseTitle: act.course_title,
           feedback: act.my_submission.feedback,
           score: act.my_submission.score,
-          maxScore: act.max_score || 100,
+          maxScore: act.max_score ?? act.total_points ?? 100,
           isQuiz: false,
           rawItem: act,
         });
@@ -908,7 +915,9 @@ export const StudentCanvasDashboard: React.FC = () => {
                               {act.title}
                             </div>
                             <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                              {act.course_title || 'Cohort Course'} • {act.max_score} pts (Pass: {act.pass_score})
+                              {act.course_title || 'Cohort Course'}
+                              {(act.max_score ?? act.total_points) != null && ` • ${act.max_score ?? act.total_points} pts`}
+                              {(act.pass_score ?? act.passing_points) != null && ` (Pass: ${act.pass_score ?? act.passing_points})`}
                             </div>
                           </div>
                         </div>
@@ -943,7 +952,7 @@ export const StudentCanvasDashboard: React.FC = () => {
                                 fontWeight: 800,
                               }}
                             >
-                              Score: {act.my_submission?.score} / {act.max_score}
+                              Score: {act.my_submission?.score} / {act.max_score ?? act.total_points ?? 100}
                             </span>
                           ) : isSubmitted ? (
                             <span
@@ -1376,7 +1385,7 @@ export const StudentCanvasDashboard: React.FC = () => {
                                           {act.due_date ? formatTodoDueDate(act.due_date) : 'Cohort Scheduled'}
                                         </td>
                                         <td style={{ padding: '10px 14px', fontWeight: 700, color: isGradedAndPublished ? '#058728' : 'var(--text-muted)' }}>
-                                          {isGradedAndPublished ? `${act.my_submission?.score}/${act.max_score}` : act.my_submission ? 'Submitted' : '-'}
+                                          {isGradedAndPublished ? `${act.my_submission?.score}/${act.max_score ?? act.total_points ?? 100}` : act.my_submission ? 'Submitted' : '-'}
                                         </td>
                                         <td style={{ padding: '10px 14px' }}>
                                           <span
@@ -2083,12 +2092,16 @@ export const StudentCanvasDashboard: React.FC = () => {
         </div>
       </div>
 
-      <StudentSubmitActivityModal
-        isOpen={!!selectedActivityForSubmit}
-        activity={selectedActivityForSubmit}
-        onClose={() => setSelectedActivityForSubmit(null)}
-        onSuccess={refreshActivities}
-      />
+      {selectedActivityForSubmit && (
+        <Suspense fallback={null}>
+          <StudentSubmitActivityModal
+            isOpen={!!selectedActivityForSubmit}
+            activity={selectedActivityForSubmit}
+            onClose={() => setSelectedActivityForSubmit(null)}
+            onSuccess={refreshActivities}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

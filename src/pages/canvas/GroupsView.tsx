@@ -54,7 +54,15 @@ export const GroupsView: React.FC = () => {
   const [selectedCourseId, setSelectedCourseId] = useState<string>('ALL');
   const [tabFilter, setTabFilter] = useState<'all' | 'my_groups'>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
 
   // Active Workspace / Detail
   const [activeGroupDetail, setActiveGroupDetail] = useState<CourseGroupDetailDTO | null>(null);
@@ -161,7 +169,7 @@ export const GroupsView: React.FC = () => {
       const data = await CourseGroupService.getInstance().getAllGroups({
         courseId: selectedCourseId !== 'ALL' ? selectedCourseId : undefined,
         myGroupsOnly: tabFilter === 'my_groups',
-        search: searchQuery.trim() || undefined,
+        search: debouncedSearchQuery.trim() || undefined,
       });
       setGroups(data || []);
     } catch (err: any) {
@@ -170,7 +178,7 @@ export const GroupsView: React.FC = () => {
     } finally {
       setLoadingGroups(false);
     }
-  }, [selectedCourseId, tabFilter, searchQuery, toastError]);
+  }, [selectedCourseId, tabFilter, debouncedSearchQuery, toastError]);
 
   useEffect(() => {
     fetchAllGroups();

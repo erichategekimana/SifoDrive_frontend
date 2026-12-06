@@ -1,5 +1,6 @@
 import { ApiEndpoints } from '../api/ApiEndpoints';
 import { HttpClient } from '../api/HttpClient';
+import { ResponseCache } from '../api/ResponseCache';
 import { Course, type CourseDTO } from '../models/Course';
 import { Module, type ModuleDTO } from '../models/Module';
 import { Lesson, type LessonDTO } from '../models/Lesson';
@@ -35,18 +36,22 @@ export class LmsService {
    * List all published theory courses
    */
   public async getCourses(): Promise<Course[]> {
-    logger.info('Fetching courses catalogue');
-    const data = await this.http.get<any>(ApiEndpoints.LMS.COURSES);
-    const results = Array.isArray(data) ? data : data.results || [];
-    return results.map((dto: CourseDTO) => new Course(dto));
+    return ResponseCache.getInstance().getOrFetch('lms:courses', async () => {
+      logger.info('Fetching courses catalogue');
+      const data = await this.http.get<any>(ApiEndpoints.LMS.COURSES);
+      const results = Array.isArray(data) ? data : data.results || [];
+      return results.map((dto: CourseDTO) => new Course(dto));
+    });
   }
 
   /**
    * Get single course by ID
    */
   public async getCourseDetail(courseId: string): Promise<Course> {
-    const data = await this.http.get<CourseDTO>(ApiEndpoints.LMS.COURSE_DETAIL(courseId));
-    return new Course(data);
+    return ResponseCache.getInstance().getOrFetch(`lms:course:${courseId}`, async () => {
+      const data = await this.http.get<CourseDTO>(ApiEndpoints.LMS.COURSE_DETAIL(courseId));
+      return new Course(data);
+    });
   }
 
   /**

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
@@ -16,7 +16,12 @@ import {
   SupportTicketService,
   type SupportAnnouncementDTO,
 } from '../../core/services/SupportTicketService';
-import { CanvasCourseWorkspace } from '../../features/lms/components/course/CanvasCourseWorkspace';
+import { lazyLoad } from '../../routes/lazyLoad';
+
+const CanvasCourseWorkspace = lazyLoad(
+  () => import('../../features/lms/components/course/CanvasCourseWorkspace'),
+  'CanvasCourseWorkspace'
+);
 
 export const CoursesView: React.FC = () => {
   const { t } = useTranslation();
@@ -143,12 +148,20 @@ export const CoursesView: React.FC = () => {
     }
 
     return (
-      <CanvasCourseWorkspace
-        course={selectedCourse}
-        announcements={announcements}
-        onBackToCourses={handleBackToCourses}
-        highlightAnnouncementId={highlightAnnouncementId}
-      />
+      <Suspense
+        fallback={
+          <div style={{ padding: '48px 0', display: 'flex', justifyContent: 'center' }}>
+            <Spinner message="Loading course workspace..." />
+          </div>
+        }
+      >
+        <CanvasCourseWorkspace
+          course={selectedCourse}
+          announcements={announcements}
+          onBackToCourses={handleBackToCourses}
+          highlightAnnouncementId={highlightAnnouncementId}
+        />
+      </Suspense>
     );
   }
 

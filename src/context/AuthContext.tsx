@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { User } from '../core/models/User';
 import { AuthService } from '../core/services/AuthService';
+import { ResponseCache } from '../core/api/ResponseCache';
 import { Logger } from '../core/utils/Logger';
 
 const logger = new Logger('AuthContext');
@@ -143,6 +144,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    ResponseCache.getInstance().clear();
     authService.logout();
     setUser(null);
   };

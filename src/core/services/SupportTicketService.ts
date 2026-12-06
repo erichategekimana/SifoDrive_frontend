@@ -1,5 +1,6 @@
 import { ApiEndpoints } from '../api/ApiEndpoints';
 import { HttpClient } from '../api/HttpClient';
+import { ResponseCache } from '../api/ResponseCache';
 import { Logger } from '../utils/Logger';
 
 const logger = new Logger('SupportTicketService');
@@ -104,22 +105,24 @@ export class SupportTicketService {
   }
 
   public async getAnnouncements(params?: { course_id?: string; cohort_id?: string }): Promise<SupportAnnouncementDTO[]> {
-    logger.info('Fetching support bulletins and announcements', params);
-    try {
-      const query = new URLSearchParams();
-      if (params?.course_id) query.append('course_id', params.course_id);
-      if (params?.cohort_id) query.append('cohort_id', params.cohort_id);
-      const qs = query.toString();
-      const url = qs ? `${ApiEndpoints.LMS.SUPPORT_ANNOUNCEMENTS}?${qs}` : ApiEndpoints.LMS.SUPPORT_ANNOUNCEMENTS;
+    const query = new URLSearchParams();
+    if (params?.course_id) query.append('course_id', params.course_id);
+    if (params?.cohort_id) query.append('cohort_id', params.cohort_id);
+    const qs = query.toString();
+    const url = qs ? `${ApiEndpoints.LMS.SUPPORT_ANNOUNCEMENTS}?${qs}` : ApiEndpoints.LMS.SUPPORT_ANNOUNCEMENTS;
 
-      const res = await this.http.get<SupportAnnouncementDTO[]>(url);
-      if (Array.isArray(res)) return res;
-      if (res && Array.isArray((res as any).data)) return (res as any).data;
-      return [];
-    } catch (err) {
-      logger.error('Failed to load announcements:', err);
-      return [];
-    }
+    return ResponseCache.getInstance().getOrFetch(`announcements:${qs || 'all'}`, async () => {
+      logger.info('Fetching support bulletins and announcements', params);
+      try {
+        const res = await this.http.get<SupportAnnouncementDTO[]>(url);
+        if (Array.isArray(res)) return res;
+        if (res && Array.isArray((res as any).data)) return (res as any).data;
+        return [];
+      } catch (err) {
+        logger.error('Failed to load announcements:', err);
+        return [];
+      }
+    });
   }
 
   public async createAnnouncement(payload: {
@@ -136,6 +139,7 @@ export class SupportTicketService {
       ApiEndpoints.LMS.SUPPORT_ANNOUNCEMENTS,
       payload
     );
+    ResponseCache.getInstance().invalidate('announcements:');
     if (res && (res as any).data) return (res as any).data;
     return res as SupportAnnouncementDTO;
   }
@@ -143,6 +147,7 @@ export class SupportTicketService {
   public async deleteAnnouncement(id: string): Promise<void> {
     logger.info(`Deleting announcement: ${id}`);
     await this.http.delete(ApiEndpoints.LMS.SUPPORT_ANNOUNCEMENT_DETAIL(id));
+    ResponseCache.getInstance().invalidate('announcements:');
   }
 
   public async resolveTicket(
