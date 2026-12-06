@@ -13,6 +13,8 @@ import {
   FileCheck,
   Award,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   RefreshCw,
   ShieldAlert,
 } from 'lucide-react';
@@ -23,6 +25,11 @@ import {
 } from '../../../../core/services/AdminService';
 import { useToast } from '../../../../context/ToastContext';
 import { useTranslation } from '../../../../context/I18nContext';
+import {
+  getPlatformConfigSnapshot,
+  ensurePlatformConfigLoaded,
+  subscribePlatformConfig,
+} from '../../../../utils/platformConfigStore';
 
 // ────────────────────────────────────────────────────────────────────────────
 // Flying Celebration Confetti Canvas
@@ -155,6 +162,43 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
   const [session, setSession] = useState<CandidateSessionItem | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [isUnauthorized, setIsUnauthorized] = useState<boolean>(false);
+  const [displayMode, setDisplayMode] = useState<'LIST' | 'ONE_BY_ONE'>(() => {
+    return getPlatformConfigSnapshot().publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST';
+  });
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
+
+  useEffect(() => {
+    if (isStudentProctored) return;
+    ensurePlatformConfigLoaded().then((cfg) => {
+      if (cfg?.publicExamDisplayMode) {
+        setDisplayMode(cfg.publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST');
+      }
+    });
+    const unsub = subscribePlatformConfig((cfg) => {
+      setDisplayMode(cfg.publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST');
+    });
+    const handleSync = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail?.publicExamDisplayMode) {
+        setDisplayMode(detail.publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST');
+      }
+    };
+    window.addEventListener('sifo_platform_config_updated', handleSync);
+    let ch: BroadcastChannel | null = null;
+    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+      ch = new BroadcastChannel('sifo_platform_sync');
+      ch.onmessage = (ev) => {
+        if (ev?.data?.publicExamDisplayMode) {
+          setDisplayMode(ev.data.publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST');
+        }
+      };
+    }
+    return () => {
+      unsub();
+      window.removeEventListener('sifo_platform_config_updated', handleSync);
+      ch?.close();
+    };
+  }, [isStudentProctored]);
   // Read initial language from URL or default to RW
   const [language, setLanguage] = useState<'EN' | 'RW' | 'FR'>(() => {
     try {
@@ -592,8 +636,8 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#090d16',
-          color: '#ffffff',
+          backgroundColor: '#f8fafc',
+          color: '#0f172a',
           padding: '24px',
         }}
       >
@@ -601,12 +645,12 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           style={{
             maxWidth: '500px',
             width: '100%',
-            backgroundColor: '#111827',
-            border: '1px solid #1f2937',
+            backgroundColor: '#ffffff',
+            border: '1px solid #e2e8f0',
             borderRadius: '20px',
             padding: '40px 32px',
             textAlign: 'center',
-            boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)',
+            boxShadow: '0 20px 40px rgba(15, 23, 42, 0.08)',
           }}
         >
           <div
@@ -615,21 +659,21 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
               height: '68px',
               margin: '0 auto 20px auto',
               borderRadius: '50%',
-              backgroundColor: 'rgba(239, 68, 68, 0.15)',
+              backgroundColor: 'rgba(239, 68, 68, 0.1)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#ef4444',
+              color: '#dc2626',
             }}
           >
             <ShieldAlert size={38} />
           </div>
 
-          <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 12px 0' }}>
+          <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 12px 0', color: '#0f172a' }}>
             {t('examLifecycle.readyRoom.accessDeniedSessionTitle')}
           </h2>
 
-          <p style={{ fontSize: '0.95rem', color: '#9ca3af', lineHeight: 1.6, margin: '0 0 28px 0' }}>
+          <p style={{ fontSize: '0.95rem', color: '#475569', lineHeight: 1.6, margin: '0 0 28px 0' }}>
             {t('examLifecycle.readyRoom.accessDeniedSessionDesc')}
           </p>
 
@@ -1173,174 +1217,347 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           </div>
         </header>
 
-        {/* Exam Document Body: All 20 Questions Listed (No Containers, White Mode) */}
+        {/* Exam Document Body: List Mode OR One-by-One Mode (Strictly White Mode) */}
         <main
           style={{
             flex: 1,
             maxWidth: '960px',
             width: '100%',
             margin: '0 auto',
-            padding: '36px 24px 80px 24px',
+            padding: 'clamp(20px, 4vw, 36px) clamp(16px, 4vw, 24px) 80px clamp(16px, 4vw, 24px)',
+            backgroundColor: '#ffffff',
+            color: '#111827',
           }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
-            {(session?.questions || []).map((q, idx) => {
-              const seq = q.sequence_number || idx + 1;
-              const selectedOpt = selectedAnswers[seq];
+          {(() => {
+            const allQuestions = session?.questions || [];
+            const useOneByOne = !isStudentProctored && displayMode === 'ONE_BY_ONE' && allQuestions.length > 0;
+            const safeIndex = Math.min(currentQuestionIndex, Math.max(0, allQuestions.length - 1));
+            const visibleQuestions = useOneByOne ? [allQuestions[safeIndex]] : allQuestions;
 
-              return (
-                <div
-                  key={seq}
-                  id={`question-${seq}`}
-                  style={{
-                    paddingBottom: '28px',
-                    borderBottom: '1px solid #f3f4f6',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '12px',
-                  }}
-                >
-                  {/* QUESTION HEADER (Bolded) */}
+            return (
+              <>
+                {useOneByOne && (
                   <div
                     style={{
-                      fontSize: '1.05rem',
-                      fontWeight: 800,
-                      color: '#111827',
-                      lineHeight: 1.5,
-                    }}
-                  >
-                    <span style={{ marginRight: '8px' }}>{seq}.</span>
-                    <span>{getQuestionText(q)}</span>
-                  </div>
-
-                  {/* Question Image (Traffic diagram / sign if present) */}
-                  {q.image && (
-                    <div style={{ marginLeft: '24px', marginTop: '4px', marginBottom: '4px' }}>
-                      <img
-                        src={q.image}
-                        alt={`Question ${seq} diagram`}
-                        style={{
-                          maxHeight: '190px',
-                          maxWidth: '100%',
-                          objectFit: 'contain',
-                          borderRadius: '6px',
-                          border: '1px solid #e5e7eb',
-                          backgroundColor: '#ffffff',
-                        }}
-                      />
-                    </div>
-                  )}
-
-                  {/* ANSWERS (Indented under the question, unbolded, user chooses an option) */}
-                  <div
-                    style={{
-                      marginLeft: '24px',
+                      marginBottom: '28px',
+                      paddingBottom: '18px',
+                      borderBottom: '1px solid #e5e7eb',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '8px',
+                      gap: '12px',
                     }}
                   >
-                    {(['A', 'B', 'C', 'D'] as const).map((optKey) => {
-                      const optLower = optKey.toLowerCase() as 'a' | 'b' | 'c' | 'd';
-                      const optText = getOptionText(q, optLower);
-                      if (!optText) return null;
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#1e293b' }}>
+                        {language === 'RW'
+                          ? `Ikibazo ${safeIndex + 1} kuri ${allQuestions.length}`
+                          : language === 'FR'
+                          ? `Question ${safeIndex + 1} sur ${allQuestions.length}`
+                          : `Question ${safeIndex + 1} of ${allQuestions.length}`}
+                      </span>
+                      <span style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>
+                        {answeredCount} / {allQuestions.length}{' '}
+                        {language === 'RW' ? 'byasubijwe' : language === 'FR' ? 'répondues' : 'answered'}
+                      </span>
+                    </div>
 
-                      const isSelected = selectedOpt === optKey;
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                      {allQuestions.map((item, qIdx) => {
+                        const itemSeq = item.sequence_number || qIdx + 1;
+                        const isCurrent = qIdx === safeIndex;
+                        const isAnswered = Boolean(selectedAnswers[itemSeq]);
+                        return (
+                          <button
+                            key={itemSeq}
+                            type="button"
+                            onClick={() => setCurrentQuestionIndex(qIdx)}
+                            style={{
+                              width: '34px',
+                              height: '34px',
+                              borderRadius: '8px',
+                              fontSize: '0.82rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              border: isCurrent
+                                ? '2px solid #0284c7'
+                                : isAnswered
+                                ? '1px solid #86efac'
+                                : '1px solid #cbd5e1',
+                              backgroundColor: isCurrent
+                                ? '#0284c7'
+                                : isAnswered
+                                ? '#dcfce7'
+                                : '#ffffff',
+                              color: isCurrent
+                                ? '#ffffff'
+                                : isAnswered
+                                ? '#166534'
+                                : '#334155',
+                              transition: 'all 0.15s ease',
+                            }}
+                          >
+                            {itemSeq}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
-                      return (
-                        <label
-                          key={optKey}
-                          onClick={() => handleSelectOption(seq, optKey)}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
+                  {visibleQuestions.map((q, idx) => {
+                    const seq = q.sequence_number || (useOneByOne ? safeIndex + 1 : idx + 1);
+                    const selectedOpt = selectedAnswers[seq];
+
+                    return (
+                      <div
+                        key={seq}
+                        id={`question-${seq}`}
+                        style={{
+                          paddingBottom: useOneByOne ? '16px' : '28px',
+                          borderBottom: useOneByOne ? 'none' : '1px solid #f3f4f6',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px',
+                        }}
+                      >
+                        {/* QUESTION HEADER (Bolded) */}
+                        <div
                           style={{
-                            display: 'flex',
-                            alignItems: 'baseline',
-                            gap: '10px',
-                            fontSize: '0.95rem',
-                            fontWeight: 400,
-                            color: isSelected ? '#0369a1' : '#374151',
-                            lineHeight: 1.45,
-                            cursor: 'pointer',
-                            padding: '6px 8px',
-                            borderRadius: '6px',
-                            backgroundColor: isSelected ? '#f0f9ff' : 'transparent',
-                            transition: 'background-color 0.15s ease',
-                            userSelect: 'none',
+                            fontSize: '1.05rem',
+                            fontWeight: 800,
+                            color: '#111827',
+                            lineHeight: 1.5,
                           }}
                         >
-                          <input
-                            type="radio"
-                            name={`q-${seq}`}
-                            checked={isSelected}
-                            onChange={() => handleSelectOption(seq, optKey)}
-                            style={{
-                              accentColor: '#0284c7',
-                              width: '16px',
-                              height: '16px',
-                              cursor: 'pointer',
-                              flexShrink: 0,
-                              alignSelf: 'center',
-                            }}
-                          />
-                          <span style={{ fontWeight: 600, minWidth: '18px' }}>{optKey}.</span>
-                          <span style={{ flex: 1 }}>{optText}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
+                          <span style={{ marginRight: '8px' }}>{seq}.</span>
+                          <span>{getQuestionText(q)}</span>
+                        </div>
+
+                        {/* Question Image (Traffic diagram / sign if present) */}
+                        {q.image && (
+                          <div style={{ marginLeft: '24px', marginTop: '4px', marginBottom: '4px' }}>
+                            <img
+                              src={q.image}
+                              alt={`Question ${seq} diagram`}
+                              style={{
+                                maxHeight: '190px',
+                                maxWidth: '100%',
+                                objectFit: 'contain',
+                                borderRadius: '6px',
+                                border: '1px solid #e5e7eb',
+                                backgroundColor: '#ffffff',
+                              }}
+                            />
+                          </div>
+                        )}
+
+                        {/* ANSWERS (Indented under the question, unbolded, user chooses an option) */}
+                        <div
+                          style={{
+                            marginLeft: '24px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '8px',
+                          }}
+                        >
+                          {(['A', 'B', 'C', 'D'] as const).map((optKey) => {
+                            const optLower = optKey.toLowerCase() as 'a' | 'b' | 'c' | 'd';
+                            const optText = getOptionText(q, optLower);
+                            if (!optText) return null;
+
+                            const isSelected = selectedOpt === optKey;
+
+                            return (
+                              <label
+                                key={optKey}
+                                onClick={() => handleSelectOption(seq, optKey)}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'baseline',
+                                  gap: '10px',
+                                  fontSize: '0.95rem',
+                                  fontWeight: 400,
+                                  color: isSelected ? '#0369a1' : '#374151',
+                                  lineHeight: 1.45,
+                                  cursor: 'pointer',
+                                  padding: '6px 8px',
+                                  borderRadius: '6px',
+                                  backgroundColor: isSelected ? '#f0f9ff' : 'transparent',
+                                  transition: 'background-color 0.15s ease',
+                                  userSelect: 'none',
+                                }}
+                              >
+                                <input
+                                  type="radio"
+                                  name={`q-${seq}`}
+                                  checked={isSelected}
+                                  onChange={() => handleSelectOption(seq, optKey)}
+                                  style={{
+                                    accentColor: '#0284c7',
+                                    width: '16px',
+                                    height: '16px',
+                                    cursor: 'pointer',
+                                    flexShrink: 0,
+                                    alignSelf: 'center',
+                                  }}
+                                />
+                                <span style={{ fontWeight: 600, minWidth: '18px' }}>{optKey}.</span>
+                                <span style={{ flex: 1 }}>{optText}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
-          </div>
 
-          {/* Bottom Final Submit CTA after Question 20 */}
-          <div
-            style={{
-              marginTop: '40px',
-              paddingTop: '28px',
-              borderTop: '2px solid #e5e7eb',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '14px',
-              textAlign: 'center',
-            }}
-          >
-            <div style={{ fontSize: '0.92rem', color: '#6b7280' }}>
-              {language === 'RW'
-                ? `Wamaze gusubiza ibibazo ${answeredCount} kuri ${session?.total_questions || 20}.`
-                : language === 'FR'
-                ? `Vous avez répondu à ${answeredCount} questions sur ${session?.total_questions || 20}.`
-                : `You have answered ${answeredCount} of ${session?.total_questions || 20} questions.`}
-            </div>
+                {useOneByOne && (
+                  <div
+                    style={{
+                      marginTop: '24px',
+                      paddingTop: '20px',
+                      borderTop: '1px solid #e5e7eb',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '12px',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      disabled={safeIndex === 0}
+                      onClick={() => setCurrentQuestionIndex((i) => Math.max(0, i - 1))}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '10px 18px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        backgroundColor: safeIndex === 0 ? '#f8fafc' : '#ffffff',
+                        color: safeIndex === 0 ? '#94a3b8' : '#0f172a',
+                        fontSize: '0.9rem',
+                        fontWeight: 600,
+                        cursor: safeIndex === 0 ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      <ChevronLeft size={16} />
+                      <span>{language === 'RW' ? 'Ikibanza' : language === 'FR' ? 'Précédent' : 'Previous'}</span>
+                    </button>
 
-            <button
-              type="button"
-              onClick={() => setShowSubmitConfirm(true)}
-              style={{
-                backgroundColor: '#10b981',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '12px 32px',
-                fontSize: '1rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 2px 8px rgba(16, 185, 129, 0.25)',
-              }}
-            >
-              <CheckCircle2 size={18} />
-              <span>
-                {language === 'RW'
-                  ? 'Tanga Ikizamini'
-                  : language === 'FR'
-                  ? 'Soumettre l\'examen'
-                  : 'Submit Exam'}
-              </span>
-            </button>
-          </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      {safeIndex < allQuestions.length - 1 ? (
+                        <button
+                          type="button"
+                          onClick={() => setCurrentQuestionIndex((i) => Math.min(allQuestions.length - 1, i + 1))}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '10px 22px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            backgroundColor: '#0284c7',
+                            color: '#ffffff',
+                            fontSize: '0.9rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span>{language === 'RW' ? 'Ikibazo Gikurikira' : language === 'FR' ? 'Suivant' : 'Next'}</span>
+                          <ChevronRight size={16} />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setShowSubmitConfirm(true)}
+                          style={{
+                            backgroundColor: '#10b981',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '8px',
+                            padding: '10px 24px',
+                            fontSize: '0.95rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            boxShadow: '0 2px 8px rgba(16, 185, 129, 0.25)',
+                          }}
+                        >
+                          <CheckCircle2 size={18} />
+                          <span>
+                            {language === 'RW'
+                              ? 'Tanga Ikizamini'
+                              : language === 'FR'
+                              ? 'Soumettre l\'examen'
+                              : 'Submit Exam'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Bottom Final Submit CTA for List Mode */}
+                {!useOneByOne && (
+                  <div
+                    style={{
+                      marginTop: '40px',
+                      paddingTop: '28px',
+                      borderTop: '2px solid #e5e7eb',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '14px',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <div style={{ fontSize: '0.92rem', color: '#475569' }}>
+                      {language === 'RW'
+                        ? `Wamaze gusubiza ibibazo ${answeredCount} kuri ${session?.total_questions || 20}.`
+                        : language === 'FR'
+                        ? `Vous avez répondu à ${answeredCount} questions sur ${session?.total_questions || 20}.`
+                        : `You have answered ${answeredCount} of ${session?.total_questions || 20} questions.`}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowSubmitConfirm(true)}
+                      style={{
+                        backgroundColor: '#10b981',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '8px',
+                        padding: '12px 32px',
+                        fontSize: '1rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        boxShadow: '0 2px 8px rgba(16, 185, 129, 0.25)',
+                      }}
+                    >
+                      <CheckCircle2 size={18} />
+                      <span>
+                        {language === 'RW'
+                          ? 'Tanga Ikizamini'
+                          : language === 'FR'
+                          ? 'Soumettre l\'examen'
+                          : 'Submit Exam'}
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </main>
 
         {/* Proctoring PIP Feed (for student exams only) */}
@@ -1697,9 +1914,12 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                     session?.candidate_phone ||
                     localStorage.getItem('sifo_last_candidate_phone') ||
                     '';
-                  window.location.href = candidatePhone
-                    ? `/practice-exams?phone=${encodeURIComponent(candidatePhone)}`
-                    : '/practice-exams';
+                  if (candidatePhone) {
+                    try {
+                      localStorage.setItem('sifo_last_candidate_phone', candidatePhone);
+                    } catch {}
+                  }
+                  window.location.href = '/practice-exams';
                 }
               }}
               style={{
@@ -1853,9 +2073,12 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                       session?.candidate_phone ||
                       localStorage.getItem('sifo_last_candidate_phone') ||
                       '';
-                    window.location.href = candidatePhone
-                      ? `/practice-exams?phone=${encodeURIComponent(candidatePhone)}`
-                      : '/practice-exams';
+                    if (candidatePhone) {
+                      try {
+                        localStorage.setItem('sifo_last_candidate_phone', candidatePhone);
+                      } catch {}
+                    }
+                    window.location.href = '/practice-exams';
                   }
                 }}
                 className="btn btn-primary btn-md"

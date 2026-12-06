@@ -71,14 +71,21 @@ export const StartExamPage: React.FC = () => {
     } catch {}
   }
 
-  // Clean token from URL query string if present
+  // Clean token and any legacy phone param from URL query string if present
   useEffect(() => {
     try {
       const token = searchParams.get('token');
+      const phoneInUrl = searchParams.get('phone');
       if (token) {
         sessionStorage.setItem('sifo_candidate_access_token', token);
+      }
+      if (phoneInUrl) {
+        localStorage.setItem('sifo_last_candidate_phone', phoneInUrl.trim());
+      }
+      if (token || phoneInUrl) {
         const newParams = new URLSearchParams(window.location.search);
         newParams.delete('token');
+        newParams.delete('phone');
         const cleanSearch = newParams.toString();
         const cleanUrl = window.location.pathname + (cleanSearch ? `?${cleanSearch}` : '') + window.location.hash;
         window.history.replaceState({}, '', cleanUrl);
@@ -86,9 +93,10 @@ export const StartExamPage: React.FC = () => {
     } catch {}
   }, [searchParams]);
 
-  // Read phone from search params or authenticated user context
+  // Read phone from search params (legacy), localStorage session, or authenticated user context
   const initialPhone =
     searchParams.get('phone') ||
+    localStorage.getItem('sifo_last_candidate_phone') ||
     user?.phoneNumber ||
     '';
 
@@ -107,9 +115,12 @@ export const StartExamPage: React.FC = () => {
 
   const handleGoToPricing = () => {
     const targetPhone = activePhone.trim() || user?.phoneNumber || '';
-    const query = targetPhone
-      ? `?phone=${encodeURIComponent(targetPhone)}&lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}`
-      : `?lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}`;
+    if (targetPhone) {
+      try {
+        localStorage.setItem('sifo_last_candidate_phone', targetPhone);
+      } catch {}
+    }
+    const query = `?lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}`;
     navigate(`/pricing${query}`);
   };
 
@@ -233,9 +244,12 @@ export const StartExamPage: React.FC = () => {
         } catch {}
       }
 
-      // Launch exam on new tab with candidate language and session authorization token
+      // Launch exam on new tab with candidate language and session authorization token (phone stored in localStorage)
+      try {
+        localStorage.setItem('sifo_last_candidate_phone', targetPhone);
+      } catch {}
       const sessionTokenParam = session.session_token ? `&token=${encodeURIComponent(session.session_token)}` : '';
-      const examUrl = `/examinations/session/${session.id}?lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}&phone=${encodeURIComponent(targetPhone)}${sessionTokenParam}`;
+      const examUrl = `/examinations/session/${session.id}?lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}${sessionTokenParam}`;
       window.open(examUrl, '_blank', 'noopener,noreferrer');
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || (language === 'rw' ? 'Gufungura ikizamini byanze.' : 'Could not start exam session.');
@@ -368,7 +382,27 @@ export const StartExamPage: React.FC = () => {
             gap: '12px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={() => navigate('/pricing')}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: c.textSecondary,
+                fontSize: '0.88rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 6px 4px 0',
+              }}
+            >
+              <ArrowLeft size={16} />
+              <span>{t('examLifecycle.readyRoom.exitToPricing')}</span>
+            </button>
+            <span style={{ color: c.divider }}>|</span>
             <div
               style={{
                 background: '#ffffff',
@@ -414,25 +448,6 @@ export const StartExamPage: React.FC = () => {
               <option value="en">English</option>
               <option value="fr">Français</option>
             </select>
-
-            <button
-              type="button"
-              onClick={() => navigate('/pricing')}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: c.textSecondary,
-                fontSize: '0.88rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <ArrowLeft size={16} />
-              <span>{t('examLifecycle.readyRoom.exitToPricing')}</span>
-            </button>
           </div>
         </div>
       </header>
@@ -1010,9 +1025,12 @@ export const StartExamPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => {
+                              try {
+                                if (activePhone) localStorage.setItem('sifo_last_candidate_phone', activePhone);
+                              } catch {}
                               const token = sessionStorage.getItem('sifo_candidate_access_token');
-                              const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
-                              const targetUrl = `/examinations/review/${attempt.id}?phone=${encodeURIComponent(activePhone)}${tokenParam}`;
+                              const tokenParam = token ? `?token=${encodeURIComponent(token)}` : '';
+                              const targetUrl = `/examinations/review/${attempt.id}${tokenParam}`;
                               window.open(targetUrl, '_blank', 'noopener,noreferrer');
                             }}
                             style={{

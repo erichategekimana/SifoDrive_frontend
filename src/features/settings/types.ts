@@ -526,6 +526,7 @@ export interface PlatformEnvironmentConfig {
   captchaOnGuestCheckout?: boolean;
   publicBackground?: PublicBackgroundConfig;
   publicNavTabs?: PublicNavTabConfig[];
+  publicExamDisplayMode?: 'LIST' | 'ONE_BY_ONE';
   publicAboutUs?: PublicAboutUsConfig;
   publicContact?: PublicContactConfig;
   publicLegal?: PublicLegalConfig;

@@ -17,7 +17,15 @@ import { useTranslation } from '../../context/I18nContext';
 export const ExamReviewPage: React.FC = () => {
   const { sessionId } = useParams<{ sessionId: string }>();
   const [searchParams] = useSearchParams();
-  const phoneParam = searchParams.get('phone') || '';
+  const phoneParam =
+    searchParams.get('phone') ||
+    (() => {
+      try {
+        return localStorage.getItem('sifo_last_candidate_phone') || '';
+      } catch {
+        return '';
+      }
+    })();
 
   const { t } = useTranslation();
   const adminService = AdminService.getInstance();

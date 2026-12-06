@@ -1799,7 +1799,11 @@ export class AdminService {
       '';
     const params = new URLSearchParams();
     if (sessionToken) params.set('session_token', sessionToken);
-    const candidatePhone = phone || new URLSearchParams(window.location.search).get('phone') || '';
+    const candidatePhone =
+      phone ||
+      new URLSearchParams(window.location.search).get('phone') ||
+      localStorage.getItem('sifo_last_candidate_phone') ||
+      '';
     if (candidatePhone) params.set('phone', candidatePhone);
     const qs = params.toString() ? `?${params.toString()}` : '';
     const res = await this.http.get<any>(`${ApiEndpoints.ADMIN.CANDIDATE_SESSION_DETAIL(sessionId)}${qs}`, false);
@@ -1816,7 +1820,10 @@ export class AdminService {
       sessionStorage.getItem('sifo_active_exam_token') ||
       sessionStorage.getItem('sifo_exam_session_token') ||
       '';
-    const candidatePhone = new URLSearchParams(window.location.search).get('phone') || '';
+    const candidatePhone =
+      new URLSearchParams(window.location.search).get('phone') ||
+      localStorage.getItem('sifo_last_candidate_phone') ||
+      '';
     const res = await this.http.post<any>(
       ApiEndpoints.ADMIN.CANDIDATE_SESSION_ANSWER(sessionId),
       {
@@ -1862,7 +1869,10 @@ export class AdminService {
       sessionStorage.getItem('sifo_active_exam_token') ||
       sessionStorage.getItem('sifo_exam_session_token') ||
       '';
-    const candidatePhone = new URLSearchParams(window.location.search).get('phone') || '';
+    const candidatePhone =
+      new URLSearchParams(window.location.search).get('phone') ||
+      localStorage.getItem('sifo_last_candidate_phone') ||
+      '';
     const res = await this.http.post<any>(
       ApiEndpoints.ADMIN.CANDIDATE_SESSION_SUBMIT(sessionId),
       {
@@ -1880,7 +1890,10 @@ export class AdminService {
       sessionStorage.getItem('sifo_active_exam_token') ||
       sessionStorage.getItem('sifo_exam_session_token') ||
       '';
-    const candidatePhone = new URLSearchParams(window.location.search).get('phone') || '';
+    const candidatePhone =
+      new URLSearchParams(window.location.search).get('phone') ||
+      localStorage.getItem('sifo_last_candidate_phone') ||
+      '';
     const params = new URLSearchParams();
     if (sessionToken) params.set('session_token', sessionToken);
     if (candidatePhone) params.set('phone', candidatePhone);

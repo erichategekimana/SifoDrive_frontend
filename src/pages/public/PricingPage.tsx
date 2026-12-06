@@ -155,9 +155,13 @@ export const PricingPage: React.FC = () => {
     try {
       const sp = new URLSearchParams(window.location.search);
       const p = sp.get('phone');
-      if (p) return p.trim().replace(/\D/g, '');
+      if (p) {
+        const clean = p.trim().replace(/\D/g, '');
+        if (clean) localStorage.setItem('sifo_last_candidate_phone', clean);
+        return clean;
+      }
     } catch {}
-    return user?.phoneNumber || '';
+    return user?.phoneNumber || localStorage.getItem('sifo_last_candidate_phone') || '';
   });
   const [balance, setBalance] = useState<ExamCreditBalance | null>(null);
   const [balanceStatus, setBalanceStatus] = useState<'IDLE' | 'NOT_REGISTERED'>('IDLE');
@@ -326,13 +330,19 @@ export const PricingPage: React.FC = () => {
     };
   }, []);
 
-  // Pre-fetch balance if user is logged in with a phone number or arrived with ?phone=
+  // Pre-fetch balance if user is logged in with a phone number or has an active candidate session
   useEffect(() => {
-    let targetPhone = user?.phoneNumber || '';
+    let targetPhone = user?.phoneNumber || localStorage.getItem('sifo_last_candidate_phone') || '';
     try {
       const sp = new URLSearchParams(window.location.search);
       const p = sp.get('phone');
-      if (p) targetPhone = p;
+      if (p) {
+        targetPhone = p;
+        sp.delete('phone');
+        const cleanSearch = sp.toString();
+        const cleanUrl = window.location.pathname + (cleanSearch ? `?${cleanSearch}` : '') + window.location.hash;
+        window.history.replaceState({}, '', cleanUrl);
+      }
     } catch {}
 
     if (targetPhone) {
@@ -556,8 +566,8 @@ export const PricingPage: React.FC = () => {
       );
       localStorage.setItem('sifo_last_candidate_phone', clean);
       setIsAccessModalOpen(false);
-      const tokenParam = otpRes?.access_token ? `&token=${encodeURIComponent(otpRes.access_token)}` : '';
-      navigate(`/practice-exams?phone=${encodeURIComponent(clean)}${tokenParam}&lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}`);
+      const tokenParam = otpRes?.access_token ? `token=${encodeURIComponent(otpRes.access_token)}&` : '';
+      navigate(`/practice-exams?${tokenParam}lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}`);
     } catch (err: any) {
       toastError(err?.message || (language === 'rw' ? 'Kode si yo cyangwa yarengeje igihe.' : 'Invalid or expired verification code.'));
     } finally {

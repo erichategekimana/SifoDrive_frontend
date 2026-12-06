@@ -18,12 +18,20 @@ import {
   Search,
   RefreshCw,
   Camera,
+  List,
+  Layers,
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { AdminService, type AdminExamItem, type CandidateSessionItem } from '../../../core/services/AdminService';
 import { useToast } from '../../../context/ToastContext';
 import { Spinner } from '../../../components/common/Spinner';
 import { InspectSessionModal } from '../../../features/examinations/components/pipeline/InspectSessionModal';
+import {
+  getPlatformConfigSnapshot,
+  persistPlatformConfigToLocal,
+  ensurePlatformConfigLoaded,
+  subscribePlatformConfig,
+} from '../../../utils/platformConfigStore';
 
 export const ExamAuditDetailPage: React.FC = () => {
   const { idOrType } = useParams<{ idOrType: string }>();
@@ -34,8 +42,13 @@ export const ExamAuditDetailPage: React.FC = () => {
 
   const [auditData, setAuditData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<'sessions' | 'transactions' | 'config'>('sessions');
+  const [activeTab, setActiveTab] = useState<'sessions' | 'transactions' | 'config' | 'exam_panel'>('sessions');
   const [searchFilter, setSearchFilter] = useState<string>('');
+  const [examDisplayMode, setExamDisplayMode] = useState<'LIST' | 'ONE_BY_ONE'>(() => {
+    return getPlatformConfigSnapshot().publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST';
+  });
+
+  const isSystemAdmin = user?.role === 'SYSTEM_ADMIN' || Boolean(user?.isSystemAdmin?.());
 
   // Inspection modal
   const [inspectingSession, setInspectingSession] = useState<CandidateSessionItem | null>(null);
@@ -57,6 +70,47 @@ export const ExamAuditDetailPage: React.FC = () => {
   useEffect(() => {
     fetchAudit();
   }, [idOrType]);
+
+  useEffect(() => {
+    ensurePlatformConfigLoaded().then((cfg) => {
+      if (cfg?.publicExamDisplayMode) {
+        setExamDisplayMode(cfg.publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST');
+      }
+    });
+    return subscribePlatformConfig((cfg) => {
+      setExamDisplayMode(cfg.publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST');
+    });
+  }, []);
+
+  const handleExamDisplayModeChange = (mode: 'LIST' | 'ONE_BY_ONE') => {
+    setExamDisplayMode(mode);
+    const current = getPlatformConfigSnapshot();
+    const nextConfig = {
+      ...current,
+      publicExamDisplayMode: mode,
+    };
+    try {
+      persistPlatformConfigToLocal(nextConfig);
+      window.dispatchEvent(new CustomEvent('sifo_platform_config_updated', { detail: nextConfig }));
+      if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+        const ch = new BroadcastChannel('sifo_platform_sync');
+        ch.postMessage({ publicExamDisplayMode: mode });
+        ch.close();
+      }
+      fetch('/platform-settings-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(nextConfig),
+      }).catch(() => {});
+      success(
+        mode === 'ONE_BY_ONE'
+          ? 'Exam Panel updated: Questions will appear one by one.'
+          : 'Exam Panel updated: All 20 questions will appear as a list.'
+      );
+    } catch {
+      toastError('Failed to save exam panel display mode.');
+    }
+  };
 
   const exam: AdminExamItem | undefined = auditData?.exam;
   const isStudent = auditData?.exam_type === 'STUDENT';
@@ -481,9 +535,32 @@ export const ExamAuditDetailPage: React.FC = () => {
             <FileText size={14} />
             <span>{isStudent ? 'Curriculum & Proctoring Rules' : 'Packages & Pricing'}</span>
           </button>
+
+          {!isStudent && isSystemAdmin && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('exam_panel')}
+              style={{
+                padding: '7px 18px',
+                borderRadius: '9999px',
+                fontSize: '0.82rem',
+                fontWeight: activeTab === 'exam_panel' ? 700 : 500,
+                background: activeTab === 'exam_panel' ? '#1E293B' : 'transparent',
+                color: activeTab === 'exam_panel' ? '#FFFFFF' : 'rgba(255, 255, 255, 0.75)',
+                border: 'none',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <Layers size={14} />
+              <span>Exam Panel</span>
+            </button>
+          )}
         </div>
 
-        {activeTab !== 'config' && (
+        {activeTab !== 'config' && activeTab !== 'exam_panel' && (
           <div style={{ position: 'relative', minWidth: '240px' }}>
             <Search
               size={14}
@@ -970,6 +1047,156 @@ export const ExamAuditDetailPage: React.FC = () => {
           isTrainingAdmin={user?.role === 'TRAINING_ADMIN' || Boolean(user?.isTrainingAdmin?.())}
           isSystemAdmin={user?.role === 'SYSTEM_ADMIN' || Boolean(user?.isSystemAdmin?.())}
         />
+      )}
+
+      {/* ========================================================================= */}
+      {/* TAB 4: EXAM PANEL (PUBLIC EXAMINATION DISPLAY MODE FOR SYSTEM ADMIN)     */}
+      {/* ========================================================================= */}
+      {!isStudent && isSystemAdmin && activeTab === 'exam_panel' && (
+        <div
+          style={{
+            padding: '24px',
+            borderRadius: '16px',
+            background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.45) 0%, rgba(15, 23, 42, 0.65) 100%)',
+            border: '1px solid rgba(255, 255, 255, 0.12)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '20px',
+          }}
+        >
+          <div>
+            <h3 style={{ margin: '0 0 6px', fontSize: '1.08rem', fontWeight: 700, color: '#FFFFFF' }}>
+              Exam Panel — Question Delivery Method
+            </h3>
+            <p style={{ margin: 0, fontSize: '0.84rem', color: 'rgba(255, 255, 255, 0.72)', lineHeight: 1.5 }}>
+              Choose how questions are displayed to candidates during a live Public Examination session. Changes apply immediately to exam sessions in crisp white mode.
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
+              gap: '16px',
+            }}
+          >
+            {/* Option 1: List View */}
+            <button
+              type="button"
+              onClick={() => handleExamDisplayModeChange('LIST')}
+              style={{
+                textAlign: 'left',
+                padding: '20px',
+                borderRadius: '14px',
+                background: examDisplayMode === 'LIST' ? 'rgba(14, 165, 233, 0.14)' : 'rgba(255, 255, 255, 0.04)',
+                border: examDisplayMode === 'LIST' ? '2px solid #38BDF8' : '1px solid rgba(255, 255, 255, 0.12)',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div
+                    style={{
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '10px',
+                      background: examDisplayMode === 'LIST' ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.08)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: examDisplayMode === 'LIST' ? '#38BDF8' : 'rgba(255, 255, 255, 0.7)',
+                    }}
+                  >
+                    <List size={18} />
+                  </div>
+                  <span style={{ fontSize: '0.96rem', fontWeight: 700, color: '#FFFFFF' }}>
+                    List View (All 20 Questions)
+                  </span>
+                </div>
+                {examDisplayMode === 'LIST' && (
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      fontWeight: 800,
+                      padding: '3px 10px',
+                      borderRadius: '999px',
+                      background: 'rgba(16, 185, 129, 0.2)',
+                      color: '#34D399',
+                      border: '1px solid rgba(16, 185, 129, 0.4)',
+                    }}
+                  >
+                    ACTIVE
+                  </span>
+                )}
+              </div>
+              <p style={{ margin: 0, fontSize: '0.82rem', color: 'rgba(255, 255, 255, 0.72)', lineHeight: 1.5 }}>
+                All 20 exam questions are listed vertically on a single scrollable page, with the Submit Exam button at the bottom.
+              </p>
+            </button>
+
+            {/* Option 2: One-by-One View */}
+            <button
+              type="button"
+              onClick={() => handleExamDisplayModeChange('ONE_BY_ONE')}
+              style={{
+                textAlign: 'left',
+                padding: '20px',
+                borderRadius: '14px',
+                background: examDisplayMode === 'ONE_BY_ONE' ? 'rgba(14, 165, 233, 0.14)' : 'rgba(255, 255, 255, 0.04)',
+                border: examDisplayMode === 'ONE_BY_ONE' ? '2px solid #38BDF8' : '1px solid rgba(255, 255, 255, 0.12)',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div
+                    style={{
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '10px',
+                      background: examDisplayMode === 'ONE_BY_ONE' ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.08)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: examDisplayMode === 'ONE_BY_ONE' ? '#38BDF8' : 'rgba(255, 255, 255, 0.7)',
+                    }}
+                  >
+                    <Layers size={18} />
+                  </div>
+                  <span style={{ fontSize: '0.96rem', fontWeight: 700, color: '#FFFFFF' }}>
+                    One-by-One View (Step-by-Step)
+                  </span>
+                </div>
+                {examDisplayMode === 'ONE_BY_ONE' && (
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      fontWeight: 800,
+                      padding: '3px 10px',
+                      borderRadius: '999px',
+                      background: 'rgba(16, 185, 129, 0.2)',
+                      color: '#34D399',
+                      border: '1px solid rgba(16, 185, 129, 0.4)',
+                    }}
+                  >
+                    ACTIVE
+                  </span>
+                )}
+              </div>
+              <p style={{ margin: 0, fontSize: '0.82rem', color: 'rgba(255, 255, 255, 0.72)', lineHeight: 1.5 }}>
+                Displays one question at a time with Previous / Next navigation buttons and a numbered question progress strip.
+              </p>
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Selfie Preview Modal */}

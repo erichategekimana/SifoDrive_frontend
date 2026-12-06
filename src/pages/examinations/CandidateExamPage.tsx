@@ -19,11 +19,15 @@ export const CandidateExamPage: React.FC = () => {
       localStorage.getItem('sifo_last_candidate_phone') ||
       user?.phoneNumber ||
       '';
+    if (candidatePhone) {
+      try {
+        localStorage.setItem('sifo_last_candidate_phone', candidatePhone);
+      } catch {}
+    }
     const lang = searchParams.get('lang') || 'rw';
     const theme = searchParams.get('theme') || 'light';
 
     const params = new URLSearchParams();
-    if (candidatePhone) params.set('phone', candidatePhone);
     if (lang) params.set('lang', lang);
     if (theme) params.set('theme', theme);
 

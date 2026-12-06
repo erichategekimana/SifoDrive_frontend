@@ -320,9 +320,13 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
             // Automatically close modal and navigate to starting exam page
             setTimeout(() => {
               onClose();
+              const clean = phoneNumber.trim();
+              try {
+                if (clean) localStorage.setItem('sifo_last_candidate_phone', clean);
+              } catch {}
               const token = (res as any)?.access_token || sessionStorage.getItem('sifo_candidate_access_token');
-              const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
-              navigate(`/practice-exams?phone=${encodeURIComponent(phoneNumber.trim())}${tokenParam}&lang=${encodeURIComponent(language)}`);
+              const tokenParam = token ? `token=${encodeURIComponent(token)}&` : '';
+              navigate(`/practice-exams?${tokenParam}lang=${encodeURIComponent(language)}`);
             }, 1200);
           } else if (res?.status === 'FAILED') {
             clearInterval(interval);
@@ -505,9 +509,12 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
         const updatedBalance = await adminService.getPublicExamCredits(clean);
         onSuccess(updatedBalance);
         onClose();
+        try {
+          if (clean) localStorage.setItem('sifo_last_candidate_phone', clean);
+        } catch {}
         const token = (res as any)?.access_token || sessionStorage.getItem('sifo_candidate_access_token');
-        const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
-        navigate(`/practice-exams?phone=${encodeURIComponent(clean)}${tokenParam}&lang=${encodeURIComponent(language)}`);
+        const tokenParam = token ? `token=${encodeURIComponent(token)}&` : '';
+        navigate(`/practice-exams?${tokenParam}lang=${encodeURIComponent(language)}`);
       }
     } catch (err: any) {
       toastError(
@@ -1183,9 +1190,12 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
               onClick={() => {
                 onClose();
                 const cleanPhone = phoneNumber.trim();
+                try {
+                  if (cleanPhone) localStorage.setItem('sifo_last_candidate_phone', cleanPhone);
+                } catch {}
                 const token = sessionStorage.getItem(`sifo_candidate_token_${cleanPhone}`) || sessionStorage.getItem('sifo_candidate_access_token');
-                const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
-                navigate(`/practice-exams?phone=${encodeURIComponent(cleanPhone)}${tokenParam}&lang=${encodeURIComponent(language)}`);
+                const tokenParam = token ? `token=${encodeURIComponent(token)}&` : '';
+                navigate(`/practice-exams?${tokenParam}lang=${encodeURIComponent(language)}`);
               }}
               className="btn btn-primary"
               style={{
