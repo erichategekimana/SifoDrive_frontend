@@ -34,6 +34,35 @@ export const CandidateExamPage: React.FC = () => {
     const queryString = params.toString();
     const readyRoomUrl = `/practice-exams${queryString ? `?${queryString}` : ''}`;
 
+    // Check if the Ready Room tab is still open before closing this tab; otherwise redirect here
+    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+      let resolved = false;
+      const channel = new BroadcastChannel('sifo_ready_room_presence');
+      const timer = window.setTimeout(() => {
+        if (resolved) return;
+        resolved = true;
+        channel.close();
+        navigate(readyRoomUrl);
+      }, 150);
+
+      channel.onmessage = (event) => {
+        if (event?.data?.type === 'PONG' && !resolved) {
+          resolved = true;
+          window.clearTimeout(timer);
+          channel.postMessage({ type: 'REFRESH' });
+          channel.close();
+          try {
+            window.close();
+          } catch {}
+          // Fallback if browser blocks window.close()
+          setTimeout(() => navigate(readyRoomUrl), 100);
+        }
+      };
+
+      channel.postMessage({ type: 'PING' });
+      return;
+    }
+
     navigate(readyRoomUrl);
   };
 

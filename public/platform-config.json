@@ -1079,5 +1079,6 @@
   "adminAuditLogRetentionDays": 90,
   "adminConcurrentSessionLimit": 2,
   "defaultLanguage": "rw",
-  "smsGatewayEnabled": true
+  "smsGatewayEnabled": true,
+  "publicExamDisplayMode": "LIST"
 }

@@ -47,6 +47,7 @@ export const ExamAuditDetailPage: React.FC = () => {
   const [examDisplayMode, setExamDisplayMode] = useState<'LIST' | 'ONE_BY_ONE'>(() => {
     return getPlatformConfigSnapshot().publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST';
   });
+  const [pendingDisplayMode, setPendingDisplayMode] = useState<'LIST' | 'ONE_BY_ONE' | null>(null);
 
   const isSystemAdmin = user?.role === 'SYSTEM_ADMIN' || Boolean(user?.isSystemAdmin?.());
 
@@ -1064,137 +1065,190 @@ export const ExamAuditDetailPage: React.FC = () => {
             gap: '20px',
           }}
         >
-          <div>
-            <h3 style={{ margin: '0 0 6px', fontSize: '1.08rem', fontWeight: 700, color: '#FFFFFF' }}>
-              Exam Panel — Question Delivery Method
-            </h3>
-            <p style={{ margin: 0, fontSize: '0.84rem', color: 'rgba(255, 255, 255, 0.72)', lineHeight: 1.5 }}>
-              Choose how questions are displayed to candidates during a live Public Examination session. Changes apply immediately to exam sessions in crisp white mode.
-            </p>
-          </div>
+          <h3 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 700, color: '#FFFFFF' }}>
+            Question Delivery Method
+          </h3>
 
           <div
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-start',
+              gap: '14px',
+            }}
+          >
+            {(
+              [
+                { key: 'LIST' as const, label: 'List View', icon: <List size={18} /> },
+                { key: 'ONE_BY_ONE' as const, label: 'One-by-One', icon: <Layers size={18} /> },
+              ]
+            ).map((opt) => {
+              const isActive = examDisplayMode === opt.key;
+              return (
+                <div
+                  key={opt.key}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    padding: '4px 0',
+                  }}
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={isActive}
+                    aria-label={`Select ${opt.label}`}
+                    onClick={() => {
+                      if (!isActive) {
+                        setPendingDisplayMode(opt.key);
+                      }
+                    }}
+                    style={{
+                      width: '20px',
+                      height: '20px',
+                      borderRadius: '50%',
+                      border: isActive ? '2px solid #38BDF8' : '2px solid rgba(255, 255, 255, 0.45)',
+                      background: 'transparent',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: 0,
+                      cursor: isActive ? 'default' : 'pointer',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {isActive && (
+                      <span
+                        style={{
+                          width: '10px',
+                          height: '10px',
+                          borderRadius: '50%',
+                          background: '#38BDF8',
+                        }}
+                      />
+                    )}
+                  </button>
+
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      color: isActive ? '#38BDF8' : 'rgba(255, 255, 255, 0.7)',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {opt.icon}
+                  </span>
+
+                  <span style={{ fontSize: '0.96rem', fontWeight: 700, color: '#FFFFFF' }}>
+                    {opt.label}
+                  </span>
+
+                  {isActive && (
+                    <span
+                      style={{
+                        fontSize: '0.7rem',
+                        fontWeight: 800,
+                        padding: '2px 9px',
+                        borderRadius: '999px',
+                        background: 'rgba(16, 185, 129, 0.2)',
+                        color: '#34D399',
+                        border: '1px solid rgba(16, 185, 129, 0.4)',
+                      }}
+                    >
+                      ACTIVE
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Warning Confirmation Dialog for Question Delivery Method */}
+      {pendingDisplayMode && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setPendingDisplayMode(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.75)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 99999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#0F172A',
+              border: '1px solid rgba(255, 255, 255, 0.14)',
+              borderRadius: '18px',
+              padding: '26px',
+              maxWidth: '440px',
+              width: '100%',
+              boxShadow: '0 24px 48px rgba(0, 0, 0, 0.6)',
+              display: 'flex',
+              flexDirection: 'column',
               gap: '16px',
             }}
           >
-            {/* Option 1: List View */}
-            <button
-              type="button"
-              onClick={() => handleExamDisplayModeChange('LIST')}
-              style={{
-                textAlign: 'left',
-                padding: '20px',
-                borderRadius: '14px',
-                background: examDisplayMode === 'LIST' ? 'rgba(14, 165, 233, 0.14)' : 'rgba(255, 255, 255, 0.04)',
-                border: examDisplayMode === 'LIST' ? '2px solid #38BDF8' : '1px solid rgba(255, 255, 255, 0.12)',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '10px',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <div
-                    style={{
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '10px',
-                      background: examDisplayMode === 'LIST' ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.08)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: examDisplayMode === 'LIST' ? '#38BDF8' : 'rgba(255, 255, 255, 0.7)',
-                    }}
-                  >
-                    <List size={18} />
-                  </div>
-                  <span style={{ fontSize: '0.96rem', fontWeight: 700, color: '#FFFFFF' }}>
-                    List View (All 20 Questions)
-                  </span>
-                </div>
-                {examDisplayMode === 'LIST' && (
-                  <span
-                    style={{
-                      fontSize: '0.72rem',
-                      fontWeight: 800,
-                      padding: '3px 10px',
-                      borderRadius: '999px',
-                      background: 'rgba(16, 185, 129, 0.2)',
-                      color: '#34D399',
-                      border: '1px solid rgba(16, 185, 129, 0.4)',
-                    }}
-                  >
-                    ACTIVE
-                  </span>
-                )}
-              </div>
-              <p style={{ margin: 0, fontSize: '0.82rem', color: 'rgba(255, 255, 255, 0.72)', lineHeight: 1.5 }}>
-                All 20 exam questions are listed vertically on a single scrollable page, with the Submit Exam button at the bottom.
-              </p>
-            </button>
+            <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#FFFFFF' }}>
+              Confirm Question Delivery Method
+            </h4>
 
-            {/* Option 2: One-by-One View */}
-            <button
-              type="button"
-              onClick={() => handleExamDisplayModeChange('ONE_BY_ONE')}
-              style={{
-                textAlign: 'left',
-                padding: '20px',
-                borderRadius: '14px',
-                background: examDisplayMode === 'ONE_BY_ONE' ? 'rgba(14, 165, 233, 0.14)' : 'rgba(255, 255, 255, 0.04)',
-                border: examDisplayMode === 'ONE_BY_ONE' ? '2px solid #38BDF8' : '1px solid rgba(255, 255, 255, 0.12)',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '10px',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <div
-                    style={{
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '10px',
-                      background: examDisplayMode === 'ONE_BY_ONE' ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.08)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: examDisplayMode === 'ONE_BY_ONE' ? '#38BDF8' : 'rgba(255, 255, 255, 0.7)',
-                    }}
-                  >
-                    <Layers size={18} />
-                  </div>
-                  <span style={{ fontSize: '0.96rem', fontWeight: 700, color: '#FFFFFF' }}>
-                    One-by-One View (Step-by-Step)
-                  </span>
-                </div>
-                {examDisplayMode === 'ONE_BY_ONE' && (
-                  <span
-                    style={{
-                      fontSize: '0.72rem',
-                      fontWeight: 800,
-                      padding: '3px 10px',
-                      borderRadius: '999px',
-                      background: 'rgba(16, 185, 129, 0.2)',
-                      color: '#34D399',
-                      border: '1px solid rgba(16, 185, 129, 0.4)',
-                    }}
-                  >
-                    ACTIVE
-                  </span>
-                )}
-              </div>
-              <p style={{ margin: 0, fontSize: '0.82rem', color: 'rgba(255, 255, 255, 0.72)', lineHeight: 1.5 }}>
-                Displays one question at a time with Previous / Next navigation buttons and a numbered question progress strip.
-              </p>
-            </button>
+            <p style={{ margin: 0, fontSize: '0.88rem', color: 'rgba(255, 255, 255, 0.8)', lineHeight: 1.55 }}>
+              Switch Public Examination to{' '}
+              <strong style={{ color: '#FFFFFF' }}>
+                {pendingDisplayMode === 'ONE_BY_ONE' ? 'One-by-One' : 'List View'}
+              </strong>
+              ? Candidates currently taking an active exam will not be affected; this applies only to newly started exam sessions.
+            </p>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
+              <button
+                type="button"
+                onClick={() => setPendingDisplayMode(null)}
+                style={{
+                  padding: '9px 18px',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  background: 'rgba(255, 255, 255, 0.06)',
+                  color: '#E2E8F0',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleExamDisplayModeChange(pendingDisplayMode);
+                  setPendingDisplayMode(null);
+                }}
+                style={{
+                  padding: '9px 20px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: '#0284C7',
+                  color: '#FFFFFF',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Confirm
+              </button>
+            </div>
           </div>
         </div>
       )}

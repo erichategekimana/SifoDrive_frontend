@@ -46,7 +46,9 @@ export class HttpClient {
 
     // Attach Candidate Access Token for Ready Room / Credits / History
     try {
-      const candidateToken = sessionStorage.getItem('sifo_candidate_access_token');
+      const candidateToken =
+        sessionStorage.getItem('sifo_candidate_access_token') ||
+        localStorage.getItem('sifo_candidate_access_token');
       if (candidateToken && !headers.has('X-Candidate-Token')) {
         headers.set('X-Candidate-Token', candidateToken);
       }

@@ -63,11 +63,19 @@ export const StartExamPage: React.FC = () => {
     } catch {}
   };
 
-  // Capture candidate token from URL search params synchronously on initialization
+  // Capture candidate token from URL search params or sessionStorage synchronously on initialization
   const urlToken = searchParams.get('token');
   if (urlToken) {
     try {
       sessionStorage.setItem('sifo_candidate_access_token', urlToken);
+      localStorage.setItem('sifo_candidate_access_token', urlToken);
+    } catch {}
+  } else {
+    try {
+      const sessTok = sessionStorage.getItem('sifo_candidate_access_token');
+      if (sessTok && !localStorage.getItem('sifo_candidate_access_token')) {
+        localStorage.setItem('sifo_candidate_access_token', sessTok);
+      }
     } catch {}
   }
 
@@ -78,6 +86,7 @@ export const StartExamPage: React.FC = () => {
       const phoneInUrl = searchParams.get('phone');
       if (token) {
         sessionStorage.setItem('sifo_candidate_access_token', token);
+        localStorage.setItem('sifo_candidate_access_token', token);
       }
       if (phoneInUrl) {
         localStorage.setItem('sifo_last_candidate_phone', phoneInUrl.trim());
@@ -107,6 +116,7 @@ export const StartExamPage: React.FC = () => {
   const [isStarting, setIsStarting] = useState<boolean>(false);
   const [showHistory, setShowHistory] = useState<boolean>(false);
   const historySectionRef = useRef<HTMLDivElement>(null);
+  const hasRedirectedRef = useRef<boolean>(false);
 
   const isCandidateAuthorized = Boolean(
     (user && (user.phoneNumber === activePhone || ['ADMIN', 'SUPER_ADMIN', 'STAFF'].includes(user.role || ''))) ||
@@ -166,12 +176,15 @@ export const StartExamPage: React.FC = () => {
       }
 
       if (!isAuth) {
-        toastError(
-          language === 'rw'
-            ? 'Uyu murongo ntiwemerewe. Nyamuneka banza winjirire ku rupapuro rw\'ibiciro.'
-            : 'Unauthorized access link. Redirecting to pricing...'
-        );
-        navigate(`/pricing?lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}`, { replace: true });
+        if (!hasRedirectedRef.current) {
+          hasRedirectedRef.current = true;
+          toastError(
+            language === 'rw'
+              ? 'Uyu murongo ntiwemerewe. Nyamuneka banza winjirire ku rupapuro rw\'ibiciro.'
+              : 'Unauthorized access link. Redirecting to pricing...'
+          );
+          navigate(`/pricing?lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}`, { replace: true });
+        }
         return;
       }
 
@@ -196,7 +209,7 @@ export const StartExamPage: React.FC = () => {
     }
   }, [activePhone, loadCandidateData, language, theme, navigate]);
 
-  // Auto-refresh candidate data whenever user switches back to this tab (e.g. after finishing exam in the other tab)
+  // Auto-refresh candidate data whenever user switches back to this tab or exam tab pings presence
   useEffect(() => {
     const handleFocus = () => {
       if (activePhone) {
@@ -204,7 +217,23 @@ export const StartExamPage: React.FC = () => {
       }
     };
     window.addEventListener('focus', handleFocus);
-    return () => window.removeEventListener('focus', handleFocus);
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+      channel = new BroadcastChannel('sifo_ready_room_presence');
+      channel.onmessage = (event) => {
+        if (event?.data?.type === 'PING') {
+          channel?.postMessage({ type: 'PONG' });
+        } else if (event?.data?.type === 'REFRESH' && activePhone) {
+          loadCandidateData(activePhone);
+        }
+      };
+    }
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      channel?.close();
+    };
   }, [activePhone, loadCandidateData]);
 
   // Launch exam in new tab and auto deduct remaining attempts without overwriting current page
@@ -1028,7 +1057,9 @@ export const StartExamPage: React.FC = () => {
                               try {
                                 if (activePhone) localStorage.setItem('sifo_last_candidate_phone', activePhone);
                               } catch {}
-                              const token = sessionStorage.getItem('sifo_candidate_access_token');
+                              const token =
+                                sessionStorage.getItem('sifo_candidate_access_token') ||
+                                localStorage.getItem('sifo_candidate_access_token');
                               const tokenParam = token ? `?token=${encodeURIComponent(token)}` : '';
                               const targetUrl = `/examinations/review/${attempt.id}${tokenParam}`;
                               window.open(targetUrl, '_blank', 'noopener,noreferrer');

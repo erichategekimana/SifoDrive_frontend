@@ -59,6 +59,7 @@ export const ExamReviewPage: React.FC = () => {
         sessionStorage.setItem(`sifo_exam_token_${sessionId}`, urlToken);
         sessionStorage.setItem('sifo_active_exam_token', urlToken);
         sessionStorage.setItem('sifo_candidate_access_token', urlToken);
+        localStorage.setItem('sifo_candidate_access_token', urlToken);
         params.delete('token');
         const newSearch = params.toString();
         const cleanUrl = `${window.location.pathname}${newSearch ? `?${newSearch}` : ''}`;

@@ -324,7 +324,10 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
               try {
                 if (clean) localStorage.setItem('sifo_last_candidate_phone', clean);
               } catch {}
-              const token = (res as any)?.access_token || sessionStorage.getItem('sifo_candidate_access_token');
+              const token =
+                (res as any)?.access_token ||
+                sessionStorage.getItem('sifo_candidate_access_token') ||
+                localStorage.getItem('sifo_candidate_access_token');
               const tokenParam = token ? `token=${encodeURIComponent(token)}&` : '';
               navigate(`/practice-exams?${tokenParam}lang=${encodeURIComponent(language)}`);
             }, 1200);
@@ -395,9 +398,20 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
           setFullName(creditInfo.full_name);
         }
       } else {
-        // New user registration mode: full name is required
+        // New user registration mode: full name is required, and prevent duplicate registration for existing numbers
         if (!targetName) {
           setInlineError(isRw ? 'Nyamuneka andika amazina yawe yose.' : 'Please enter your full name.');
+          setIsProcessing(false);
+          return;
+        }
+        const creditInfo = await adminService.getPublicExamCredits(clean);
+        if (creditInfo?.is_registered) {
+          setIsNewUser(false);
+          setInlineError(
+            isRw
+              ? 'Iyi nimero isanzwe yanditswe muri sisitemu. Komeza nk\'usanzwe ufite konti.'
+              : 'This phone number is already registered. Please continue as an existing user.'
+          );
           setIsProcessing(false);
           return;
         }
@@ -1193,7 +1207,11 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
                 try {
                   if (cleanPhone) localStorage.setItem('sifo_last_candidate_phone', cleanPhone);
                 } catch {}
-                const token = sessionStorage.getItem(`sifo_candidate_token_${cleanPhone}`) || sessionStorage.getItem('sifo_candidate_access_token');
+                const token =
+                  sessionStorage.getItem(`sifo_candidate_token_${cleanPhone}`) ||
+                  localStorage.getItem(`sifo_candidate_token_${cleanPhone}`) ||
+                  sessionStorage.getItem('sifo_candidate_access_token') ||
+                  localStorage.getItem('sifo_candidate_access_token');
                 const tokenParam = token ? `token=${encodeURIComponent(token)}&` : '';
                 navigate(`/practice-exams?${tokenParam}lang=${encodeURIComponent(language)}`);
               }}

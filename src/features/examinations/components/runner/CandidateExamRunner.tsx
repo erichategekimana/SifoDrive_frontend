@@ -28,7 +28,6 @@ import { useTranslation } from '../../../../context/I18nContext';
 import {
   getPlatformConfigSnapshot,
   ensurePlatformConfigLoaded,
-  subscribePlatformConfig,
 } from '../../../../utils/platformConfigStore';
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -162,42 +161,28 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
   const [session, setSession] = useState<CandidateSessionItem | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [isUnauthorized, setIsUnauthorized] = useState<boolean>(false);
-  const [displayMode, setDisplayMode] = useState<'LIST' | 'ONE_BY_ONE'>(() => {
-    return getPlatformConfigSnapshot().publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST';
+  const [displayMode] = useState<'LIST' | 'ONE_BY_ONE'>(() => {
+    const storageKey = initialSessionId ? `sifo_exam_display_mode_${initialSessionId}` : '';
+    try {
+      if (storageKey) {
+        const locked = sessionStorage.getItem(storageKey);
+        if (locked === 'LIST' || locked === 'ONE_BY_ONE') return locked;
+      }
+    } catch {}
+    const initialMode: 'LIST' | 'ONE_BY_ONE' =
+      getPlatformConfigSnapshot().publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST';
+    try {
+      if (storageKey) sessionStorage.setItem(storageKey, initialMode);
+    } catch {}
+    return initialMode;
   });
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
 
+  // Warm config cache for future sessions without mutating an already-running session
   useEffect(() => {
-    if (isStudentProctored) return;
-    ensurePlatformConfigLoaded().then((cfg) => {
-      if (cfg?.publicExamDisplayMode) {
-        setDisplayMode(cfg.publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST');
-      }
-    });
-    const unsub = subscribePlatformConfig((cfg) => {
-      setDisplayMode(cfg.publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST');
-    });
-    const handleSync = (e: Event) => {
-      const detail = (e as CustomEvent)?.detail;
-      if (detail?.publicExamDisplayMode) {
-        setDisplayMode(detail.publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST');
-      }
-    };
-    window.addEventListener('sifo_platform_config_updated', handleSync);
-    let ch: BroadcastChannel | null = null;
-    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-      ch = new BroadcastChannel('sifo_platform_sync');
-      ch.onmessage = (ev) => {
-        if (ev?.data?.publicExamDisplayMode) {
-          setDisplayMode(ev.data.publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST');
-        }
-      };
+    if (!isStudentProctored) {
+      ensurePlatformConfigLoaded().catch(() => {});
     }
-    return () => {
-      unsub();
-      window.removeEventListener('sifo_platform_config_updated', handleSync);
-      ch?.close();
-    };
   }, [isStudentProctored]);
   // Read initial language from URL or default to RW
   const [language, setLanguage] = useState<'EN' | 'RW' | 'FR'>(() => {

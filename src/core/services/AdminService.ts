@@ -1921,7 +1921,11 @@ export class AdminService {
   }
 
   public async getPublicExamCredits(phone?: string, token?: string): Promise<ExamCreditBalance> {
-    const candidateToken = token || sessionStorage.getItem('sifo_candidate_access_token') || '';
+    const candidateToken =
+      token ||
+      sessionStorage.getItem('sifo_candidate_access_token') ||
+      localStorage.getItem('sifo_candidate_access_token') ||
+      '';
     const queryParts: string[] = [];
     if (phone) queryParts.push(`phone_number=${encodeURIComponent(phone)}`);
     if (candidateToken) queryParts.push(`token=${encodeURIComponent(candidateToken)}`);
@@ -1954,9 +1958,11 @@ export class AdminService {
     if (data?.access_token) {
       try {
         sessionStorage.setItem('sifo_candidate_access_token', data.access_token);
+        localStorage.setItem('sifo_candidate_access_token', data.access_token);
         const cleanPhone = (data.phone_number || phone_number || '').trim();
         if (cleanPhone) {
           sessionStorage.setItem(`sifo_candidate_token_${cleanPhone}`, data.access_token);
+          localStorage.setItem(`sifo_candidate_token_${cleanPhone}`, data.access_token);
         }
       } catch {}
     }
@@ -1980,8 +1986,10 @@ export class AdminService {
     if (data?.access_token) {
       try {
         sessionStorage.setItem('sifo_candidate_access_token', data.access_token);
+        localStorage.setItem('sifo_candidate_access_token', data.access_token);
         if (data.phone_number) {
           sessionStorage.setItem(`sifo_candidate_token_${data.phone_number}`, data.access_token);
+          localStorage.setItem(`sifo_candidate_token_${data.phone_number}`, data.access_token);
         }
       } catch {}
     }
@@ -1992,8 +2000,9 @@ export class AdminService {
     const cleanPhone = (phone || '').trim();
     const candidateToken =
       token ||
-      (cleanPhone ? sessionStorage.getItem(`sifo_candidate_token_${cleanPhone}`) : null) ||
+      (cleanPhone ? sessionStorage.getItem(`sifo_candidate_token_${cleanPhone}`) || localStorage.getItem(`sifo_candidate_token_${cleanPhone}`) : null) ||
       sessionStorage.getItem('sifo_candidate_access_token') ||
+      localStorage.getItem('sifo_candidate_access_token') ||
       undefined;
 
     const res = await this.http.post<any>(ApiEndpoints.ADMIN.PUBLIC_EXAM_START, {
