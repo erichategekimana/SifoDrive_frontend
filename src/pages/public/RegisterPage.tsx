@@ -143,7 +143,7 @@ export const RegisterPage: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '40px 24px',
+          padding: 'clamp(24px, 5vw, 40px) clamp(14px, 4vw, 24px)',
         }}
       >
         <div
@@ -151,6 +151,7 @@ export const RegisterPage: React.FC = () => {
           style={{
             width: '100%',
             maxWidth: '520px',
+            padding: 'clamp(20px, 4vw, 32px)',
             boxShadow: 'var(--shadow-lg)',
             border: '1px solid var(--border-medium)',
           }}
@@ -249,7 +250,7 @@ export const RegisterPage: React.FC = () => {
 
           {step === 'FORM' ? (
             <form onSubmit={handleRegister}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: '12px' }}>
                 <Input
                   label={t('auth.firstName')}
                   placeholder="Jean"
@@ -303,7 +304,7 @@ export const RegisterPage: React.FC = () => {
               />
 
               {/* Legal Consents */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '16px', marginBottom: '20px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '4px', marginBottom: '20px' }}>
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                   <input
                     type="checkbox"
@@ -340,7 +341,7 @@ export const RegisterPage: React.FC = () => {
               </Button>
             </form>
           ) : (
-            <form onSubmit={handleVerifyOtp} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <form onSubmit={handleVerifyOtp} style={{ display: 'flex', flexDirection: 'column' }}>
               <Input
                 label={t('auth.otpLabel')}
                 type="text"
@@ -368,7 +369,9 @@ export const RegisterPage: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  marginTop: '8px',
+                  flexWrap: 'wrap',
+                  gap: '8px 16px',
+                  marginTop: '16px',
                   fontSize: '0.85rem',
                 }}
               >
@@ -379,7 +382,7 @@ export const RegisterPage: React.FC = () => {
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: resendCooldown > 0 ? 'var(--text-muted)' : 'var(--primary)',
+                    color: resendCooldown > 0 ? 'var(--text-muted)' : 'var(--primary-light)',
                     cursor: resendCooldown > 0 ? 'not-allowed' : 'pointer',
                     display: 'flex',
                     alignItems: 'center',

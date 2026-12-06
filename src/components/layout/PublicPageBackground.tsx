@@ -74,28 +74,12 @@ export const PublicPageBackground: React.FC = () => {
             height: '100%',
             objectFit: 'cover',
             objectPosition: 'center top',
-            filter: isDark ? 'none' : 'brightness(1.08) contrast(0.96)',
             opacity: imageOpacity,
             transition: 'opacity 0.2s ease',
             pointerEvents: 'none',
           }}
         />
       ) : null}
-
-      {/* Layer 1.5: Ambient Luminosity & Contrast Shield in Light Mode */}
-      {!isDark && (
-        <div
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: '100%',
-            background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.65) 35%, rgba(255, 255, 255, 0.90) 80%, #ffffff 100%)',
-            pointerEvents: 'none',
-          }}
-        />
-      )}
 
       {/* Layer 2: Gradient Color Overlay (Straight cut at 100vh screen height) */}
       <div

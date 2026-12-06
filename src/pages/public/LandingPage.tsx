@@ -35,7 +35,7 @@ export const LandingPage: React.FC = () => {
       <section
         style={{
           position: 'relative',
-          padding: '80px 24px 100px 24px',
+          padding: 'clamp(36px, 6vw, 80px) clamp(14px, 4vw, 24px) clamp(48px, 8vw, 100px) clamp(14px, 4vw, 24px)',
           overflow: 'hidden',
           background: 'transparent',
         }}
@@ -45,8 +45,8 @@ export const LandingPage: React.FC = () => {
             maxWidth: '1120px',
             margin: '0 auto',
             textAlign: 'center',
-            padding: '48px 28px',
-            borderRadius: '32px',
+            padding: 'clamp(28px, 5vw, 48px) clamp(18px, 4vw, 28px)',
+            borderRadius: 'clamp(20px, 4vw, 32px)',
             background: isDark
               ? 'rgba(15, 23, 42, 0.78)'
               : 'rgba(255, 255, 255, 0.92)',
@@ -62,7 +62,7 @@ export const LandingPage: React.FC = () => {
         >
           <h1
             style={{
-              fontSize: 'clamp(2.4rem, 4.8vw, 3.8rem)',
+              fontSize: 'clamp(1.85rem, 4.8vw, 3.8rem)',
               marginBottom: '20px',
               fontWeight: 800,
               color: isDark ? '#ffffff' : '#0f172a',
@@ -71,27 +71,13 @@ export const LandingPage: React.FC = () => {
             }}
           >
             {t('landing.heroTitle1')} <br />
-            <span
-              style={{
-                display: 'inline-block',
-                background: isDark
-                  ? 'linear-gradient(135deg, #38bdf8 0%, #34d399 100%)'
-                  : 'linear-gradient(135deg, #0284c7 0%, #059669 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                fontWeight: 900,
-                textShadow: 'none',
-                filter: isDark ? 'drop-shadow(0 0 16px rgba(56, 189, 248, 0.35))' : 'none',
-              }}
-            >
-              {t('landing.heroHighlight')}
-            </span>{' '}
+            <span>{t('landing.heroHighlight')}</span>{' '}
             {t('landing.heroTitle2')}
           </h1>
 
           <p
             style={{
-              fontSize: '1.2rem',
+              fontSize: 'clamp(1rem, 2.2vw, 1.2rem)',
               color: isDark ? '#cbd5e1' : '#334155',
               fontWeight: 450,
               maxWidth: '760px',
@@ -107,7 +93,7 @@ export const LandingPage: React.FC = () => {
           <div style={{ marginBottom: '20px', marginTop: '20px' }}>
             <h2
               style={{
-                fontSize: 'clamp(28px, 3.6vw, 42px)',
+                fontSize: 'clamp(1.55rem, 3.6vw, 2.625rem)',
                 fontWeight: 800,
                 color: isDark ? '#ffffff' : '#0f172a',
                 marginBottom: '12px',
@@ -120,7 +106,7 @@ export const LandingPage: React.FC = () => {
             </h2>
             <p
               style={{
-                fontSize: '1.14rem',
+                fontSize: 'clamp(0.98rem, 2vw, 1.14rem)',
                 color: isDark ? '#94a3b8' : '#475569',
                 fontWeight: 400,
                 maxWidth: '680px',
@@ -137,16 +123,19 @@ export const LandingPage: React.FC = () => {
                 to="/pricing"
                 className="btn btn-primary pulse-glow"
                 style={{
-                  padding: '18px 44px',
-                  fontSize: '1.35rem',
+                  padding: 'clamp(14px, 2.5vw, 18px) clamp(24px, 5vw, 44px)',
+                  fontSize: 'clamp(1.05rem, 2.5vw, 1.35rem)',
                   fontWeight: 700,
                   borderRadius: 'var(--radius-xl)',
                   gap: '12px',
                   boxShadow: '0 10px 25px -5px rgba(16, 185, 129, 0.45)',
+                  maxWidth: '100%',
+                  whiteSpace: 'normal',
+                  textAlign: 'center',
                 }}
               >
                 <span>{t('landing.buyExam')}</span>
-                <ArrowRight size={26} />
+                <ArrowRight size={24} style={{ flexShrink: 0 }} />
               </Link>
             </div>
           </div>
@@ -156,8 +145,8 @@ export const LandingPage: React.FC = () => {
             style={{
               display: 'flex',
               justifyContent: 'center',
-              gap: '16px',
-              marginTop: '48px',
+              gap: '12px',
+              marginTop: 'clamp(28px, 5vw, 48px)',
               flexWrap: 'wrap',
             }}
           >
@@ -231,33 +220,33 @@ export const LandingPage: React.FC = () => {
           style={{
             maxWidth: '1100px',
             margin: '0 auto',
-            padding: '36px 24px',
+            padding: 'clamp(24px, 4vw, 36px) clamp(16px, 4vw, 24px)',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '24px',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(145px, 100%), 1fr))',
+            gap: 'clamp(16px, 3vw, 24px)',
             textAlign: 'center',
           }}
         >
           <div>
-            <div style={{ fontSize: '2.5rem', fontWeight: 800, color: 'var(--primary-light)' }}>
+            <div style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)', fontWeight: 800, color: isDark ? 'var(--primary-light)' : '#0284c7' }}>
               {stats.passRate}
             </div>
             <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t('landing.passRate')}</div>
           </div>
           <div>
-            <div style={{ fontSize: '2.5rem', fontWeight: 800, color: 'var(--accent-500)' }}>
+            <div style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)', fontWeight: 800, color: isDark ? 'var(--accent-500)' : '#b45309' }}>
               {stats.activeLearners}
             </div>
             <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t('landing.activeLearners')}</div>
           </div>
           <div>
-            <div style={{ fontSize: '2.5rem', fontWeight: 800, color: 'var(--secondary-400)' }}>
+            <div style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)', fontWeight: 800, color: isDark ? 'var(--secondary-400)' : '#2563eb' }}>
               {stats.totalExams}
             </div>
             <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t('landing.liveSessions')}</div>
           </div>
           <div>
-            <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#ec4899' }}>
+            <div style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)', fontWeight: 800, color: isDark ? '#f472b6' : '#db2777' }}>
               {stats.serviceConcierge}
             </div>
             <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t('landing.conciergeService')}</div>
@@ -266,12 +255,12 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* About Us Section */}
-      <section style={{ padding: '80px 24px 100px 24px', maxWidth: '1240px', margin: '0 auto', width: '100%' }}>
+      <section style={{ padding: 'clamp(44px, 7vw, 80px) clamp(16px, 4vw, 24px) clamp(56px, 8vw, 100px) clamp(16px, 4vw, 24px)', maxWidth: '1240px', margin: '0 auto', width: '100%' }}>
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: '48px',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
+            gap: 'clamp(28px, 5vw, 48px)',
             alignItems: 'center',
           }}
         >
@@ -279,7 +268,7 @@ export const LandingPage: React.FC = () => {
           <div>
             <h2
               style={{
-                fontSize: 'clamp(2.2rem, 3.5vw, 2.8rem)',
+                fontSize: 'clamp(1.75rem, 3.5vw, 2.8rem)',
                 marginBottom: '16px',
                 color: isDark ? '#ffffff' : '#0f172a',
                 fontWeight: 800,
@@ -309,7 +298,7 @@ export const LandingPage: React.FC = () => {
               style={{
                 width: '100%',
                 maxWidth: '560px',
-                padding: '36px',
+                padding: 'clamp(22px, 4vw, 36px)',
                 borderRadius: 'var(--radius-xl)',
                 background: isDark ? 'rgba(15, 23, 42, 0.65)' : '#ffffff',
                 border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(226, 232, 240, 0.85)',

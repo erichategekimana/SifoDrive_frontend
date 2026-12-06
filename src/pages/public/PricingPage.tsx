@@ -577,14 +577,14 @@ export const PricingPage: React.FC = () => {
       <PublicPageBackground />
       <Navbar />
 
-      <main style={{ position: 'relative', flex: 1, padding: '48px 24px 80px 24px' }}>
+      <main style={{ position: 'relative', flex: 1, padding: 'clamp(28px, 5vw, 48px) clamp(14px, 4vw, 24px) clamp(48px, 7vw, 80px) clamp(14px, 4vw, 24px)' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
           {/* Header Title Section */}
           <div
             style={{
               textAlign: 'center',
               marginBottom: '40px',
-              padding: theme === 'light' ? '28px 24px' : '0',
+              padding: 'clamp(18px, 4vw, 28px) clamp(14px, 4vw, 24px)',
               borderRadius: '28px',
               background: theme === 'light'
                 ? 'radial-gradient(ellipse 90% 80% at 50% 50%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.75) 65%, transparent 100%)'
@@ -595,7 +595,7 @@ export const PricingPage: React.FC = () => {
           >
             <h1
               style={{
-                fontSize: 'clamp(2.2rem, 4.5vw, 3.4rem)',
+                fontSize: 'clamp(1.75rem, 4.5vw, 3.4rem)',
                 fontWeight: 800,
                 letterSpacing: '-0.02em',
                 marginBottom: '16px',
@@ -608,13 +608,13 @@ export const PricingPage: React.FC = () => {
             </h1>
             <p
               style={{
-                fontSize: '1.18rem',
-                color: theme === 'light' ? '#0f172a' : 'var(--text-secondary)',
-                fontWeight: theme === 'light' ? 700 : 400,
+                fontSize: 'clamp(0.95rem, 2.2vw, 1.18rem)',
+                color: theme === 'light' ? '#1e293b' : 'var(--text-secondary)',
+                fontWeight: 400,
                 maxWidth: '720px',
                 margin: '0 auto',
                 lineHeight: 1.6,
-                textShadow: theme === 'light' ? '0 1px 4px #ffffff, 0 0 12px #ffffff' : 'none',
+                textShadow: 'none',
               }}
             >
               {t('pricing.subtitle')}
@@ -626,7 +626,7 @@ export const PricingPage: React.FC = () => {
             className="glass-panel"
             style={{
               borderRadius: '20px',
-              padding: '24px 32px',
+              padding: 'clamp(18px, 4vw, 24px) clamp(16px, 4vw, 32px)',
               marginBottom: '48px',
               border: theme === 'light' ? '1px solid #e2e8f0' : '1px solid var(--border-medium)',
               background: theme === 'light' ? '#ffffff' : 'var(--bg-surface-card)',
@@ -683,8 +683,8 @@ export const PricingPage: React.FC = () => {
                   flexWrap: 'wrap',
                 }}
               >
-                <div>
-                  <div style={{ position: 'relative', minWidth: '240px' }}>
+                <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                  <div style={{ position: 'relative', width: '100%' }}>
                     <input
                       type="tel"
                       inputMode="numeric"
@@ -716,7 +716,7 @@ export const PricingPage: React.FC = () => {
                           : '0 0 0 3px var(--primary-glow)';
                       }}
                       onBlur={(e) => {
-                        e.currentTarget.style.borderColor = phoneError ? '#ef4444' : 'var(--border-medium)';
+                        e.currentTarget.style.borderColor = phoneError ? '#ef4444' : (theme === 'light' ? '#cbd5e1' : 'var(--border-medium)');
                         e.currentTarget.style.boxShadow = phoneError ? '0 0 0 3px rgba(239, 68, 68, 0.15)' : 'none';
                       }}
                     />
@@ -727,7 +727,7 @@ export const PricingPage: React.FC = () => {
                         left: '12px',
                         top: '50%',
                         transform: 'translateY(-50%)',
-                        color: phoneError ? '#ef4444' : 'var(--text-muted)',
+                        color: phoneError ? '#ef4444' : (theme === 'light' ? '#475569' : 'var(--text-secondary)'),
                       }}
                     />
                   </div>
@@ -778,13 +778,13 @@ export const PricingPage: React.FC = () => {
                   gap: '16px',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1, minWidth: '260px' }}>
-                  <AlertCircle size={24} color="#ef4444" style={{ flexShrink: 0 }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: '1 1 200px', minWidth: 0 }}>
+                  <AlertCircle size={24} color={theme === 'light' ? '#dc2626' : '#f87171'} style={{ flexShrink: 0 }} />
                   <div>
-                    <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '0.98rem' }}>
+                    <div style={{ fontWeight: 800, color: theme === 'light' ? '#0f172a' : 'var(--text-primary)', fontSize: '0.98rem' }}>
                       {language === 'rw' ? 'Nimero Ntabwo Yanditswe' : 'Number Not Registered'}
                     </div>
-                    <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginTop: '3px', lineHeight: 1.5 }}>
+                    <div style={{ fontSize: '0.88rem', color: theme === 'light' ? '#334155' : 'var(--text-secondary)', marginTop: '3px', lineHeight: 1.5 }}>
                       {language === 'rw'
                         ? 'Iyi nimero ya terefone ntabwo irandikwa muri sisitemu yacu. Hitamo imwe muri gahunda zo kwitoza ziri hasi maze ugure ikizamini.'
                         : 'This phone number is not registered in our system yet. Please choose one of the examination plans below and purchase your exam.'}
@@ -813,7 +813,7 @@ export const PricingPage: React.FC = () => {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(270px, 100%), 1fr))',
                   gap: '24px',
                   marginBottom: '64px',
                 }}
@@ -898,7 +898,7 @@ export const PricingPage: React.FC = () => {
                           className="glass-panel"
                           style={{
                             borderRadius: '24px',
-                            padding: '32px 28px',
+                            padding: 'clamp(22px, 4vw, 32px) clamp(18px, 4vw, 28px)',
                             display: 'flex',
                             flexDirection: 'column',
                             position: 'relative',
@@ -977,7 +977,7 @@ export const PricingPage: React.FC = () => {
                               >
                                 {totalPrice.toLocaleString()}
                               </span>
-                              <span style={{ fontSize: '0.95rem', fontWeight: 800, color: theme === 'light' ? '#0284c7' : 'var(--text-muted)' }}>
+                              <span style={{ fontSize: '0.95rem', fontWeight: 800, color: theme === 'light' ? '#0284c7' : '#38bdf8' }}>
                                 RWF
                               </span>
                             </div>
@@ -1070,8 +1070,8 @@ export const PricingPage: React.FC = () => {
                                   disabled={currentCount <= config.min}
                                   aria-label={`Decrease exam count for ${config.badge}`}
                                   style={{
-                                    width: '26px',
-                                    height: '26px',
+                                    width: '34px',
+                                    height: '34px',
                                     borderRadius: '50%',
                                     border: theme === 'light' ? '1px solid #cbd5e1' : '1px solid var(--border-medium)',
                                     background: currentCount <= config.min
@@ -1110,8 +1110,8 @@ export const PricingPage: React.FC = () => {
                                   disabled={currentCount >= config.max}
                                   aria-label={`Increase exam count for ${config.badge}`}
                                   style={{
-                                    width: '26px',
-                                    height: '26px',
+                                    width: '34px',
+                                    height: '34px',
                                     borderRadius: '50%',
                                     border: theme === 'light' ? '1px solid #cbd5e1' : '1px solid var(--border-medium)',
                                     background: currentCount >= config.max
@@ -1197,7 +1197,7 @@ export const PricingPage: React.FC = () => {
               borderRadius: '24px',
               maxWidth: '480px',
               width: '100%',
-              padding: '36px 32px',
+              padding: 'clamp(22px, 5vw, 36px) clamp(18px, 4vw, 32px)',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05)',
               position: 'relative',
               textAlign: 'left',
@@ -1274,7 +1274,7 @@ export const PricingPage: React.FC = () => {
                   }}
                 >
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px 12px' }}>
                     <span style={{ fontSize: '0.85rem', color: '#6b7280', fontWeight: 600 }}>
                       {language === 'rw' ? 'Nimero ya Terefone:' : 'Phone Number:'}
                     </span>
@@ -1283,7 +1283,7 @@ export const PricingPage: React.FC = () => {
                     </span>
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid #e5e7eb' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px 12px', paddingTop: '8px', borderTop: '1px solid #e5e7eb' }}>
                     <span style={{ fontSize: '0.85rem', color: '#6b7280', fontWeight: 600 }}>
                       {language === 'rw' ? 'Ibizamini Bisigaye:' : 'Remaining Exams:'}
                     </span>
@@ -1294,7 +1294,7 @@ export const PricingPage: React.FC = () => {
                 </div>
 
                 {/* Actions */}
-                <div style={{ display: 'flex', gap: '12px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
                   <button
                     type="button"
                     onClick={() => setIsAccessModalOpen(false)}
@@ -1387,9 +1387,9 @@ export const PricingPage: React.FC = () => {
                       style={{
                         width: '100%',
                         textAlign: 'center',
-                        fontSize: '1.85rem',
+                        fontSize: 'clamp(1.3rem, 5vw, 1.85rem)',
                         fontWeight: 800,
-                        letterSpacing: '0.35em',
+                        letterSpacing: 'clamp(0.15em, 2vw, 0.35em)',
                         padding: '14px',
                         borderRadius: '14px',
                         backgroundColor: '#f9fafb',
@@ -1415,6 +1415,8 @@ export const PricingPage: React.FC = () => {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '8px 12px',
                       marginBottom: '26px',
                       fontSize: '0.86rem',
                     }}
@@ -1442,7 +1444,7 @@ export const PricingPage: React.FC = () => {
                     </button>
                   </div>
 
-                  <div style={{ display: 'flex', gap: '12px' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
                     <button
                       type="button"
                       onClick={() => setAccessModalStep('DETAILS')}

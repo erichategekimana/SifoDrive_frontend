@@ -31,7 +31,7 @@ export const Footer: React.FC = () => {
       style={{
         background: 'var(--bg-surface)',
         borderTop: '1px solid var(--border-subtle)',
-        padding: '48px 24px 24px 24px',
+        padding: 'clamp(32px, 5vw, 48px) clamp(16px, 4vw, 24px) 24px clamp(16px, 4vw, 24px)',
         marginTop: 'auto',
       }}
     >
@@ -40,9 +40,9 @@ export const Footer: React.FC = () => {
           maxWidth: '1240px',
           margin: '0 auto',
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: '40px',
-          marginBottom: '40px',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(250px, 100%), 1fr))',
+          gap: 'clamp(24px, 4vw, 40px)',
+          marginBottom: 'clamp(24px, 4vw, 40px)',
         }}
       >
         {/* Brand */}
@@ -79,6 +79,27 @@ export const Footer: React.FC = () => {
         </div>
 
 
+        {/* Contact & Support */}
+        <div>
+          <h4 style={{ fontSize: '0.95rem', marginBottom: '16px', color: 'var(--text-primary)' }}>
+            {t('footer.contactSupport')}
+          </h4>
+          <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+            <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <MapPin size={16} color="var(--primary)" style={{ flexShrink: 0 }} />
+              <span style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{contact.address}</span>
+            </li>
+            <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Phone size={16} color="var(--primary)" style={{ flexShrink: 0 }} />
+              <span style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{contact.phone}</span>
+            </li>
+            <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Mail size={16} color="var(--primary)" style={{ flexShrink: 0 }} />
+              <span style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{contact.email}</span>
+            </li>
+          </ul>
+        </div>
+
         {/* Legal & Regulatory */}
         <div>
           <h4 style={{ fontSize: '0.95rem', marginBottom: '16px', color: 'var(--text-primary)' }}>
@@ -103,7 +124,7 @@ export const Footer: React.FC = () => {
                   transition: 'color 0.2s',
                   textAlign: 'left',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#38bdf8')}
+                onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--primary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
               >
                 <Shield size={14} color="var(--primary)" />
@@ -128,7 +149,7 @@ export const Footer: React.FC = () => {
                   transition: 'color 0.2s',
                   textAlign: 'left',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#38bdf8')}
+                onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--primary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
               >
                 <FileText size={14} color="var(--primary)" />
@@ -138,27 +159,6 @@ export const Footer: React.FC = () => {
             <li style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)' }}>
               <Cookie size={14} color="var(--primary)" />
               <span>{legal.cookies}</span>
-            </li>
-          </ul>
-        </div>
-
-        {/* Contact & Support */}
-        <div>
-          <h4 style={{ fontSize: '0.95rem', marginBottom: '16px', color: 'var(--text-primary)' }}>
-            {t('footer.contactSupport')}
-          </h4>
-          <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-            <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <MapPin size={16} color="var(--primary)" />
-              <span>{contact.address}</span>
-            </li>
-            <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Phone size={16} color="var(--primary)" />
-              <span>{contact.phone}</span>
-            </li>
-            <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Mail size={16} color="var(--primary)" />
-              <span>{contact.email}</span>
             </li>
           </ul>
         </div>
@@ -198,7 +198,7 @@ export const Footer: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '20px',
+            padding: 'clamp(12px, 3vw, 20px)',
             animation: 'fadeIn 0.2s ease-out',
           }}
         >
@@ -220,7 +220,7 @@ export const Footer: React.FC = () => {
             {/* Header */}
             <div
               style={{
-                padding: '20px 24px',
+                padding: 'clamp(14px, 3vw, 20px) clamp(16px, 3vw, 24px)',
                 borderBottom: '1px solid var(--border-subtle)',
                 display: 'flex',
                 alignItems: 'center',
@@ -242,16 +242,16 @@ export const Footer: React.FC = () => {
                   }}
                 >
                   {activeModal === 'privacy' ? (
-                    <Shield size={20} color="#38bdf8" />
+                    <Shield size={20} color="var(--primary)" />
                   ) : (
-                    <FileText size={20} color="#38bdf8" />
+                    <FileText size={20} color="var(--primary)" />
                   )}
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary, #ffffff)' }}>
+                  <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                     {activeModal === 'privacy' ? legal.privacyPolicy : legal.termsAndConditions}
                   </h3>
-                  <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
                     {isRw
                       ? 'Inyandiko yemewe y’amategeko agenga Sifo Drive'
                       : 'Official legal documentation of Sifo Drive'}
@@ -264,7 +264,7 @@ export const Footer: React.FC = () => {
                 onClick={() => setActiveModal(null)}
                 aria-label="Close dialog"
                 style={{
-                  background: 'rgba(255, 255, 255, 0.06)',
+                  background: 'var(--bg-surface-elevated)',
                   border: '1px solid var(--border-subtle)',
                   borderRadius: '8px',
                   width: '32px',
@@ -272,17 +272,16 @@ export const Footer: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#94a3b8',
+                  color: 'var(--text-secondary)',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
+                  flexShrink: 0,
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.color = '#ffffff';
-                  e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)';
+                  e.currentTarget.style.color = 'var(--text-primary)';
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.color = '#94a3b8';
-                  e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)';
+                  e.currentTarget.style.color = 'var(--text-secondary)';
                 }}
               >
                 <X size={16} />
@@ -292,12 +291,12 @@ export const Footer: React.FC = () => {
             {/* Document Body */}
             <div
               style={{
-                padding: '24px',
+                padding: 'clamp(16px, 3vw, 24px)',
                 overflowY: 'auto',
                 flex: 1,
                 fontSize: '0.9rem',
                 lineHeight: 1.75,
-                color: 'var(--text-secondary, #cbd5e1)',
+                color: 'var(--text-secondary)',
                 whiteSpace: 'pre-wrap',
                 fontFamily: 'inherit',
               }}
@@ -310,11 +309,11 @@ export const Footer: React.FC = () => {
             {/* Footer */}
             <div
               style={{
-                padding: '16px 24px',
+                padding: 'clamp(12px, 3vw, 16px) clamp(16px, 3vw, 24px)',
                 borderTop: '1px solid var(--border-subtle)',
                 display: 'flex',
                 justifyContent: 'flex-end',
-                background: 'rgba(0, 0, 0, 0.2)',
+                background: 'var(--bg-surface-elevated)',
               }}
             >
               <button

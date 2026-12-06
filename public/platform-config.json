@@ -19,7 +19,7 @@
     "enabled": true,
     "imageDataUrl": "/uploads/school-program/public_page_bg.jpg",
     "imageFileName": "schema.png",
-    "lightImageOpacity": 1,
+    "lightImageOpacity": 0.7,
     "lightGradientOpacity": 0.97,
     "darkImageOpacity": 0.17,
     "darkGradientOpacity": 0.73,

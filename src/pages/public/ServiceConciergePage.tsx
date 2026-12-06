@@ -343,11 +343,11 @@ export const ServiceConciergePage: React.FC = () => {
       <Navbar />
 
       {/* Combined Single Block: How It Works & Booking Form */}
-      <section style={{ position: 'relative', zIndex: 1, padding: '50px 24px 80px 24px', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
+      <section style={{ position: 'relative', zIndex: 1, padding: 'clamp(28px, 5vw, 50px) clamp(14px, 4vw, 24px) clamp(48px, 7vw, 80px) clamp(14px, 4vw, 24px)', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
         <div
           style={{
-            borderRadius: '28px',
-            padding: '44px 40px',
+            borderRadius: 'clamp(20px, 4vw, 28px)',
+            padding: 'clamp(22px, 5vw, 44px) clamp(16px, 4vw, 40px)',
             background: isDark ? 'rgba(15, 23, 42, 0.85)' : '#ffffff',
             border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(203, 213, 225, 0.9)',
             boxShadow: isDark ? '0 20px 40px rgba(0, 0, 0, 0.6)' : '0 15px 35px rgba(0, 0, 0, 0.08)',
@@ -413,15 +413,15 @@ export const ServiceConciergePage: React.FC = () => {
             style={{
               height: '1px',
               background: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(226, 232, 240, 0.9)',
-              margin: '36px 0 32px 0',
+              margin: 'clamp(24px, 4vw, 32px) 0',
             }}
           />
 
           {/* Part 2: Booking Form */}
           <div id="book-concierge">
             <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-              <Award size={36} color="#0284c7" style={{ margin: '0 auto 12px auto' }} />
-              <h2 style={{ fontSize: '1.75rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
+              <Award size={36} color={isDark ? '#38bdf8' : '#0284c7'} style={{ margin: '0 auto 12px auto' }} />
+              <h2 style={{ fontSize: 'clamp(1.35rem, 3.2vw, 1.75rem)', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
                 {formTitle}
               </h2>
               <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.98rem' }}>
@@ -439,8 +439,8 @@ export const ServiceConciergePage: React.FC = () => {
                 border: '1px solid rgba(5, 150, 105, 0.3)',
               }}
             >
-              <CheckCircle2 size={48} color="#059669" style={{ margin: '0 auto 16px auto' }} />
-              <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#059669', marginBottom: '8px' }}>
+              <CheckCircle2 size={48} color={isDark ? '#34d399' : '#059669'} style={{ margin: '0 auto 16px auto' }} />
+              <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: isDark ? '#34d399' : '#059669', marginBottom: '8px' }}>
                 {isRw ? 'Ubusabe bwawe bwakiriwe neza!' : 'Agent Request Received!'}
               </h4>
               <p style={{ color: isDark ? '#cbd5e1' : '#334155', maxWidth: '480px', margin: '0 auto 24px auto', lineHeight: 1.6 }}>
@@ -488,7 +488,7 @@ export const ServiceConciergePage: React.FC = () => {
                     border: isDark ? '1px solid rgba(56, 189, 248, 0.18)' : '1px solid rgba(2, 132, 199, 0.15)',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.82rem', fontWeight: 700 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px 12px', marginBottom: '8px', fontSize: '0.82rem', fontWeight: 700 }}>
                     <span style={{ color: isDark ? '#38bdf8' : '#0284c7', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Sparkles size={14} />
                       {isRw
@@ -528,7 +528,7 @@ export const ServiceConciergePage: React.FC = () => {
                     <div
                       key={fieldKey}
                       style={{
-                        padding: '16px 18px',
+                        padding: 'clamp(12px, 3vw, 16px) clamp(12px, 3vw, 18px)',
                         borderRadius: '14px',
                         background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc',
                         border: hasError
@@ -544,8 +544,8 @@ export const ServiceConciergePage: React.FC = () => {
                         transition: 'all 0.2s ease',
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
                           <span
                             style={{
                               width: '24px',
@@ -556,7 +556,11 @@ export const ServiceConciergePage: React.FC = () => {
                                 : (hasError
                                   ? '#ef4444'
                                   : (isCurrentFrontier ? (isDark ? '#38bdf8' : '#0284c7') : (isDark ? '#334155' : '#cbd5e1'))),
-                              color: '#ffffff',
+                              color: isSatisfied || hasError
+                                ? '#ffffff'
+                                : isCurrentFrontier
+                                  ? (isDark ? '#0f172a' : '#ffffff')
+                                  : (isDark ? '#e2e8f0' : '#334155'),
                               fontSize: '0.74rem',
                               fontWeight: 800,
                               display: 'flex',
@@ -567,7 +571,7 @@ export const ServiceConciergePage: React.FC = () => {
                           >
                             {isSatisfied ? <Check size={13} /> : (hasError ? '!' : idx + 1)}
                           </span>
-                          <label style={{ fontSize: '0.88rem', fontWeight: 700, color: hasError ? '#ef4444' : (isDark ? '#f1f5f9' : '#1e293b') }}>
+                          <label style={{ fontSize: '0.88rem', fontWeight: 700, color: hasError ? (isDark ? '#f87171' : '#dc2626') : (isDark ? '#f1f5f9' : '#1e293b') }}>
                             {label} {required && '*'}
                           </label>
                         </div>
@@ -608,6 +612,8 @@ export const ServiceConciergePage: React.FC = () => {
                           className="input"
                           style={{
                             width: '100%',
+                            minWidth: 0,
+                            maxWidth: '100%',
                             borderColor: hasError ? '#ef4444' : undefined,
                           }}
                         />
@@ -623,6 +629,8 @@ export const ServiceConciergePage: React.FC = () => {
                           className="input"
                           style={{
                             width: '100%',
+                            minWidth: 0,
+                            maxWidth: '100%',
                             borderColor: hasError ? '#ef4444' : undefined,
                           }}
                         />
@@ -638,6 +646,8 @@ export const ServiceConciergePage: React.FC = () => {
                           className="input"
                           style={{
                             width: '100%',
+                            minWidth: 0,
+                            maxWidth: '100%',
                             borderColor: hasError ? '#ef4444' : undefined,
                           }}
                         />
@@ -651,6 +661,8 @@ export const ServiceConciergePage: React.FC = () => {
                           className="input"
                           style={{
                             width: '100%',
+                            minWidth: 0,
+                            maxWidth: '100%',
                             borderColor: hasError ? '#ef4444' : undefined,
                           }}
                         />
@@ -663,6 +675,8 @@ export const ServiceConciergePage: React.FC = () => {
                           className="input"
                           style={{
                             width: '100%',
+                            minWidth: 0,
+                            maxWidth: '100%',
                             borderColor: hasError ? '#ef4444' : undefined,
                           }}
                         >
@@ -685,6 +699,8 @@ export const ServiceConciergePage: React.FC = () => {
                           className="input"
                           style={{
                             width: '100%',
+                            minWidth: 0,
+                            maxWidth: '100%',
                             borderColor: hasError ? '#ef4444' : undefined,
                           }}
                         />
@@ -697,6 +713,8 @@ export const ServiceConciergePage: React.FC = () => {
                           className="input"
                           style={{
                             width: '100%',
+                            minWidth: 0,
+                            maxWidth: '100%',
                             borderColor: hasError ? '#ef4444' : undefined,
                           }}
                         >
@@ -714,6 +732,8 @@ export const ServiceConciergePage: React.FC = () => {
                           className="input"
                           style={{
                             width: '100%',
+                            minWidth: 0,
+                            maxWidth: '100%',
                             borderColor: hasError ? '#ef4444' : undefined,
                           }}
                         >
@@ -731,6 +751,8 @@ export const ServiceConciergePage: React.FC = () => {
                           className="input"
                           style={{
                             width: '100%',
+                            minWidth: 0,
+                            maxWidth: '100%',
                             borderColor: hasError ? '#ef4444' : undefined,
                           }}
                         >
@@ -748,6 +770,8 @@ export const ServiceConciergePage: React.FC = () => {
                           className="input"
                           style={{
                             width: '100%',
+                            minWidth: 0,
+                            maxWidth: '100%',
                             borderColor: hasError ? '#ef4444' : undefined,
                           }}
                         >
@@ -767,6 +791,8 @@ export const ServiceConciergePage: React.FC = () => {
                           className="input"
                           style={{
                             width: '100%',
+                            minWidth: 0,
+                            maxWidth: '100%',
                             borderColor: hasError ? '#ef4444' : undefined,
                           }}
                         />
@@ -800,7 +826,7 @@ export const ServiceConciergePage: React.FC = () => {
                             gap: '6px',
                             marginTop: '7px',
                             fontSize: '0.78rem',
-                            color: '#ef4444',
+                            color: isDark ? '#f87171' : '#dc2626',
                             fontWeight: 600,
                           }}
                         >

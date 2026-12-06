@@ -286,7 +286,7 @@ export const StartExamPage: React.FC = () => {
     borderSubCard: isLight ? '#e5e7eb' : '#374151',
     textPrimary: isLight ? '#111827' : '#ffffff',
     textSecondary: isLight ? '#4b5563' : '#9ca3af',
-    textMuted: isLight ? '#6b7280' : '#64748b',
+    textMuted: isLight ? '#6b7280' : '#94a3b8',
     bgBadge: isLight ? '#f3f4f6' : '#1f2937',
     borderBadge: isLight ? '#e5e7eb' : '#374151',
     bgBtnSecondary: isLight ? '#f3f4f6' : '#1f2937',
@@ -341,7 +341,7 @@ export const StartExamPage: React.FC = () => {
           }
           .start-exam-sidebar {
             order: -1;
-            margin-bottom: 24px;
+            position: static !important;
           }
         }
       `}</style>
@@ -353,7 +353,7 @@ export const StartExamPage: React.FC = () => {
           zIndex: 10,
           borderBottom: `1px solid ${c.borderHeader}`,
           backgroundColor: c.bgHeader,
-          padding: '16px 24px',
+          padding: 'clamp(12px, 3vw, 16px) clamp(14px, 4vw, 24px)',
           transition: 'background-color 0.2s ease, border-color 0.2s ease',
         }}
       >
@@ -393,7 +393,7 @@ export const StartExamPage: React.FC = () => {
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 'clamp(8px, 2vw, 14px)' }}>
             {/* Language Selector Dropdown */}
             <select
               value={language}
@@ -444,10 +444,10 @@ export const StartExamPage: React.FC = () => {
           style={{
             maxWidth: '1280px',
             margin: '0 auto',
-            padding: '0 24px',
+            padding: '0 clamp(14px, 4vw, 24px)',
             display: 'grid',
             gridTemplateColumns: 'minmax(0, 1fr) 350px',
-            gap: '32px',
+            gap: 'clamp(20px, 4vw, 32px)',
             alignItems: 'start',
           }}
         >
@@ -496,7 +496,7 @@ export const StartExamPage: React.FC = () => {
                   backgroundColor: c.bgCard,
                   border: `1px solid ${c.borderCard}`,
                   borderRadius: '16px',
-                  padding: '32px 28px',
+                  padding: 'clamp(20px, 4vw, 32px) clamp(18px, 4vw, 28px)',
                   marginBottom: '20px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -547,8 +547,8 @@ export const StartExamPage: React.FC = () => {
                         color: '#ffffff',
                         border: 'none',
                         borderRadius: '10px',
-                        padding: '15px 36px',
-                        fontSize: '1.15rem',
+                        padding: 'clamp(12px, 2.5vw, 15px) clamp(20px, 4vw, 36px)',
+                        fontSize: 'clamp(1rem, 2.5vw, 1.15rem)',
                         fontWeight: 800,
                         cursor: isStarting ? 'not-allowed' : 'pointer',
                         display: 'flex',
@@ -569,8 +569,8 @@ export const StartExamPage: React.FC = () => {
                         color: c.textBtnSecondary,
                         border: `1px solid ${c.borderBtnSecondary}`,
                         borderRadius: '10px',
-                        padding: '15px 30px',
-                        fontSize: '1.05rem',
+                        padding: 'clamp(12px, 2.5vw, 15px) clamp(18px, 4vw, 30px)',
+                        fontSize: 'clamp(0.95rem, 2.2vw, 1.05rem)',
                         fontWeight: 700,
                         cursor: 'pointer',
                       }}
@@ -588,7 +588,7 @@ export const StartExamPage: React.FC = () => {
                       color: c.textBtnSecondary,
                       border: `1px solid ${c.borderBtnSecondary}`,
                       borderRadius: '10px',
-                      padding: '15px 22px',
+                      padding: 'clamp(12px, 2.5vw, 15px) clamp(16px, 3vw, 22px)',
                       fontSize: '0.95rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -611,7 +611,7 @@ export const StartExamPage: React.FC = () => {
                       color: c.textBtnSecondary,
                       border: `1px solid ${c.borderBtnSecondary}`,
                       borderRadius: '10px',
-                      padding: '15px 22px',
+                      padding: 'clamp(12px, 2.5vw, 15px) clamp(16px, 3vw, 22px)',
                       fontSize: '0.95rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -713,7 +713,8 @@ export const StartExamPage: React.FC = () => {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      gap: '24px',
+                      flexWrap: 'wrap',
+                      gap: '12px 24px',
                       padding: '4px 0',
                     }}
                   >
@@ -749,7 +750,7 @@ export const StartExamPage: React.FC = () => {
                   </div>
 
                   {/* Donut Chart Visual */}
-                  <div style={{ position: 'relative', width: '220px', height: '220px', margin: '8px auto' }}>
+                  <div style={{ position: 'relative', width: '100%', maxWidth: '220px', aspectRatio: '1 / 1', margin: '8px auto' }}>
                     <svg
                       viewBox="0 0 200 200"
                       style={{
@@ -871,6 +872,8 @@ export const StartExamPage: React.FC = () => {
                   color: c.textSecondary,
                   display: 'flex',
                   justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '8px 16px',
                   boxShadow: c.shadowCard,
                 }}
               >
@@ -908,7 +911,7 @@ export const StartExamPage: React.FC = () => {
               style={{
                 maxWidth: '1280px',
                 margin: '0 auto',
-                padding: '0 24px',
+                padding: '0 clamp(14px, 4vw, 24px)',
               }}
             >
               <div
@@ -916,7 +919,7 @@ export const StartExamPage: React.FC = () => {
                   backgroundColor: c.bgCard,
                   border: `1px solid ${c.borderCard}`,
                   borderRadius: '12px',
-                  padding: '24px',
+                  padding: 'clamp(16px, 4vw, 24px)',
                   boxShadow: c.shadowCard,
                 }}
               >
@@ -925,6 +928,8 @@ export const StartExamPage: React.FC = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '8px 16px',
                     paddingBottom: '14px',
                     borderBottom: `1px solid ${c.borderCard}`,
                     marginBottom: '16px',
@@ -989,7 +994,7 @@ export const StartExamPage: React.FC = () => {
                                   padding: '2px 8px',
                                   borderRadius: '4px',
                                   backgroundColor: isPassed ? (isLight ? '#dcfce7' : '#064e3b') : (isLight ? '#fee2e2' : '#7f1d1d'),
-                                  color: isPassed ? (isLight ? '#15803d' : '#34d399') : (isLight ? '#b91c1c' : '#f87171'),
+                                  color: isPassed ? (isLight ? '#15803d' : '#34d399') : (isLight ? '#b91c1c' : '#fca5a5'),
                                 }}
                               >
                                 {isPassed

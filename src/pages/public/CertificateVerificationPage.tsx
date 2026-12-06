@@ -9,9 +9,12 @@ import {
 } from 'lucide-react';
 import { AdminService } from '../../core/services/AdminService';
 import { CertificateLandscapeDocument } from '../../components/common/CertificateLandscapeDocument';
+import { useTheme } from '../../context/ThemeContext';
 
 export const CertificateVerificationPage: React.FC = () => {
   const { hashOrCode } = useParams<{ hashOrCode: string }>();
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [certData, setCertData] = useState<any | null>(null);
@@ -54,8 +57,9 @@ export const CertificateVerificationPage: React.FC = () => {
       style={{
         position: 'relative',
         minHeight: '100vh',
-        color: '#f9fafb',
-        padding: '32px 16px',
+        backgroundColor: isDark ? '#0b0f17' : '#f8fafc',
+        color: isDark ? '#f9fafb' : '#0f172a',
+        padding: 'clamp(20px, 4vw, 32px) clamp(14px, 4vw, 24px)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -72,6 +76,8 @@ export const CertificateVerificationPage: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '12px',
           marginBottom: '24px',
         }}
       >
@@ -81,17 +87,18 @@ export const CertificateVerificationPage: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            color: '#9ca3af',
+            color: isDark ? '#9ca3af' : '#475569',
             textDecoration: 'none',
             fontSize: '0.9rem',
+            fontWeight: 500,
             transition: 'color 0.2s',
           }}
         >
           <ChevronLeft size={18} /> Back to Sifo Drive
         </Link>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <ShieldCheck size={20} color="#10b981" />
-          <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#10b981', letterSpacing: '0.05em' }}>
+          <ShieldCheck size={20} color={isDark ? '#34d399' : '#059669'} style={{ flexShrink: 0 }} />
+          <span style={{ fontSize: '0.85rem', fontWeight: 600, color: isDark ? '#34d399' : '#059669', letterSpacing: '0.05em' }}>
             NATIONAL VERIFICATION REGISTRY
           </span>
         </div>
@@ -102,7 +109,7 @@ export const CertificateVerificationPage: React.FC = () => {
           style={{
             padding: '80px 20px',
             textAlign: 'center',
-            color: '#9ca3af',
+            color: isDark ? '#9ca3af' : '#475569',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -129,23 +136,23 @@ export const CertificateVerificationPage: React.FC = () => {
             background: 'rgba(239, 68, 68, 0.08)',
             border: '1px solid rgba(239, 68, 68, 0.3)',
             borderRadius: '16px',
-            padding: '40px 32px',
+            padding: 'clamp(24px, 5vw, 40px) clamp(18px, 4vw, 32px)',
             textAlign: 'center',
-            boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
+            boxShadow: isDark ? '0 20px 40px rgba(0,0,0,0.5)' : '0 15px 35px rgba(15,23,42,0.08)',
           }}
         >
-          <XCircle size={56} color="#ef4444" style={{ margin: '0 auto 16px' }} />
-          <h2 style={{ fontSize: '1.4rem', fontWeight: 700, color: '#ef4444', marginBottom: '8px' }}>
+          <XCircle size={56} color={isDark ? '#f87171' : '#dc2626'} style={{ margin: '0 auto 16px' }} />
+          <h2 style={{ fontSize: 'clamp(1.15rem, 3vw, 1.4rem)', fontWeight: 700, color: isDark ? '#f87171' : '#dc2626', marginBottom: '8px' }}>
             Invalid Certificate or Verification Failed
           </h2>
-          <p style={{ color: '#d1d5db', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '24px' }}>
+          <p style={{ color: isDark ? '#d1d5db' : '#334155', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '24px' }}>
             {error}
           </p>
           <div
             style={{
               fontSize: '0.8rem',
-              color: '#9ca3af',
-              background: 'rgba(0,0,0,0.3)',
+              color: isDark ? '#9ca3af' : '#475569',
+              background: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(15, 23, 42, 0.05)',
               padding: '12px',
               borderRadius: '8px',
               wordBreak: 'break-all',
@@ -191,15 +198,16 @@ export const CertificateVerificationPage: React.FC = () => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: '#ffffff',
+                  flexShrink: 0,
                 }}
               >
                 <CheckCircle2 size={22} />
               </div>
               <div>
-                <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#1E90FF' }}>
+                <div style={{ fontWeight: 800, fontSize: '0.95rem', color: isDark ? '#38bdf8' : '#0284c7' }}>
                   Authenticity Verified & Cryptographically Signed
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#9ca3af' }}>
+                <div style={{ fontSize: '0.78rem', color: isDark ? '#9ca3af' : '#475569' }}>
                   Official Rwanda Traffic Safety accreditation ledger record • Tamper-proof SHA-256 seal.
                 </div>
               </div>
@@ -212,9 +220,9 @@ export const CertificateVerificationPage: React.FC = () => {
                 gap: '8px',
                 padding: '8px 18px',
                 borderRadius: '8px',
-                background: 'rgba(255,255,255,0.08)',
-                border: '1px solid rgba(255,255,255,0.15)',
-                color: '#f9fafb',
+                background: isDark ? 'rgba(255,255,255,0.08)' : '#ffffff',
+                border: isDark ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(203, 213, 225, 0.9)',
+                color: isDark ? '#f9fafb' : '#0f172a',
                 cursor: 'pointer',
                 fontSize: '0.85rem',
                 fontWeight: 700,

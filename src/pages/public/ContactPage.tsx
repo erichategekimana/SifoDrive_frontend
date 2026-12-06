@@ -212,14 +212,14 @@ export const ContactPage: React.FC = () => {
       <Navbar />
 
       {/* Hero */}
-      <section style={{ position: 'relative', zIndex: 1, padding: '60px 24px 60px 24px', overflow: 'hidden' }}>
+      <section style={{ position: 'relative', zIndex: 1, padding: 'clamp(32px, 6vw, 60px) clamp(14px, 4vw, 24px)', overflow: 'hidden' }}>
         <div
           style={{
             maxWidth: '1120px',
             margin: '0 auto',
             textAlign: 'center',
-            padding: '48px 28px',
-            borderRadius: '32px',
+            padding: 'clamp(28px, 5vw, 48px) clamp(18px, 4vw, 28px)',
+            borderRadius: 'clamp(20px, 4vw, 32px)',
             background: isDark ? 'rgba(15, 23, 42, 0.78)' : 'rgba(255, 255, 255, 0.94)',
             backdropFilter: 'blur(16px)',
             WebkitBackdropFilter: 'blur(16px)',
@@ -231,7 +231,7 @@ export const ContactPage: React.FC = () => {
         >
           <h1
             style={{
-              fontSize: 'clamp(2.2rem, 4.4vw, 3.4rem)',
+              fontSize: 'clamp(1.75rem, 4.4vw, 3.4rem)',
               fontWeight: 800,
               color: isDark ? '#ffffff' : '#0f172a',
               letterSpacing: '-0.025em',
@@ -240,24 +240,14 @@ export const ContactPage: React.FC = () => {
             }}
           >
             {isRw ? contactConfig.heroTitleRw || 'Duhari Ku bwawe:' : contactConfig.heroTitle || 'We Are Here For You:'}{' '}
-            <span
-              style={{
-                display: 'inline-block',
-                background: isDark
-                  ? 'linear-gradient(135deg, #38bdf8 0%, #34d399 100%)'
-                  : 'linear-gradient(135deg, #0284c7 0%, #059669 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                fontWeight: 900,
-              }}
-            >
+            <span>
               {isRw ? contactConfig.heroHighlightRw || 'Twandikire Uyu Munsi' : contactConfig.heroHighlight || 'Connect with our Team'}
             </span>
           </h1>
 
           <p
             style={{
-              fontSize: '1.14rem',
+              fontSize: 'clamp(0.98rem, 2.2vw, 1.14rem)',
               color: isDark ? '#cbd5e1' : '#334155',
               maxWidth: '760px',
               margin: '0 auto 32px auto',
@@ -275,17 +265,33 @@ export const ContactPage: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-primary"
-              style={{ padding: '14px 32px', fontSize: '1.05rem', fontWeight: 700, borderRadius: 'var(--radius-xl)' }}
+              style={{
+                padding: 'clamp(12px, 2.5vw, 14px) clamp(20px, 4vw, 32px)',
+                fontSize: 'clamp(0.95rem, 2vw, 1.05rem)',
+                fontWeight: 700,
+                borderRadius: 'var(--radius-xl)',
+                maxWidth: '100%',
+                whiteSpace: 'normal',
+                textAlign: 'center',
+              }}
             >
-              <MessageSquare size={18} />
+              <MessageSquare size={18} style={{ flexShrink: 0 }} />
               <span>{isRw ? contactConfig.whatsappBtnTextRw || 'Vugana Natwe kuri WhatsApp' : contactConfig.whatsappBtnText || 'Chat on WhatsApp'}</span>
             </a>
             <a
               href={`tel:${(contactConfig.phone || '+250788123456').replace(/\s+/g, '')}`}
               className="btn btn-secondary"
-              style={{ padding: '14px 28px', fontSize: '1.05rem', fontWeight: 600, borderRadius: 'var(--radius-xl)' }}
+              style={{
+                padding: 'clamp(12px, 2.5vw, 14px) clamp(20px, 4vw, 28px)',
+                fontSize: 'clamp(0.95rem, 2vw, 1.05rem)',
+                fontWeight: 600,
+                borderRadius: 'var(--radius-xl)',
+                maxWidth: '100%',
+                whiteSpace: 'normal',
+                textAlign: 'center',
+              }}
             >
-              <Phone size={18} />
+              <Phone size={18} style={{ flexShrink: 0 }} />
               <span>{contactConfig.phone || '+250 788 123 456'}</span>
             </a>
           </div>
@@ -294,9 +300,9 @@ export const ContactPage: React.FC = () => {
 
       {/* Meet the Team */}
       {contactConfig.teamEnabled !== false && teamMembers.length > 0 && (
-        <section style={{ position: 'relative', zIndex: 1, padding: '20px 24px 96px 24px', maxWidth: '1240px', margin: '0 auto', width: '100%' }}>
+        <section style={{ position: 'relative', zIndex: 1, padding: 'clamp(16px, 3vw, 24px) clamp(14px, 4vw, 24px) clamp(48px, 7vw, 88px) clamp(14px, 4vw, 24px)', maxWidth: '1240px', margin: '0 auto', width: '100%' }}>
           <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-            <h2 style={{ fontSize: '1.85rem', fontWeight: 800, marginBottom: '8px', color: isDark ? '#ffffff' : '#0f172a' }}>
+            <h2 style={{ fontSize: 'clamp(1.45rem, 3.5vw, 1.85rem)', fontWeight: 800, marginBottom: '8px', color: isDark ? '#ffffff' : '#0f172a' }}>
               {isRw ? contactConfig.teamTitleRw || 'Menya Itsinda Ryacu' : contactConfig.teamTitle || 'Meet the Team'}
             </h2>
             <p style={{ color: isDark ? '#94a3b8' : '#64748b', maxWidth: '620px', margin: '0 auto', fontSize: '0.98rem' }}>
@@ -306,7 +312,7 @@ export const ContactPage: React.FC = () => {
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(270px, 100%), 1fr))', gap: '24px' }}>
             {teamMembers.map((member) => {
               const initials = member.name
                 .split(' ')
@@ -361,11 +367,11 @@ export const ContactPage: React.FC = () => {
                   )}
 
                   <div style={{ padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
-                    <div>
+                    <div style={{ minWidth: 0 }}>
                       <h3 style={{ margin: 0, fontSize: '1.16rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a' }}>
                         {member.name}
                       </h3>
-                      <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0284c7', marginTop: '3px' }}>
+                      <div style={{ fontSize: '0.86rem', fontWeight: 700, color: isDark ? '#38bdf8' : '#0284c7', marginTop: '3px' }}>
                         {isRw ? member.roleRw || member.role : member.role || member.roleRw}
                       </div>
                     </div>
@@ -389,8 +395,8 @@ export const ContactPage: React.FC = () => {
                           paddingTop: '4px',
                         }}
                       >
-                        <Mail size={14} />
-                        <span>{member.email}</span>
+                        <Mail size={14} style={{ flexShrink: 0 }} />
+                        <span style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{member.email}</span>
                       </a>
                     )}
                   </div>
@@ -403,8 +409,8 @@ export const ContactPage: React.FC = () => {
 
       {/* Contact Info Grid (Open, No Card Containers) */}
       {activeContactCards.length > 0 && (
-        <section style={{ position: 'relative', zIndex: 1, padding: '24px 24px 96px 24px', maxWidth: '1240px', margin: '0 auto', width: '100%' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '36px 40px' }}>
+        <section style={{ position: 'relative', zIndex: 1, padding: 'clamp(16px, 3vw, 24px) clamp(14px, 4vw, 24px) clamp(48px, 7vw, 88px) clamp(14px, 4vw, 24px)', maxWidth: '1240px', margin: '0 auto', width: '100%' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(250px, 100%), 1fr))', gap: 'clamp(24px, 4vw, 36px) clamp(24px, 5vw, 40px)' }}>
             {activeContactCards.map((c) => (
               <div
                 key={c.id}
@@ -430,7 +436,7 @@ export const ContactPage: React.FC = () => {
                   {renderCardIcon(c.icon, c.color || '#0284c7')}
                 </div>
 
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '6px', color: isDark ? '#ffffff' : '#0f172a' }}>
                     {isRw ? c.titleRw || c.title : c.title || c.titleRw}
                   </h3>
@@ -449,19 +455,19 @@ export const ContactPage: React.FC = () => {
 
       {/* Inquiry Form Section (Send Direct Message) */}
       {contactConfig.directMessageEnabled !== false && (
-        <section style={{ position: 'relative', zIndex: 1, padding: '24px 24px 80px 24px', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
+        <section style={{ position: 'relative', zIndex: 1, padding: 'clamp(16px, 3vw, 24px) clamp(14px, 4vw, 24px) clamp(48px, 7vw, 80px) clamp(14px, 4vw, 24px)', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
           <div
             style={{
-              borderRadius: '28px',
-              padding: '40px',
+              borderRadius: 'clamp(20px, 4vw, 28px)',
+              padding: 'clamp(22px, 5vw, 40px)',
               background: isDark ? 'rgba(15, 23, 42, 0.85)' : '#ffffff',
               border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(203, 213, 225, 0.9)',
               boxShadow: isDark ? '0 20px 40px rgba(0, 0, 0, 0.6)' : '0 15px 35px rgba(0, 0, 0, 0.08)',
             }}
           >
             <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-              <MessageSquare size={36} color="#0284c7" style={{ margin: '0 auto 12px auto' }} />
-              <h3 style={{ fontSize: '1.8rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
+              <MessageSquare size={36} color={isDark ? '#38bdf8' : '#0284c7'} style={{ margin: '0 auto 12px auto' }} />
+              <h3 style={{ fontSize: 'clamp(1.4rem, 3.5vw, 1.8rem)', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
                 {isRw
                   ? contactConfig.directMessageTitleRw || 'Tumenyeshe Icyo Tugufasha'
                   : contactConfig.directMessageTitle || 'Send Direct Message'}
@@ -483,8 +489,8 @@ export const ContactPage: React.FC = () => {
                   border: '1px solid rgba(5, 150, 105, 0.3)',
                 }}
               >
-                <CheckCircle2 size={48} color="#059669" style={{ margin: '0 auto 16px auto' }} />
-                <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#059669', marginBottom: '8px' }}>
+                <CheckCircle2 size={48} color={isDark ? '#34d399' : '#059669'} style={{ margin: '0 auto 16px auto' }} />
+                <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: isDark ? '#34d399' : '#059669', marginBottom: '8px' }}>
                   {isRw
                     ? contactConfig.directMessageSuccessTitleRw || 'Ubutumwa bwawe bwakiriwe!'
                     : contactConfig.directMessageSuccessTitle || 'Message Sent Successfully!'}
@@ -505,8 +511,8 @@ export const ContactPage: React.FC = () => {
               </div>
             ) : (
               <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '18px' }}>
-                  <div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '18px' }}>
+                  <div style={{ minWidth: 0 }}>
                     <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
                       {isRw ? 'Amazina Yombi' : 'Full Name'} *
                     </label>
@@ -520,7 +526,7 @@ export const ContactPage: React.FC = () => {
                       style={{ width: '100%' }}
                     />
                   </div>
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
                       {isRw ? 'Telefone (MTN / Airtel)' : 'Phone Number'} *
                     </label>
@@ -536,8 +542,8 @@ export const ContactPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '18px' }}>
-                  <div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '18px' }}>
+                  <div style={{ minWidth: 0 }}>
                     <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
                       {isRw ? 'Imeri (Email)' : 'Email Address'} *
                     </label>
@@ -551,7 +557,7 @@ export const ContactPage: React.FC = () => {
                       style={{ width: '100%' }}
                     />
                   </div>
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
                       {isRw ? "Impamvu y'Ubutumwa" : 'Inquiry Subject'} *
                     </label>
@@ -570,7 +576,7 @@ export const ContactPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#f1f5f9' : '#1e293b' }}>
                     {isRw ? 'Ubutumwa bwawe' : 'Your Message'} *
                   </label>
@@ -609,9 +615,9 @@ export const ContactPage: React.FC = () => {
 
       {/* Social Media Platforms (Follow Us) */}
       {contactConfig.socialLinksEnabled !== false && activeSocialLinks.length > 0 && (
-        <section style={{ position: 'relative', zIndex: 1, padding: '20px 24px 80px 24px', maxWidth: '1240px', margin: '0 auto', width: '100%' }}>
+        <section style={{ position: 'relative', zIndex: 1, padding: 'clamp(16px, 3vw, 24px) clamp(14px, 4vw, 24px) clamp(48px, 7vw, 80px) clamp(14px, 4vw, 24px)', maxWidth: '1240px', margin: '0 auto', width: '100%' }}>
           <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-            <h2 style={{ fontSize: '1.85rem', fontWeight: 800, marginBottom: '8px', color: isDark ? '#ffffff' : '#0f172a' }}>
+            <h2 style={{ fontSize: 'clamp(1.45rem, 3.5vw, 1.85rem)', fontWeight: 800, marginBottom: '8px', color: isDark ? '#ffffff' : '#0f172a' }}>
               {isRw ? contactConfig.socialLinksTitleRw || 'Dukurikire' : contactConfig.socialLinksTitle || 'Follow Us'}
             </h2>
             <p style={{ color: isDark ? '#94a3b8' : '#64748b', maxWidth: '600px', margin: '0 auto', fontSize: '0.98rem' }}>
@@ -626,8 +632,8 @@ export const ContactPage: React.FC = () => {
               maxWidth: '960px',
               margin: '0 auto',
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-              gap: '44px 64px',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(250px, 100%), 1fr))',
+              gap: 'clamp(24px, 5vw, 44px) clamp(24px, 6vw, 64px)',
               justifyItems: 'center',
             }}
           >
@@ -649,7 +655,7 @@ export const ContactPage: React.FC = () => {
                   <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     {renderSocialIcon(soc.platform, isDark)}
                   </span>
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: '1.08rem', fontWeight: 700, color: isDark ? '#ffffff' : '#0f172a' }}>
                       {soc.label}
                     </div>

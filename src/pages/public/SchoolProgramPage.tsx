@@ -306,7 +306,7 @@ export const SchoolProgramPage: React.FC = () => {
             maxWidth: '1240px',
             width: '100%',
             margin: '0 auto',
-            padding: hasCustomBg ? '90px 32px 40px 32px' : '0',
+            padding: hasCustomBg ? 'clamp(72px, 10vw, 90px) clamp(52px, 8vw, 80px) 40px clamp(52px, 8vw, 80px)' : '0',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
@@ -345,7 +345,7 @@ export const SchoolProgramPage: React.FC = () => {
               {/* ALU Style Giant Bold Headline */}
               <h1
                 style={{
-                  fontSize: 'clamp(2.3rem, 5.2vw, 4.4rem)',
+                  fontSize: 'clamp(1.75rem, 5.2vw, 4.4rem)',
                   fontWeight: 900,
                   color: '#ffffff',
                   letterSpacing: '-0.03em',
@@ -378,8 +378,8 @@ export const SchoolProgramPage: React.FC = () => {
                   href={activeSlide?.primaryBtnLink || '/partner-with-us#enroll-institution'}
                   className="btn btn-primary"
                   style={{
-                    padding: '16px 36px',
-                    fontSize: '1.08rem',
+                    padding: 'clamp(12px, 2vw, 16px) clamp(20px, 4vw, 36px)',
+                    fontSize: 'clamp(0.95rem, 2vw, 1.08rem)',
                     fontWeight: 800,
                     borderRadius: '12px',
                     background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
@@ -399,8 +399,8 @@ export const SchoolProgramPage: React.FC = () => {
                 <a
                   href={activeSlide?.secondaryBtnLink || '#pillars'}
                   style={{
-                    padding: '16px 30px',
-                    fontSize: '1.05rem',
+                    padding: 'clamp(12px, 2vw, 16px) clamp(20px, 4vw, 30px)',
+                    fontSize: 'clamp(0.95rem, 2vw, 1.05rem)',
                     fontWeight: 700,
                     borderRadius: '12px',
                     background: 'rgba(255, 255, 255, 0.12)',
@@ -432,8 +432,8 @@ export const SchoolProgramPage: React.FC = () => {
                 maxWidth: '1120px',
                 margin: '0 auto',
                 textAlign: 'center',
-                padding: '48px 28px',
-                borderRadius: '32px',
+                padding: 'clamp(28px, 5vw, 48px) clamp(18px, 4vw, 28px)',
+                borderRadius: 'clamp(20px, 4vw, 32px)',
                 background: isDark ? 'rgba(15, 23, 42, 0.78)' : 'rgba(255, 255, 255, 0.94)',
                 backdropFilter: 'blur(16px)',
                 WebkitBackdropFilter: 'blur(16px)',
@@ -452,7 +452,7 @@ export const SchoolProgramPage: React.FC = () => {
                   borderRadius: '999px',
                   background: 'rgba(5, 150, 105, 0.1)',
                   border: '1px solid rgba(5, 150, 105, 0.25)',
-                  color: '#059669',
+                  color: isDark ? '#34d399' : '#059669',
                   fontSize: '0.84rem',
                   fontWeight: 700,
                   marginBottom: '20px',
@@ -464,7 +464,7 @@ export const SchoolProgramPage: React.FC = () => {
 
               <h1
                 style={{
-                  fontSize: 'clamp(2.2rem, 4.4vw, 3.4rem)',
+                  fontSize: 'clamp(1.65rem, 4.4vw, 3.4rem)',
                   fontWeight: 800,
                   color: isDark ? '#ffffff' : '#0f172a',
                   letterSpacing: '-0.025em',
@@ -473,17 +473,7 @@ export const SchoolProgramPage: React.FC = () => {
                 }}
               >
                 {isRw ? 'Guteza Imbere Amashuri yo Gutwara n\'' : 'Standardizing Road Safety Across'}{' '}
-                <span
-                  style={{
-                    display: 'inline-block',
-                    background: isDark
-                      ? 'linear-gradient(135deg, #38bdf8 0%, #34d399 100%)'
-                      : 'linear-gradient(135deg, #0284c7 0%, #059669 100%)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    fontWeight: 900,
-                  }}
-                >
+                <span>
                   {isRw ? 'Ubumenyi bw\'Urubyiruko' : 'Schools & Enterprises'}
                 </span>
               </h1>
@@ -632,9 +622,9 @@ export const SchoolProgramPage: React.FC = () => {
       </section>
 
       {/* Program Pillars */}
-      <section id="pillars" style={{ padding: '60px 24px 80px 24px', maxWidth: '1240px', margin: '0 auto', width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-          <h2 style={{ fontSize: '2.1rem', fontWeight: 800, marginBottom: '12px', color: isDark ? '#ffffff' : '#0f172a' }}>
+      <section id="pillars" style={{ padding: 'clamp(40px, 6vw, 60px) clamp(14px, 4vw, 24px) clamp(48px, 7vw, 80px) clamp(14px, 4vw, 24px)', maxWidth: '1240px', margin: '0 auto', width: '100%' }}>
+        <div style={{ textAlign: 'center', marginBottom: 'clamp(28px, 5vw, 48px)' }}>
+          <h2 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.1rem)', fontWeight: 800, marginBottom: '12px', color: isDark ? '#ffffff' : '#0f172a' }}>
             {isRw ? 'Gahunda Zihariye z\'Amashuri' : 'Our Academic & Enterprise Pillars'}
           </h2>
           <p style={{ color: isDark ? '#94a3b8' : '#64748b', maxWidth: '620px', margin: '0 auto', fontSize: '1.05rem' }}>
@@ -644,13 +634,13 @@ export const SchoolProgramPage: React.FC = () => {
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '28px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 'clamp(18px, 3vw, 28px)' }}>
           {programs.map((prog, idx) => (
             <div
               key={idx}
               style={{
-                borderRadius: '24px',
-                padding: '32px',
+                borderRadius: 'clamp(18px, 3vw, 24px)',
+                padding: 'clamp(20px, 4vw, 32px)',
                 background: isDark ? 'rgba(30, 41, 59, 0.7)' : 'rgba(255, 255, 255, 0.95)',
                 border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(226, 232, 240, 0.95)',
                 boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.05)',
@@ -667,7 +657,7 @@ export const SchoolProgramPage: React.FC = () => {
                     padding: '4px 12px',
                     borderRadius: '999px',
                     background: 'rgba(5, 150, 105, 0.1)',
-                    color: '#059669',
+                    color: isDark ? '#34d399' : '#059669',
                     border: '1px solid rgba(5, 150, 105, 0.2)',
                   }}
                 >
@@ -685,7 +675,7 @@ export const SchoolProgramPage: React.FC = () => {
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {prog.highlights.map((pt, pIdx) => (
                   <li key={pIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '0.88rem', color: isDark ? '#cbd5e1' : '#334155' }}>
-                    <CheckCircle2 size={16} color="#059669" style={{ flexShrink: 0, marginTop: '2px' }} />
+                    <CheckCircle2 size={16} color={isDark ? '#34d399' : '#059669'} style={{ flexShrink: 0, marginTop: '2px' }} />
                     <span>{pt}</span>
                   </li>
                 ))}
@@ -700,7 +690,7 @@ export const SchoolProgramPage: React.FC = () => {
         <section
           id="journey-intake"
           style={{
-            padding: '20px 24px 60px 24px',
+            padding: 'clamp(20px, 4vw, 32px) clamp(14px, 4vw, 24px) clamp(40px, 6vw, 60px) clamp(14px, 4vw, 24px)',
             maxWidth: '1240px',
             margin: '0 auto',
             width: '100%',
@@ -709,7 +699,7 @@ export const SchoolProgramPage: React.FC = () => {
           <div
             style={{
               position: 'relative',
-              borderRadius: '28px',
+              borderRadius: 'clamp(20px, 4vw, 28px)',
               overflow: 'hidden',
               background: journey.bgImageUrl
                 ? `linear-gradient(135deg, rgba(11, 17, 32, 0.94) 0%, rgba(74, 14, 23, 0.90) 50%, rgba(13, 27, 42, 0.96) 100%), url(${journey.bgImageUrl})`
@@ -720,7 +710,7 @@ export const SchoolProgramPage: React.FC = () => {
                 ? '0 25px 60px -15px rgba(0, 0, 0, 0.8)'
                 : '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
               border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.2)',
-              padding: '48px 40px',
+              padding: 'clamp(24px, 5vw, 48px) clamp(18px, 4vw, 40px)',
             }}
           >
             {/* Ambient decorative glow */}
@@ -756,8 +746,8 @@ export const SchoolProgramPage: React.FC = () => {
                 position: 'relative',
                 zIndex: 1,
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-                gap: '40px',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
+                gap: 'clamp(24px, 4vw, 40px)',
                 alignItems: 'center',
               }}
             >
@@ -1140,14 +1130,14 @@ export const SchoolProgramPage: React.FC = () => {
                     gap: '48px',
                     alignItems: 'center',
                     overflowX: 'auto',
-                    padding: '16px 40px',
+                    padding: '16px clamp(48px, 8vw, 72px)',
                     scrollBehavior: 'smooth',
                     scrollbarWidth: 'none',
                     msOverflowStyle: 'none',
                     WebkitOverflowScrolling: 'touch',
                     width: '100%',
                     boxSizing: 'border-box',
-                    justifyContent: allItems.length <= 4 ? 'center' : 'safe center',
+                    justifyContent: allItems.length <= 4 ? 'safe center' : 'flex-start',
                   }}
                 >
                   {allItems.map((item) => (

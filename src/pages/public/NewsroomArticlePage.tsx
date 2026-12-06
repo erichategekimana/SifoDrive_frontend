@@ -134,7 +134,7 @@ export const NewsroomArticlePage: React.FC = () => {
           flex: 1,
           position: 'relative',
           zIndex: 1,
-          padding: '40px 24px 72px 24px',
+          padding: 'clamp(24px, 5vw, 40px) clamp(14px, 4vw, 24px) clamp(48px, 7vw, 72px) clamp(14px, 4vw, 24px)',
           maxWidth: '1240px',
           margin: '0 auto',
           width: '100%',
@@ -293,6 +293,8 @@ export const NewsroomArticlePage: React.FC = () => {
                                 color: isDark ? '#cbd5e1' : '#334155',
                                 lineHeight: 1.8,
                                 whiteSpace: 'pre-line',
+                                overflowWrap: 'anywhere',
+                                wordBreak: 'break-word',
                               }}
                             >
                               {text}
@@ -414,6 +416,8 @@ export const NewsroomArticlePage: React.FC = () => {
                           color: isDark ? '#cbd5e1' : '#334155',
                           lineHeight: 1.8,
                           whiteSpace: 'pre-line',
+                          overflowWrap: 'anywhere',
+                          wordBreak: 'break-word',
                         }}
                       >
                         {(isRw ? article.content?.rw : article.content?.en) ||
@@ -435,7 +439,7 @@ export const NewsroomArticlePage: React.FC = () => {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
-                  <MessageSquare size={20} color="#0284c7" />
+                  <MessageSquare size={20} color={isDark ? '#38bdf8' : '#0284c7'} />
                   <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a' }}>
                     {isRw ? 'Ibitekerezo' : 'Comments'}
                   </h2>
@@ -472,7 +476,7 @@ export const NewsroomArticlePage: React.FC = () => {
                 <form onSubmit={handleSubmitComment} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#e2e8f0' : '#0f172a' }}>
-                      {isRw ? 'Igitekerezo cyawe' : 'Your comment or idea'} <span style={{ color: '#ef4444' }}>*</span>
+                      {isRw ? 'Igitekerezo cyawe' : 'Your comment or idea'} <span style={{ color: isDark ? '#f87171' : '#dc2626' }}>*</span>
                     </label>
                     <textarea
                       className="input"
@@ -494,7 +498,7 @@ export const NewsroomArticlePage: React.FC = () => {
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
                     <div>
                       <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#e2e8f0' : '#0f172a' }}>
-                        {isRw ? 'Amazina' : 'Name'} <span style={{ color: '#ef4444' }}>*</span>
+                        {isRw ? 'Amazina' : 'Name'} <span style={{ color: isDark ? '#f87171' : '#dc2626' }}>*</span>
                       </label>
                       <input
                         type="text"
@@ -510,7 +514,7 @@ export const NewsroomArticlePage: React.FC = () => {
 
                     <div>
                       <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#e2e8f0' : '#0f172a' }}>
-                        Email <span style={{ color: '#ef4444' }}>*</span>
+                        Email <span style={{ color: isDark ? '#f87171' : '#dc2626' }}>*</span>
                       </label>
                       <input
                         type="email"
@@ -531,12 +535,12 @@ export const NewsroomArticlePage: React.FC = () => {
                   </div>
 
                   {commentError && (
-                    <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#ef4444' }}>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 600, color: isDark ? '#f87171' : '#dc2626' }}>
                       {commentError}
                     </div>
                   )}
 
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '14px', paddingTop: '4px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: '14px', paddingTop: '4px' }}>
                     <button
                       type="button"
                       onClick={handleClearCommentForm}
@@ -558,6 +562,7 @@ export const NewsroomArticlePage: React.FC = () => {
                       style={{
                         background: '#0284c7',
                         borderColor: '#0284c7',
+                        color: '#ffffff',
                         padding: '10px 20px',
                         fontSize: '0.88rem',
                         fontWeight: 700,
@@ -589,7 +594,7 @@ export const NewsroomArticlePage: React.FC = () => {
                           border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid #e2e8f0',
                         }}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', gap: '8px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', marginBottom: '6px', gap: '8px' }}>
                           <span style={{ fontSize: '0.86rem', fontWeight: 700, color: isDark ? '#ffffff' : '#0f172a' }}>
                             {c.authorName}
                           </span>
@@ -597,7 +602,7 @@ export const NewsroomArticlePage: React.FC = () => {
                             {c.createdAt}
                           </span>
                         </div>
-                        <p style={{ margin: 0, fontSize: '0.9rem', color: isDark ? '#cbd5e1' : '#334155', lineHeight: 1.6, whiteSpace: 'pre-line' }}>
+                        <p style={{ margin: 0, fontSize: '0.9rem', color: isDark ? '#cbd5e1' : '#334155', lineHeight: 1.6, whiteSpace: 'pre-line', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                           {c.content}
                         </p>
                       </div>
@@ -611,11 +616,11 @@ export const NewsroomArticlePage: React.FC = () => {
             {articles.filter((a) => a.id !== article.id).length > 0 && (
               <aside
                 style={{
-                  flex: '0 1 340px',
-                  minWidth: '280px',
+                  flex: '1 1 300px',
+                  minWidth: 'min(100%, 280px)',
                   width: '100%',
                   borderRadius: '24px',
-                  padding: '24px',
+                  padding: 'clamp(18px, 3vw, 24px)',
                   background: isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.98)',
                   border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(226, 232, 240, 0.95)',
                   boxShadow: isDark ? '0 20px 45px rgba(0, 0, 0, 0.45)' : '0 14px 36px rgba(15, 23, 42, 0.06)',

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Home,
@@ -7,6 +7,8 @@ import {
   LogIn,
   LogOut,
   Shield,
+  Menu,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -22,6 +24,7 @@ export const Navbar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { visibleTabs } = usePublicNavigation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -61,6 +64,7 @@ export const Navbar: React.FC = () => {
   };
 
   return (
+    <>
     <header
       style={{
         position: 'sticky',
@@ -75,7 +79,7 @@ export const Navbar: React.FC = () => {
         boxSizing: 'border-box',
         display: 'flex',
         alignItems: 'center',
-        padding: '0 24px',
+        padding: '0 clamp(12px, 3vw, 24px)',
         background: theme === 'light' ? 'rgba(255, 255, 255, 0.94)' : 'rgba(11, 15, 23, 0.60)',
         borderBottom: theme === 'light' ? '1px solid rgba(0, 0, 0, 0.08)' : '1px solid rgba(255, 255, 255, 0.08)',
         backdropFilter: 'blur(20px)',
@@ -84,6 +88,18 @@ export const Navbar: React.FC = () => {
         transition: 'background var(--transition-normal), border-color var(--transition-normal)',
       }}
     >
+      <style>{`
+        .sifo-nav-desktop-links { display: flex; }
+        .sifo-nav-desktop-console { display: flex; }
+        .sifo-nav-mobile-toggle { display: none; }
+        .sifo-nav-user-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+        @media (max-width: 960px) {
+          .sifo-nav-desktop-links { display: none !important; }
+          .sifo-nav-desktop-console { display: none !important; }
+          .sifo-nav-mobile-toggle { display: inline-flex !important; }
+          .sifo-nav-user-name { max-width: 90px; }
+        }
+      `}</style>
       <div
         style={{
           width: '100%',
@@ -92,43 +108,67 @@ export const Navbar: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '16px',
+          gap: 'clamp(8px, 2vw, 16px)',
+          minWidth: 0,
         }}
       >
-        {/* Brand Logo */}
-        <Link
-          to="/"
-          style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', flexShrink: 0 }}
-          title="Sifo Drive - Sifo Group Ltd"
-        >
-          <div
+        {/* Left: Mobile Menu Toggle + Brand Logo */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+          <button
+            type="button"
+            className="sifo-nav-mobile-toggle"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
             style={{
-              background: '#ffffff',
-              padding: '3px 8px',
-              borderRadius: '8px',
-              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.12)',
-              display: 'flex',
+              background: theme === 'light' ? '#ffffff' : 'var(--bg-surface-elevated)',
+              border: theme === 'light' ? '1px solid rgba(226, 232, 240, 0.95)' : '1px solid var(--border-subtle)',
+              borderRadius: 'var(--radius-lg)',
+              padding: '8px',
+              cursor: 'pointer',
+              color: 'var(--text-primary)',
               alignItems: 'center',
               justifyContent: 'center',
-              height: '38px',
+              flexShrink: 0,
             }}
           >
-            <img
-              src="/sifo-group-logo.png"
-              alt="Sifo Group Ltd"
+            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+
+          <Link
+            to="/"
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', flexShrink: 0 }}
+            title="Sifo Drive - Sifo Group Ltd"
+          >
+            <div
               style={{
-                height: '30px',
-                width: 'auto',
-                maxWidth: '130px',
-                objectFit: 'contain',
-                display: 'block',
+                background: '#ffffff',
+                padding: '3px 8px',
+                borderRadius: '8px',
+                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.12)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                height: '38px',
               }}
-            />
-          </div>
-        </Link>
+            >
+              <img
+                src="/sifo-group-logo.png"
+                alt="Sifo Group Ltd"
+                style={{
+                  height: '30px',
+                  width: 'auto',
+                  maxWidth: '130px',
+                  objectFit: 'contain',
+                  display: 'block',
+                }}
+              />
+            </div>
+          </Link>
+        </div>
 
         {/* Dynamic Public Navigation Links (Can be toggled On/Off by Admin) */}
-        <nav className="nav-track">
+        <nav className="nav-track sifo-nav-desktop-links">
           {visibleTabs.map((tab) => {
             const active = isTabActive(tab);
             return (
@@ -146,7 +186,7 @@ export const Navbar: React.FC = () => {
         </nav>
 
         {/* Actions, Language Selector & Profile */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'clamp(6px, 1.5vw, 12px)', flexShrink: 0 }}>
           {/* Language Switcher Pill */}
           <button
             onClick={toggleLanguage}
@@ -154,11 +194,11 @@ export const Navbar: React.FC = () => {
               background: theme === 'light' ? '#ffffff' : 'var(--bg-surface-elevated)',
               border: theme === 'light' ? '1px solid rgba(226, 232, 240, 0.95)' : '1px solid var(--border-subtle)',
               borderRadius: 'var(--radius-full)',
-              padding: '6px 12px',
-              minWidth: '78px',
+              padding: '6px 10px',
+              minWidth: '70px',
               justifyContent: 'center',
               cursor: 'pointer',
-              color: theme === 'light' ? '#000000' : 'var(--text-primary)',
+              color: 'var(--text-primary)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
@@ -183,7 +223,7 @@ export const Navbar: React.FC = () => {
               borderRadius: 'var(--radius-lg)',
               padding: '8px',
               cursor: 'pointer',
-              color: theme === 'light' ? '#000000' : 'var(--text-secondary)',
+              color: theme === 'light' ? 'var(--text-primary)' : 'var(--text-secondary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -197,17 +237,17 @@ export const Navbar: React.FC = () => {
           </button>
 
           {isAuthenticated && user ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'clamp(6px, 1.5vw, 12px)', flexShrink: 0 }}>
               {user.isSystemAdmin() && (
                 <Link
                   to="/admin"
-                  className="btn btn-secondary btn-sm"
+                  className="btn btn-secondary btn-sm sifo-nav-desktop-console"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px',
                     borderColor: 'rgba(239, 68, 68, 0.4)',
-                    color: '#ef4444',
+                    color: theme === 'light' ? '#dc2626' : '#f87171',
                     background: 'rgba(239, 68, 68, 0.08)',
                     fontSize: '0.8rem',
                     fontWeight: 700,
@@ -222,13 +262,13 @@ export const Navbar: React.FC = () => {
               {user.isTrainingAdmin() && (
                 <Link
                   to="/admin"
-                  className="btn btn-secondary btn-sm"
+                  className="btn btn-secondary btn-sm sifo-nav-desktop-console"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px',
                     borderColor: 'rgba(245, 158, 11, 0.4)',
-                    color: '#f59e0b',
+                    color: theme === 'light' ? '#b45309' : '#f59e0b',
                     background: 'rgba(245, 158, 11, 0.08)',
                     fontSize: '0.8rem',
                     fontWeight: 700,
@@ -302,7 +342,7 @@ export const Navbar: React.FC = () => {
                   )}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', whiteSpace: 'nowrap' }}>
-                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: isNavActive('/dashboard') ? '#ffffff' : 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                  <span className="sifo-nav-user-name" style={{ fontSize: '0.85rem', fontWeight: 600, color: isNavActive('/dashboard') ? '#ffffff' : 'var(--text-primary)', whiteSpace: 'nowrap' }}>
                     {user.fullName}
                   </span>
                   <Badge variant={user.isStudent() ? 'success' : 'neutral'} style={{ fontSize: '0.65rem', padding: '1px 6px', whiteSpace: 'nowrap' }}>
@@ -316,7 +356,7 @@ export const Navbar: React.FC = () => {
                   background: 'transparent',
                   border: 'none',
                   cursor: 'pointer',
-                  color: 'var(--text-muted)',
+                  color: 'var(--text-secondary)',
                   display: 'flex',
                   padding: '6px',
                   flexShrink: 0,
@@ -341,5 +381,170 @@ export const Navbar: React.FC = () => {
         </div>
       </div>
     </header>
+
+      {/* Mobile Slide-In Backdrop */}
+      <div
+        onClick={() => setMobileMenuOpen(false)}
+        aria-hidden={!mobileMenuOpen}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 998,
+          background: 'rgba(15, 23, 42, 0.52)',
+          backdropFilter: 'blur(3px)',
+          opacity: mobileMenuOpen ? 1 : 0,
+          pointerEvents: mobileMenuOpen ? 'auto' : 'none',
+          transition: 'opacity 0.25s ease',
+        }}
+      />
+
+      {/* Mobile Slide-In Drawer (slides in from left) */}
+      <aside
+        aria-label="Mobile navigation"
+        aria-hidden={!mobileMenuOpen}
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          bottom: 0,
+          width: 'min(300px, 82vw)',
+          zIndex: 999,
+          background: theme === 'light' ? '#ffffff' : '#0f172a',
+          borderRight: theme === 'light' ? '1px solid rgba(226, 232, 240, 0.95)' : '1px solid rgba(255, 255, 255, 0.1)',
+          boxShadow: theme === 'light' ? '8px 0 32px rgba(15, 23, 42, 0.14)' : '8px 0 32px rgba(0, 0, 0, 0.6)',
+          transform: mobileMenuOpen ? 'translateX(0)' : 'translateX(-100%)',
+          transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+          display: 'flex',
+          flexDirection: 'column',
+          padding: '16px',
+          gap: '6px',
+          overflowY: 'auto',
+          visibility: mobileMenuOpen ? 'visible' : 'hidden',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingBottom: '12px',
+            marginBottom: '6px',
+            borderBottom: theme === 'light' ? '1px solid rgba(226, 232, 240, 0.9)' : '1px solid rgba(255, 255, 255, 0.08)',
+          }}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              padding: '3px 8px',
+              borderRadius: '8px',
+              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.1)',
+              display: 'flex',
+              alignItems: 'center',
+              height: '34px',
+            }}
+          >
+            <img
+              src="/sifo-group-logo.png"
+              alt="Sifo Group Ltd"
+              style={{ height: '26px', width: 'auto', maxWidth: '115px', objectFit: 'contain', display: 'block' }}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close navigation menu"
+            style={{
+              background: theme === 'light' ? '#f8fafc' : 'var(--bg-surface-elevated)',
+              border: theme === 'light' ? '1px solid #e2e8f0' : '1px solid var(--border-subtle)',
+              borderRadius: '8px',
+              padding: '7px',
+              cursor: 'pointer',
+              color: 'var(--text-primary)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {visibleTabs.map((tab) => {
+          const active = isTabActive(tab);
+          return (
+            <Link
+              key={tab.id}
+              to={tab.path}
+              onClick={() => setMobileMenuOpen(false)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '11px 12px',
+                borderRadius: '10px',
+                textDecoration: 'none',
+                fontSize: '0.95rem',
+                fontWeight: active ? 700 : 500,
+                color: active ? (theme === 'light' ? '#0284c7' : '#38bdf8') : 'var(--text-primary)',
+                background: active
+                  ? theme === 'light'
+                    ? 'rgba(2, 132, 199, 0.08)'
+                    : 'rgba(56, 189, 248, 0.12)'
+                  : 'transparent',
+              }}
+            >
+              {getTabIcon(tab.id)}
+              <span>{getTabLabel(tab)}</span>
+            </Link>
+          );
+        })}
+
+        {isAuthenticated && user?.isSystemAdmin() && (
+          <Link
+            to="/admin"
+            onClick={() => setMobileMenuOpen(false)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '11px 12px',
+              borderRadius: '10px',
+              textDecoration: 'none',
+              fontSize: '0.9rem',
+              fontWeight: 700,
+              color: theme === 'light' ? '#dc2626' : '#f87171',
+              background: 'rgba(239, 68, 68, 0.08)',
+              marginTop: '6px',
+            }}
+          >
+            <Shield size={16} />
+            <span>Admin Console</span>
+          </Link>
+        )}
+
+        {isAuthenticated && user?.isTrainingAdmin() && (
+          <Link
+            to="/admin"
+            onClick={() => setMobileMenuOpen(false)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '11px 12px',
+              borderRadius: '10px',
+              textDecoration: 'none',
+              fontSize: '0.9rem',
+              fontWeight: 700,
+              color: theme === 'light' ? '#b45309' : '#f59e0b',
+              background: 'rgba(245, 158, 11, 0.08)',
+              marginTop: '6px',
+            }}
+          >
+            <Shield size={16} />
+            <span>Training Console</span>
+          </Link>
+        )}
+      </aside>
+    </>
   );
 };

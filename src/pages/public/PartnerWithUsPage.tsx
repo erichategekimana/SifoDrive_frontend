@@ -459,14 +459,14 @@ export const PartnerWithUsPage: React.FC = () => {
       <Navbar />
 
       {/* Hero */}
-      <section style={{ position: 'relative', padding: '60px 24px 70px 24px', overflow: 'hidden' }}>
+      <section style={{ position: 'relative', padding: 'clamp(32px, 6vw, 60px) clamp(14px, 4vw, 24px) clamp(40px, 7vw, 70px) clamp(14px, 4vw, 24px)', overflow: 'hidden' }}>
         <div
           style={{
             maxWidth: '1120px',
             margin: '0 auto',
             textAlign: 'center',
-            padding: '48px 28px',
-            borderRadius: '32px',
+            padding: 'clamp(28px, 5vw, 48px) clamp(18px, 4vw, 28px)',
+            borderRadius: 'clamp(20px, 4vw, 32px)',
             background: isDark ? 'rgba(15, 23, 42, 0.78)' : 'rgba(255, 255, 255, 0.94)',
             backdropFilter: 'blur(16px)',
             WebkitBackdropFilter: 'blur(16px)',
@@ -478,7 +478,7 @@ export const PartnerWithUsPage: React.FC = () => {
         >
           <h1
             style={{
-              fontSize: 'clamp(2.2rem, 4.4vw, 3.4rem)',
+              fontSize: 'clamp(1.75rem, 4.4vw, 3.4rem)',
               fontWeight: 800,
               color: isDark ? '#ffffff' : '#0f172a',
               letterSpacing: '-0.025em',
@@ -487,24 +487,14 @@ export const PartnerWithUsPage: React.FC = () => {
             }}
           >
             {isRw ? partnerConfig.heroTitleRw || 'Fatanya na Sifo Drive Kwagura' : partnerConfig.heroTitle || 'Partner with Sifo Drive to Modernize'}{' '}
-            <span
-              style={{
-                display: 'inline-block',
-                background: isDark
-                  ? 'linear-gradient(135deg, #38bdf8 0%, #34d399 100%)'
-                  : 'linear-gradient(135deg, #0284c7 0%, #059669 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                fontWeight: 900,
-              }}
-            >
+            <span>
               {isRw ? partnerConfig.heroHighlightRw || 'Umutekano wo mu Muhanda' : partnerConfig.heroHighlight || 'Road Safety in Rwanda'}
             </span>
           </h1>
 
           <p
             style={{
-              fontSize: '1.14rem',
+              fontSize: 'clamp(0.98rem, 2.2vw, 1.14rem)',
               color: isDark ? '#cbd5e1' : '#334155',
               maxWidth: '760px',
               margin: '0 auto 32px auto',
@@ -520,10 +510,18 @@ export const PartnerWithUsPage: React.FC = () => {
             <a
               href="#apply-partner"
               className="btn btn-primary"
-              style={{ padding: '14px 32px', fontSize: '1.05rem', fontWeight: 700, borderRadius: 'var(--radius-xl)' }}
+              style={{
+                padding: 'clamp(12px, 2.5vw, 14px) clamp(20px, 4vw, 32px)',
+                fontSize: 'clamp(0.95rem, 2vw, 1.05rem)',
+                fontWeight: 700,
+                borderRadius: 'var(--radius-xl)',
+                maxWidth: '100%',
+                whiteSpace: 'normal',
+                textAlign: 'center',
+              }}
             >
               <span>{isRw ? partnerConfig.heroBtnTextRw || 'Tanga Ubusabe bwo Gufatanya' : partnerConfig.heroBtnText || 'Apply for Partnership'}</span>
-              <ArrowRight size={18} />
+              <ArrowRight size={18} style={{ flexShrink: 0 }} />
             </a>
           </div>
         </div>
@@ -535,7 +533,7 @@ export const PartnerWithUsPage: React.FC = () => {
           borderTop: '1px solid var(--border-subtle)',
           borderBottom: '1px solid var(--border-subtle)',
           background: isDark ? 'rgba(15, 23, 42, 0.4)' : '#f8fafc',
-          padding: '36px 24px',
+          padding: 'clamp(24px, 4vw, 36px) clamp(14px, 4vw, 24px)',
         }}
       >
         <div
@@ -543,31 +541,31 @@ export const PartnerWithUsPage: React.FC = () => {
             maxWidth: '1100px',
             margin: '0 auto',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '24px',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(145px, 100%), 1fr))',
+            gap: 'clamp(16px, 3vw, 24px)',
             textAlign: 'center',
           }}
         >
           <div>
-            <div style={{ fontSize: '2.4rem', fontWeight: 800, color: '#0284c7' }}>{stats.activeLearners}</div>
+            <div style={{ fontSize: 'clamp(1.75rem, 4vw, 2.4rem)', fontWeight: 800, color: isDark ? '#38bdf8' : '#0284c7' }}>{stats.activeLearners}</div>
             <div style={{ fontSize: '0.85rem', color: isDark ? '#94a3b8' : '#64748b' }}>
               {isRw ? 'Abanyeshuri bamaze gutozwa' : 'Candidates Trained'}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '2.4rem', fontWeight: 800, color: '#059669' }}>{stats.passRate}</div>
+            <div style={{ fontSize: 'clamp(1.75rem, 4vw, 2.4rem)', fontWeight: 800, color: isDark ? '#34d399' : '#059669' }}>{stats.passRate}</div>
             <div style={{ fontSize: '0.85rem', color: isDark ? '#94a3b8' : '#64748b' }}>
               {isRw ? 'Igipimo cy\'Abatsinda Ikizamini' : 'Provisional Pass Rate'}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '2.4rem', fontWeight: 800, color: '#d97706' }}>35+</div>
+            <div style={{ fontSize: 'clamp(1.75rem, 4vw, 2.4rem)', fontWeight: 800, color: isDark ? '#fbbf24' : '#d97706' }}>35+</div>
             <div style={{ fontSize: '0.85rem', color: isDark ? '#94a3b8' : '#64748b' }}>
               {isRw ? 'Amashuri n\'Abarimu b\'Abafatanyabikorwa' : 'Partner Driving Schools'}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '2.4rem', fontWeight: 800, color: '#7c3aed' }}>100%</div>
+            <div style={{ fontSize: 'clamp(1.75rem, 4vw, 2.4rem)', fontWeight: 800, color: isDark ? '#a78bfa' : '#7c3aed' }}>100%</div>
             <div style={{ fontSize: '0.85rem', color: isDark ? '#94a3b8' : '#64748b' }}>
               {isRw ? 'Ubwubahirize bw\'Iteka rya Perezida' : 'Statutory Law Compliance'}
             </div>
@@ -576,9 +574,9 @@ export const PartnerWithUsPage: React.FC = () => {
       </section>
 
       {/* Partnership Types */}
-      <section id="partnership-types" style={{ padding: '60px 24px 80px 24px', maxWidth: '1240px', margin: '0 auto', width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-          <h2 style={{ fontSize: '2.1rem', fontWeight: 800, marginBottom: '12px', color: isDark ? '#ffffff' : '#0f172a' }}>
+      <section id="partnership-types" style={{ padding: 'clamp(40px, 6vw, 60px) clamp(14px, 4vw, 24px) clamp(48px, 7vw, 80px) clamp(14px, 4vw, 24px)', maxWidth: '1240px', margin: '0 auto', width: '100%' }}>
+        <div style={{ textAlign: 'center', marginBottom: 'clamp(28px, 5vw, 48px)' }}>
+          <h2 style={{ fontSize: 'clamp(1.5rem, 3.8vw, 2.1rem)', fontWeight: 800, marginBottom: '12px', color: isDark ? '#ffffff' : '#0f172a' }}>
             {isRw ? partnerConfig.typesTitleRw || 'Ubwoko bw\'Ubufatanye Dutanga' : partnerConfig.typesTitle || 'Types of Partnership'}
           </h2>
           <p style={{ color: isDark ? '#94a3b8' : '#64748b', maxWidth: '620px', margin: '0 auto', fontSize: '1.05rem' }}>
@@ -588,13 +586,13 @@ export const PartnerWithUsPage: React.FC = () => {
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '28px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 'clamp(18px, 3vw, 28px)' }}>
           {partnerTypes.map((tier) => (
             <div
               key={tier.id}
               style={{
-                borderRadius: '24px',
-                padding: '32px',
+                borderRadius: 'clamp(18px, 3vw, 24px)',
+                padding: 'clamp(20px, 4vw, 32px)',
                 background: isDark ? 'rgba(30, 41, 59, 0.7)' : 'rgba(255, 255, 255, 0.95)',
                 border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(226, 232, 240, 0.95)',
                 boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.05)',
@@ -613,7 +611,7 @@ export const PartnerWithUsPage: React.FC = () => {
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {tier.benefits.map((b, bIdx) => (
                     <li key={bIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '0.88rem', color: isDark ? '#cbd5e1' : '#334155' }}>
-                      <CheckCircle2 size={16} color="#059669" style={{ flexShrink: 0, marginTop: '2px' }} />
+                      <CheckCircle2 size={16} color={isDark ? '#34d399' : '#059669'} style={{ flexShrink: 0, marginTop: '2px' }} />
                       <span>{b}</span>
                     </li>
                   ))}
@@ -626,19 +624,19 @@ export const PartnerWithUsPage: React.FC = () => {
 
       {/* Agent Registration Form */}
       {partnerConfig.agentFormEnabled !== false && (
-      <section id="apply-partner" style={{ padding: '60px 24px 90px 24px', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
+      <section id="apply-partner" style={{ padding: 'clamp(36px, 6vw, 60px) clamp(14px, 4vw, 24px) clamp(40px, 6vw, 64px) clamp(14px, 4vw, 24px)', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
         <div
           style={{
-            borderRadius: '28px',
-            padding: '40px',
+            borderRadius: 'clamp(20px, 4vw, 28px)',
+            padding: 'clamp(22px, 5vw, 40px)',
             background: isDark ? 'rgba(15, 23, 42, 0.85)' : '#ffffff',
             border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(203, 213, 225, 0.9)',
             boxShadow: isDark ? '0 20px 40px rgba(0, 0, 0, 0.6)' : '0 15px 35px rgba(0, 0, 0, 0.08)',
           }}
         >
           <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-            <Award size={36} color="#0284c7" style={{ margin: '0 auto 12px auto' }} />
-            <h3 style={{ fontSize: '1.8rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
+            <Award size={36} color={isDark ? '#38bdf8' : '#0284c7'} style={{ margin: '0 auto 12px auto' }} />
+            <h3 style={{ fontSize: 'clamp(1.35rem, 3.5vw, 1.8rem)', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
               {isRw ? 'Iyandikishe nk\'Umufatanyabikorwa (Agent)' : 'Agent Registration Application'}
             </h3>
             <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.98rem' }}>
@@ -658,8 +656,8 @@ export const PartnerWithUsPage: React.FC = () => {
                 border: '1px solid rgba(5, 150, 105, 0.3)',
               }}
             >
-              <CheckCircle2 size={48} color="#059669" style={{ margin: '0 auto 16px auto' }} />
-              <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#059669', marginBottom: '8px' }}>
+              <CheckCircle2 size={48} color={isDark ? '#34d399' : '#059669'} style={{ margin: '0 auto 16px auto' }} />
+              <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: isDark ? '#34d399' : '#059669', marginBottom: '8px' }}>
                 {isRw ? 'Ubusabe bwo Kuba Agent Bwakiriwe!' : 'Agent Registration Received!'}
               </h4>
               <p style={{ color: isDark ? '#cbd5e1' : '#334155', maxWidth: '480px', margin: '0 auto 24px auto', lineHeight: 1.6 }}>
@@ -678,7 +676,7 @@ export const PartnerWithUsPage: React.FC = () => {
             </div>
           ) : (
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '18px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '18px' }}>
                 {(partnerConfig.agentFormFields || []).map((fieldKey) => renderAgentField(fieldKey))}
               </div>
 
@@ -698,19 +696,19 @@ export const PartnerWithUsPage: React.FC = () => {
 
       {/* Institutional Partnership Registration Form */}
       {partnerConfig.institutionFormEnabled !== false && (
-      <section id="enroll-institution" style={{ padding: '0 24px 90px 24px', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
+      <section id="enroll-institution" style={{ padding: 'clamp(24px, 4vw, 40px) clamp(14px, 4vw, 24px) clamp(48px, 7vw, 90px) clamp(14px, 4vw, 24px)', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
         <div
           style={{
-            borderRadius: '28px',
-            padding: '40px',
+            borderRadius: 'clamp(20px, 4vw, 28px)',
+            padding: 'clamp(22px, 5vw, 40px)',
             background: isDark ? 'rgba(15, 23, 42, 0.85)' : '#ffffff',
             border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(203, 213, 225, 0.9)',
             boxShadow: isDark ? '0 20px 40px rgba(0, 0, 0, 0.6)' : '0 15px 35px rgba(0, 0, 0, 0.08)',
           }}
         >
           <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-            <Building2 size={36} color="#059669" style={{ margin: '0 auto 12px auto' }} />
-            <h3 style={{ fontSize: '1.8rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
+            <Building2 size={36} color={isDark ? '#34d399' : '#059669'} style={{ margin: '0 auto 12px auto' }} />
+            <h3 style={{ fontSize: 'clamp(1.35rem, 3.5vw, 1.8rem)', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
               {isRw ? 'Injiza Ishuri cyangwa Ikigo cyawe' : 'Register Your Institution or School'}
             </h3>
             <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.98rem' }}>
@@ -730,8 +728,8 @@ export const PartnerWithUsPage: React.FC = () => {
                 border: '1px solid rgba(5, 150, 105, 0.3)',
               }}
             >
-              <CheckCircle2 size={48} color="#059669" style={{ margin: '0 auto 16px auto' }} />
-              <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#059669', marginBottom: '8px' }}>
+              <CheckCircle2 size={48} color={isDark ? '#34d399' : '#059669'} style={{ margin: '0 auto 16px auto' }} />
+              <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: isDark ? '#34d399' : '#059669', marginBottom: '8px' }}>
                 {isRw ? 'Kwiyandikisha kwakiriwe neza!' : 'Registration Successfully Received!'}
               </h4>
               <p style={{ color: isDark ? '#cbd5e1' : '#334155', maxWidth: '480px', margin: '0 auto 24px auto', lineHeight: 1.6 }}>
@@ -750,7 +748,7 @@ export const PartnerWithUsPage: React.FC = () => {
             </div>
           ) : (
             <form onSubmit={handleInstitutionSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '18px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '18px' }}>
                 {(partnerConfig.institutionFormFields || []).map((fieldKey) => renderInstitutionField(fieldKey))}
               </div>
 

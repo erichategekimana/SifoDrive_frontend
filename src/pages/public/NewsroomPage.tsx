@@ -204,7 +204,7 @@ export const NewsroomPage: React.FC = () => {
           maxWidth: '1240px',
           width: '100%',
           margin: '0 auto',
-          padding: '40px 24px 72px 24px',
+          padding: 'clamp(24px, 5vw, 40px) clamp(14px, 4vw, 24px) clamp(48px, 7vw, 72px) clamp(14px, 4vw, 24px)',
           flex: 1,
         }}
       >
@@ -213,7 +213,7 @@ export const NewsroomPage: React.FC = () => {
           <article
             onClick={() => openArticle(headlineArticle)}
             style={{
-              borderRadius: '28px',
+              borderRadius: 'clamp(20px, 4vw, 28px)',
               overflow: 'hidden',
               marginBottom: '28px',
               background: isDark ? 'rgba(15, 23, 42, 0.85)' : 'rgba(255, 255, 255, 0.96)',
@@ -225,14 +225,14 @@ export const NewsroomPage: React.FC = () => {
                 : '0 20px 40px -10px rgba(15, 23, 42, 0.08)',
               display: 'grid',
               gridTemplateColumns: headlineArticle.coverImageUrl
-                ? 'repeat(auto-fit, minmax(340px, 1fr))'
+                ? 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))'
                 : '1fr',
               cursor: 'pointer',
               transition: 'transform 0.2s ease, box-shadow 0.2s ease',
             }}
           >
             {headlineArticle.coverImageUrl && (
-              <div style={{ width: '100%', height: '100%', minHeight: '320px', overflow: 'hidden', background: isDark ? '#0f172a' : '#f1f5f9' }}>
+              <div style={{ width: '100%', height: '100%', minHeight: 'clamp(200px, 35vw, 320px)', overflow: 'hidden', background: isDark ? '#0f172a' : '#f1f5f9' }}>
                 <img
                   src={headlineArticle.coverImageUrl}
                   alt={isRw ? headlineArticle.title.rw : headlineArticle.title.en}
@@ -404,7 +404,7 @@ export const NewsroomPage: React.FC = () => {
             })}
           </div>
 
-          <div style={{ position: 'relative', minWidth: '220px', flex: '0 1 280px' }}>
+          <div style={{ position: 'relative', minWidth: 'min(100%, 220px)', flex: '1 1 240px' }}>
             <Search
               size={15}
               style={{
@@ -412,7 +412,7 @@ export const NewsroomPage: React.FC = () => {
                 left: '12px',
                 top: '50%',
                 transform: 'translateY(-50%)',
-                color: isDark ? '#64748b' : '#94a3b8',
+                color: isDark ? '#94a3b8' : '#64748b',
                 pointerEvents: 'none',
               }}
             />
@@ -456,7 +456,7 @@ export const NewsroomPage: React.FC = () => {
         </div>
 
         {/* ── ARTICLES GRID ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '24px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '24px' }}>
           {gridArticles.map((art) => (
             <article
               key={art.id}
@@ -487,7 +487,7 @@ export const NewsroomPage: React.FC = () => {
                   </div>
                 )}
 
-                            <div style={{ padding: '26px 26px 0 26px' }}>
+                <div style={{ padding: 'clamp(18px, 4vw, 26px) clamp(18px, 4vw, 26px) 0 clamp(18px, 4vw, 26px)' }}>
                   <h3 style={{ fontSize: '1.18rem', fontWeight: 800, marginBottom: '10px', color: isDark ? '#ffffff' : '#0f172a', lineHeight: 1.4 }}>
                     {isRw ? art.title.rw : art.title.en}
                   </h3>
@@ -504,7 +504,7 @@ export const NewsroomPage: React.FC = () => {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(226, 232, 240, 0.8)',
-                  padding: '14px 26px 22px 26px',
+                  padding: '14px clamp(18px, 4vw, 26px) 22px clamp(18px, 4vw, 26px)',
                 }}
               >
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', color: isDark ? '#94a3b8' : '#64748b' }}>
@@ -548,7 +548,7 @@ export const NewsroomPage: React.FC = () => {
               border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
             }}
           >
-            <Megaphone size={36} color={isDark ? '#64748b' : '#94a3b8'} style={{ margin: '0 auto 10px auto' }} />
+            <Megaphone size={36} color={isDark ? '#94a3b8' : '#64748b'} style={{ margin: '0 auto 10px auto' }} />
             <h4 style={{ margin: '0 0 6px 0', fontSize: '1.05rem', fontWeight: 700, color: isDark ? '#ffffff' : '#0f172a' }}>
               {isRw ? 'Nta makuru yabonetse' : 'No updates found'}
             </h4>
@@ -566,12 +566,12 @@ export const NewsroomPage: React.FC = () => {
 
       {/* Optional Newsletter Section */}
       {(newsroomConfig.newsletterEnabled !== false || isAdmin) && (
-        <section style={{ position: 'relative', zIndex: 1, padding: '0 24px 72px 24px', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
+        <section style={{ position: 'relative', zIndex: 1, padding: '0 clamp(14px, 4vw, 24px) clamp(48px, 7vw, 72px) clamp(14px, 4vw, 24px)', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
           <div
             style={{
               position: 'relative',
               borderRadius: '24px',
-              padding: '32px',
+              padding: 'clamp(20px, 4vw, 32px)',
               background: isDark ? 'rgba(15, 23, 42, 0.82)' : '#ffffff',
               border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(226, 232, 240, 0.9)',
               boxShadow: isDark ? '0 15px 35px rgba(0, 0, 0, 0.45)' : '0 10px 25px rgba(15, 23, 42, 0.05)',
@@ -579,23 +579,22 @@ export const NewsroomPage: React.FC = () => {
             }}
           >
             {isAdmin && !isEditingAlerts && (
-              <button
-                type="button"
-                onClick={openAlertsEditor}
-                className="btn btn-secondary btn-sm"
-                style={{
-                  position: 'absolute',
-                  top: '16px',
-                  right: '16px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  fontSize: '0.78rem',
-                }}
-              >
-                <Pencil size={13} />
-                <span>{isRw ? 'Hindura' : 'Edit'}</span>
-              </button>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '10px' }}>
+                <button
+                  type="button"
+                  onClick={openAlertsEditor}
+                  className="btn btn-secondary btn-sm"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontSize: '0.78rem',
+                  }}
+                >
+                  <Pencil size={13} />
+                  <span>{isRw ? 'Hindura' : 'Edit'}</span>
+                </button>
+              </div>
             )}
 
             {isEditingAlerts ? (
@@ -750,7 +749,7 @@ export const NewsroomPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '10px', marginTop: '4px' }}>
                   <button
                     type="button"
                     onClick={() => setIsEditingAlerts(false)}
@@ -776,7 +775,7 @@ export const NewsroomPage: React.FC = () => {
               </div>
             ) : (
               <>
-                <Mail size={28} color="#0284c7" style={{ margin: '0 auto 10px auto' }} />
+                <Mail size={28} color={isDark ? '#38bdf8' : '#0284c7'} style={{ margin: '0 auto 10px auto' }} />
                 <h3 style={{ fontSize: '1.45rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '6px' }}>
                   {newsletterTitleText}
                 </h3>
@@ -794,7 +793,7 @@ export const NewsroomPage: React.FC = () => {
                       borderRadius: '999px',
                       background: 'rgba(5, 150, 105, 0.1)',
                       border: '1px solid rgba(5, 150, 105, 0.3)',
-                      color: '#059669',
+                      color: isDark ? '#34d399' : '#059669',
                       fontWeight: 700,
                       fontSize: '0.88rem',
                     }}
@@ -811,7 +810,7 @@ export const NewsroomPage: React.FC = () => {
                       value={newsletterEmail}
                       onChange={(e) => setNewsletterEmail(e.target.value)}
                       className="input"
-                      style={{ flex: 1, minWidth: '220px' }}
+                      style={{ flex: 1, minWidth: 'min(100%, 220px)' }}
                     />
                     <button
                       type="submit"

@@ -70,7 +70,7 @@ export const LoginPage: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '40px 24px',
+          padding: 'clamp(24px, 5vw, 40px) clamp(14px, 4vw, 24px)',
         }}
       >
         <div
@@ -78,6 +78,7 @@ export const LoginPage: React.FC = () => {
           style={{
             width: '100%',
             maxWidth: '440px',
+            padding: 'clamp(20px, 4vw, 32px)',
             boxShadow: 'var(--shadow-lg)',
             border: '1px solid var(--border-medium)',
           }}
@@ -122,7 +123,7 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
             <Input
               label={t('auth.phoneNumber')}
               type="tel"
@@ -155,7 +156,7 @@ export const LoginPage: React.FC = () => {
                   top: '38px',
                   background: 'transparent',
                   border: 'none',
-                  color: 'var(--text-muted)',
+                  color: 'var(--text-secondary)',
                   cursor: 'pointer',
                   padding: '4px',
                   display: 'flex',
