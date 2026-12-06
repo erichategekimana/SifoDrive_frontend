@@ -115,6 +115,9 @@ export const StartExamPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [isStarting, setIsStarting] = useState<boolean>(false);
   const [showHistory, setShowHistory] = useState<boolean>(false);
+  const [historyFilter, setHistoryFilter] = useState<'ALL' | 'PASSED' | 'FAILED'>('ALL');
+  const [historyDateFilter, setHistoryDateFilter] = useState<'ALL' | 'TODAY' | '7D' | '30D'>('ALL');
+  const [historySort, setHistorySort] = useState<'NEWEST' | 'OLDEST' | 'HIGHEST' | 'LOWEST'>('NEWEST');
   const historySectionRef = useRef<HTMLDivElement>(null);
   const hasRedirectedRef = useRef<boolean>(false);
 
@@ -1044,98 +1047,280 @@ export const StartExamPage: React.FC = () => {
                   <div style={{ textAlign: 'center', padding: '24px 12px', color: c.textSecondary, fontSize: '0.92rem' }}>
                     {t('examLifecycle.readyRoom.noPastAttempts')}
                   </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {historyList.map((attempt, idx) => {
+                ) : (() => {
+                  const now = new Date();
+                  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+                  const filteredHistory = [...historyList]
+                    .filter((attempt) => {
                       const score = attempt.score ?? 0;
-                      const total = attempt.total_questions || 20;
                       const isPassed = attempt.passed ?? score >= 12;
-                      const dateStr = attempt.submitted_at || attempt.started_at;
-                      const formattedDate = dateStr
-                        ? new Date(dateStr).toLocaleDateString(language === 'rw' ? 'rw-RW' : undefined, {
-                            year: 'numeric',
-                            month: 'short',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
-                        : t('examLifecycle.readyRoom.recentDate');
+                      if (historyFilter === 'PASSED' && !isPassed) return false;
+                      if (historyFilter === 'FAILED' && isPassed) return false;
 
-                      return (
-                        <div
-                          key={attempt.id || idx}
-                          style={{
-                            backgroundColor: c.bgSubCard,
-                            border: isPassed ? '1px solid #10b981' : '1px solid #ef4444',
-                            borderRadius: '8px',
-                            padding: '12px 16px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            flexWrap: 'wrap',
-                            gap: '12px',
-                          }}
-                        >
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <span style={{ fontWeight: 700, fontSize: '0.95rem', color: c.textPrimary }}>
-                                {`${t('examLifecycle.readyRoom.scoreLabel')}: ${score} / ${total}`}
-                              </span>
-                              <span
+                      if (historyDateFilter !== 'ALL') {
+                        const dateStr = attempt.submitted_at || attempt.started_at;
+                        if (!dateStr) return false;
+                        const ts = new Date(dateStr).getTime();
+                        if (Number.isNaN(ts)) return false;
+                        if (historyDateFilter === 'TODAY' && ts < startOfToday) return false;
+                        if (historyDateFilter === '7D' && ts < now.getTime() - 7 * 24 * 60 * 60 * 1000) return false;
+                        if (historyDateFilter === '30D' && ts < now.getTime() - 30 * 24 * 60 * 60 * 1000) return false;
+                      }
+                      return true;
+                    })
+                    .sort((a, b) => {
+                      if (historySort === 'HIGHEST') return (b.score ?? 0) - (a.score ?? 0);
+                      if (historySort === 'LOWEST') return (a.score ?? 0) - (b.score ?? 0);
+                      const timeA = new Date(a.submitted_at || a.started_at || 0).getTime();
+                      const timeB = new Date(b.submitted_at || b.started_at || 0).getTime();
+                      return historySort === 'OLDEST' ? timeA - timeB : timeB - timeA;
+                    });
+
+                  return (
+                    <>
+                      {/* History Filters & Sort Bar */}
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          flexWrap: 'wrap',
+                          gap: '10px 14px',
+                          marginBottom: '16px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                          {(
+                            [
+                              {
+                                key: 'ALL' as const,
+                                label: language === 'rw' ? 'Byose' : 'All',
+                              },
+                              {
+                                key: 'PASSED' as const,
+                                label: t('examLifecycle.readyRoom.passed'),
+                              },
+                              {
+                                key: 'FAILED' as const,
+                                label: t('examLifecycle.readyRoom.failed'),
+                              },
+                            ]
+                          ).map((pill) => {
+                            const active = historyFilter === pill.key;
+                            return (
+                              <button
+                                key={pill.key}
+                                type="button"
+                                onClick={() => setHistoryFilter(pill.key)}
                                 style={{
-                                  fontSize: '0.72rem',
-                                  fontWeight: 800,
-                                  padding: '2px 8px',
-                                  borderRadius: '4px',
-                                  backgroundColor: isPassed ? (isLight ? '#dcfce7' : '#064e3b') : (isLight ? '#fee2e2' : '#7f1d1d'),
-                                  color: isPassed ? (isLight ? '#15803d' : '#34d399') : (isLight ? '#b91c1c' : '#fca5a5'),
+                                  padding: '6px 14px',
+                                  borderRadius: '999px',
+                                  fontSize: '0.82rem',
+                                  fontWeight: active ? 700 : 600,
+                                  cursor: 'pointer',
+                                  border: active
+                                    ? `1px solid ${c.brandColor}`
+                                    : `1px solid ${c.borderCard}`,
+                                  backgroundColor: active
+                                    ? isLight
+                                      ? '#e0f2fe'
+                                      : 'rgba(56, 189, 248, 0.16)'
+                                    : c.bgSubCard,
+                                  color: active ? c.brandColor : c.textSecondary,
+                                  transition: 'all 0.15s ease',
                                 }}
                               >
-                                {isPassed
-                                  ? t('examLifecycle.readyRoom.passedBadge')
-                                  : t('examLifecycle.readyRoom.failedBadge')}
-                              </span>
-                            </div>
-                            <div style={{ fontSize: '0.78rem', color: c.textSecondary, marginTop: '2px' }}>
-                              {`${t('examLifecycle.readyRoom.dateLabel')}: ${formattedDate}`}
-                            </div>
-                          </div>
+                                {pill.label}
+                              </button>
+                            );
+                          })}
+                        </div>
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              try {
-                                if (activePhone) localStorage.setItem('sifo_last_candidate_phone', activePhone);
-                              } catch {}
-                              const token =
-                                sessionStorage.getItem('sifo_candidate_access_token') ||
-                                localStorage.getItem('sifo_candidate_access_token');
-                              const tokenParam = token ? `?token=${encodeURIComponent(token)}` : '';
-                              const targetUrl = `/examinations/review/${attempt.id}${tokenParam}`;
-                              window.open(targetUrl, '_blank', 'noopener,noreferrer');
-                            }}
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                          <select
+                            aria-label="Filter past exam attempts by date"
+                            value={historyDateFilter}
+                            onChange={(e) => setHistoryDateFilter(e.target.value as any)}
                             style={{
-                              backgroundColor: isLight ? '#f3f4f6' : '#374151',
+                              backgroundColor: c.bgSubCard,
                               color: c.textPrimary,
-                              border: isLight ? '1px solid #d1d5db' : 'none',
-                              borderRadius: '6px',
-                              padding: '7px 14px',
+                              border: `1px solid ${c.borderCard}`,
+                              borderRadius: '8px',
+                              padding: '6px 12px',
                               fontSize: '0.82rem',
                               fontWeight: 600,
                               cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '6px',
+                              outline: 'none',
                             }}
                           >
-                            <span>{t('examLifecycle.readyRoom.reviewAnswersBtn')}</span>
-                            <ExternalLink size={14} />
+                            <option value="ALL">
+                              {language === 'rw' ? 'Igihe Cyose' : 'All Dates'}
+                            </option>
+                            <option value="TODAY">
+                              {language === 'rw' ? 'Uyu Munsi' : 'Today'}
+                            </option>
+                            <option value="7D">
+                              {language === 'rw' ? 'Iminsi 7 Ishize' : 'Last 7 Days'}
+                            </option>
+                            <option value="30D">
+                              {language === 'rw' ? 'Iminsi 30 Ishize' : 'Last 30 Days'}
+                            </option>
+                          </select>
+
+                          <select
+                            aria-label="Sort past exam attempts"
+                            value={historySort}
+                            onChange={(e) => setHistorySort(e.target.value as any)}
+                            style={{
+                              backgroundColor: c.bgSubCard,
+                              color: c.textPrimary,
+                              border: `1px solid ${c.borderCard}`,
+                              borderRadius: '8px',
+                              padding: '6px 12px',
+                              fontSize: '0.82rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              outline: 'none',
+                            }}
+                          >
+                            <option value="NEWEST">
+                              {language === 'rw' ? 'Ibishya Banza' : 'Newest First'}
+                            </option>
+                            <option value="OLDEST">
+                              {language === 'rw' ? 'Ibya Kera Banza' : 'Oldest First'}
+                            </option>
+                            <option value="HIGHEST">
+                              {language === 'rw' ? 'Amanota Menshi' : 'Highest Score'}
+                            </option>
+                            <option value="LOWEST">
+                              {language === 'rw' ? 'Amanota Make' : 'Lowest Score'}
+                            </option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {filteredHistory.length === 0 ? (
+                        <div style={{ textAlign: 'center', padding: '24px 12px', color: c.textSecondary, fontSize: '0.9rem' }}>
+                          <div style={{ marginBottom: '10px' }}>
+                            {language === 'rw'
+                              ? 'Nta bizamini bihuye n\'iryo shusho.'
+                              : 'No attempts match the selected filter.'}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setHistoryFilter('ALL');
+                              setHistoryDateFilter('ALL');
+                            }}
+                            style={{
+                              backgroundColor: c.bgBtnSecondary,
+                              color: c.textBtnSecondary,
+                              border: `1px solid ${c.borderBtnSecondary}`,
+                              borderRadius: '8px',
+                              padding: '6px 14px',
+                              fontSize: '0.82rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {language === 'rw' ? 'Erekana Byose' : 'Show All'}
                           </button>
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          {filteredHistory.map((attempt, idx) => {
+                            const score = attempt.score ?? 0;
+                            const total = attempt.total_questions || 20;
+                            const isPassed = attempt.passed ?? score >= 12;
+                            const dateStr = attempt.submitted_at || attempt.started_at;
+                            const formattedDate = dateStr
+                              ? new Date(dateStr).toLocaleDateString(language === 'rw' ? 'rw-RW' : undefined, {
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })
+                              : t('examLifecycle.readyRoom.recentDate');
+
+                            return (
+                              <div
+                                key={attempt.id || idx}
+                                style={{
+                                  backgroundColor: c.bgSubCard,
+                                  border: isPassed ? '1px solid #10b981' : '1px solid #ef4444',
+                                  borderRadius: '8px',
+                                  padding: '12px 16px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  flexWrap: 'wrap',
+                                  gap: '12px',
+                                }}
+                              >
+                                <div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    <span style={{ fontWeight: 700, fontSize: '0.95rem', color: c.textPrimary }}>
+                                      {`${t('examLifecycle.readyRoom.scoreLabel')}: ${score} / ${total}`}
+                                    </span>
+                                    <span
+                                      style={{
+                                        fontSize: '0.72rem',
+                                        fontWeight: 800,
+                                        padding: '2px 8px',
+                                        borderRadius: '4px',
+                                        backgroundColor: isPassed ? (isLight ? '#dcfce7' : '#064e3b') : (isLight ? '#fee2e2' : '#7f1d1d'),
+                                        color: isPassed ? (isLight ? '#15803d' : '#34d399') : (isLight ? '#b91c1c' : '#fca5a5'),
+                                      }}
+                                    >
+                                      {isPassed
+                                        ? t('examLifecycle.readyRoom.passedBadge')
+                                        : t('examLifecycle.readyRoom.failedBadge')}
+                                    </span>
+                                  </div>
+                                  <div style={{ fontSize: '0.78rem', color: c.textSecondary, marginTop: '2px' }}>
+                                    {`${t('examLifecycle.readyRoom.dateLabel')}: ${formattedDate}`}
+                                  </div>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    try {
+                                      if (activePhone) localStorage.setItem('sifo_last_candidate_phone', activePhone);
+                                    } catch {}
+                                    const token =
+                                      sessionStorage.getItem('sifo_candidate_access_token') ||
+                                      localStorage.getItem('sifo_candidate_access_token');
+                                    const tokenParam = token ? `?token=${encodeURIComponent(token)}` : '';
+                                    const targetUrl = `/examinations/review/${attempt.id}${tokenParam}`;
+                                    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+                                  }}
+                                  style={{
+                                    backgroundColor: isLight ? '#f3f4f6' : '#374151',
+                                    color: c.textPrimary,
+                                    border: isLight ? '1px solid #d1d5db' : 'none',
+                                    borderRadius: '6px',
+                                    padding: '7px 14px',
+                                    fontSize: '0.82rem',
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                  }}
+                                >
+                                  <span>{t('examLifecycle.readyRoom.reviewAnswersBtn')}</span>
+                                  <ExternalLink size={14} />
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </div>
           </div>

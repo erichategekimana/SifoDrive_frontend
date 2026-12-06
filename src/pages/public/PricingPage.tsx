@@ -877,29 +877,16 @@ export const PricingPage: React.FC = () => {
                         ? 1
                         : Math.max(config.min, Math.min(config.max, rawCount));
                       const totalPrice = config.isEnterprise ? config.rate : currentCount * config.rate;
-                      const badgeKey = (config.badge || '').toUpperCase();
                       const badgeStyle = config.isEnterprise
                         ? {
                             bg: theme === 'light' ? '#fef3c7' : 'rgba(245, 158, 11, 0.25)',
                             border: '1px solid #f59e0b',
                             color: theme === 'light' ? '#92400e' : '#fbbf24',
                           }
-                        : badgeKey === 'BASIC'
-                        ? {
+                        : {
                             bg: theme === 'light' ? '#e0f2fe' : 'var(--bg-surface-elevated)',
                             border: theme === 'light' ? '1px solid #7dd3fc' : '1px solid var(--border-medium)',
-                            color: theme === 'light' ? '#0369a1' : 'var(--text-primary)',
-                          }
-                        : badgeKey === 'REGULAR'
-                        ? {
-                            bg: theme === 'light' ? '#e0e7ff' : 'var(--bg-surface-elevated)',
-                            border: theme === 'light' ? '1px solid #a5b4fc' : '1px solid var(--border-medium)',
-                            color: theme === 'light' ? '#3730a3' : 'var(--text-primary)',
-                          }
-                        : {
-                            bg: theme === 'light' ? '#fae8ff' : 'var(--bg-surface-elevated)',
-                            border: theme === 'light' ? '1px solid #f0abfc' : '1px solid var(--border-medium)',
-                            color: theme === 'light' ? '#86198f' : 'var(--text-primary)',
+                            color: theme === 'light' ? '#0f172a' : 'var(--text-primary)',
                           };
 
                       return (
