@@ -4,7 +4,9 @@ import { Phone, Lock, Eye, EyeOff, LogIn, ShieldCheck, AlertCircle } from 'lucid
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useTranslation } from '../../context/I18nContext';
+import { useTheme } from '../../context/ThemeContext';
 import { Navbar } from '../../components/layout/Navbar';
+import { AuthStripeBackground, AuthBrandWordmark, getAuthGlassCardStyle } from '../../components/layout/AuthStripeBackground';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { AppError } from '../../core/errors/AppError';
@@ -13,6 +15,8 @@ export const LoginPage: React.FC = () => {
   const { login } = useAuth();
   const { success, error } = useToast();
   const { t } = useTranslation();
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const navigate = useNavigate();
 
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -66,21 +70,25 @@ export const LoginPage: React.FC = () => {
 
       <div
         style={{
+          position: 'relative',
+          overflow: 'hidden',
           flex: 1,
           display: 'flex',
+          flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
           padding: 'clamp(24px, 5vw, 40px) clamp(14px, 4vw, 24px)',
         }}
       >
+        <AuthStripeBackground />
+        <AuthBrandWordmark isDark={isDark} />
         <div
-          className="card glass-panel"
+          className="card"
           style={{
             width: '100%',
             maxWidth: '440px',
             padding: 'clamp(20px, 4vw, 32px)',
-            boxShadow: 'var(--shadow-lg)',
-            border: '1px solid var(--border-medium)',
+            ...getAuthGlassCardStyle(isDark),
           }}
         >
           <div style={{ textAlign: 'center', marginBottom: '28px' }}>

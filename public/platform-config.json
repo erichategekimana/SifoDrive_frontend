@@ -1043,12 +1043,119 @@
     ]
   },
   "publicPartnerWithUs": {
+    "heroBadge": "STRATEGIC PARTNERSHIP ECOSYSTEM",
+    "heroBadgeRw": "UBUFATANYE BURAMBYE",
+    "heroTitle": "Partner with Sifo Drive to Modernize",
+    "heroTitleRw": "Fatanya na Sifo Drive Kwagura",
+    "heroHighlight": "Road Safety in Rwanda",
+    "heroHighlightRw": "Umutekano wo mu Muhanda",
+    "heroSubtitle": "Whether you represent a driving school, an accredited tutor, an enterprise fleet director, or a financial institution — collaborate with Rwanda’s premier road safety technology platform.",
+    "heroSubtitleRw": "Waba uhagarariye ishuri ryo gutwara ibinyabiziga, uri umwarimu w'umwuga, ukuriye imodoka z'akazi mu kigo, cyangwa uhagarariye ikigo cy'imari — dufatanye kubaka u Rwanda rufite abashoferi bazi amategeko kandi batekanye.",
+    "heroBtnText": "Apply for Partnership",
+    "heroBtnTextRw": "Tanga Ubusabe bwo Gufatanya",
+    "typesTitle": "Types of Partnership",
+    "typesTitleRw": "Ubwoko bw'Ubufatanye Dutanga",
+    "typesSubtitle": "Explore the different partnership pathways that fit your institutional or professional profile.",
+    "typesSubtitleRw": "Twakira amashuri yo gutwara ibinyabiziga, abarimu bigenga, ibigo bifite imodoka n'inzego z'imari.",
+    "partnershipTypes": [
+      {
+        "id": "driving_schools",
+        "icon": "building",
+        "color": "#0284c7",
+        "badge": "Driving Schools",
+        "badgeRw": "Amashuri yo Gutwara",
+        "title": "Licensed Driving Academies",
+        "titleRw": "Amashuri yo Gutwara Ibinyabiziga (Auto-Écoles)",
+        "desc": "Elevate your school’s pass rate to 98% with turnkey digital LMS, standardized police mock tests, real-time student tracking, and automated progress reports.",
+        "descRw": "Guhuza ishuri ryawe n'ikoranabuhanga rya Sifo Drive rigufasha kwigisha abanyeshuri amategeko 161, gukoresha ibizamini bya Polisi, no kongera umubare w'abatsinda kugera kuri 98%.",
+        "benefits": [
+          "Dedicated School Admin Dashboard with multi-branch management",
+          "400+ police mock exam bank with visual road diagrams",
+          "Wholesale volume credit pricing for student cohorts",
+          "Featured placement on Sifo Drive public academy directory"
+        ],
+        "benefitsRw": [
+          "Uburyo bw'ishuri (School Admin Dashboard) bwo gukurikirana abanyeshuri bose",
+          "Ibizamini 400+ bya Polisi bikorwa mu Kinyarwanda no mu Gifaransa",
+          "Kugabanyirizwa ibiciro bya sisitemu ku banyeshuri benshi (Bulk rates)",
+          "Kwamamazwa ku rubuga rwa Sifo Drive rukoreshwa n'ibihumbi by'abanyarwanda"
+        ]
+      },
+      {
+        "id": "certified_instructors",
+        "icon": "users",
+        "color": "#059669",
+        "badge": "Certified Instructors",
+        "badgeRw": "Abarimu b'Umwuga",
+        "title": "Independent Driving Instructors",
+        "titleRw": "Abarimu Bigenga b'Umwuga (Instructors)",
+        "desc": "Monetize your instructional expertise by receiving direct student referrals, private VIP lesson bookings, and test-day candidate dispatch.",
+        "descRw": "Kwinjiza amafaranga menshi no guhabwa abanyeshuri bakeneye kwigishwa gutwara imodoka aho batuye (VIP Tutor Dispatch) no kubaherekeza ku kibuga cy'ikizamini.",
+        "benefits": [
+          "Guaranteed candidate dispatch across Kigali districts",
+          "Digital session logging with GPS route verification",
+          "Regular pedagogy bootcamps and first-aid certification",
+          "Instructor liability protection and operational support"
+        ],
+        "benefitsRw": [
+          "Guhabwa abanyeshuri biteguye kwishyura mu gace utuyemo muri Kigali",
+          "Gukoresha porogaramu yacu mu gupima intambwe y'umunyeshuri (GPS log)",
+          "Amahugurwa ahoraho ku myigishirize igezweho n'ubutabazi bw'ibanze",
+          "Ubwishingizi n'ubufasha bwa tekiniki mu mikorere ya buri munsi"
+        ]
+      },
+      {
+        "id": "corporate_fleets",
+        "icon": "car",
+        "color": "#d97706",
+        "badge": "Corporate Fleets",
+        "badgeRw": "Ibigo n'Imodoka z'Akazi",
+        "title": "Corporate Fleets & Transport Operators",
+        "titleRw": "Ibigo By'Ubucuruzi & Imishinga (Corporate Fleets)",
+        "desc": "Protect your enterprise assets and brand reputation with rigorous driver safety screening, defensive driving workshops, and periodic risk audits.",
+        "descRw": "Gutoza abashoferi b'ikigo cyawe kugira imyitwarire itekanye mu muhanda, kugabanya impanuka, no kubungabunga ibinyabiziga (Eco-driving).",
+        "benefits": [
+          "Pre-hire driver skills auditing and reaction profiling",
+          "Tailored defensive driving and heavy downpour safety workshops",
+          "Eco-driving protocols to minimize fuel consumption & vehicle wear",
+          "Official institutional Safety Compliance Certificate for insurers"
+        ],
+        "benefitsRw": [
+          "Gupima ubumenyi n'imyitwarire y'abashoferi mbere yo kubaha akazi",
+          "Amahugurwa yo kwirinda impanuka no gutwara mu muhanda mugari nijoro",
+          "Kugabanya ikoreshwa rya peteroli n'amavuta binyuze muri Eco-driving",
+          "Raporo y'umutekano (Safety Audit Certificate) yemewe n'ibigo by'ubwishingizi"
+        ]
+      },
+      {
+        "id": "fintech_insurance",
+        "icon": "credit_card",
+        "color": "#7c3aed",
+        "badge": "FinTech & Insurance",
+        "badgeRw": "Banki & Ubwishingizi",
+        "title": "Financial, Banking & Insurance Partners",
+        "titleRw": "Ibigo by'Imari & Ubwishingizi (FinTech & Insurers)",
+        "desc": "Integrate seamless tuition installment micro-financing, digital MoMo/Card payments, and specialized test-day driver insurance products.",
+        "descRw": "Gufasha abanyeshuri kubona inguzanyo zo kwiga gutwara, kwishyura byoroshye na MoMo/Airtel Money, no gutanga ubwishingizi bw'ikizamini.",
+        "benefits": [
+          "Native checkout integration for mobile money and banking apps",
+          "Driver education installment micro-loans tailored for youth",
+          "Direct access to over 15,000+ new license seekers annually",
+          "Actuarially proven lower claim ratios among Sifo-certified drivers"
+        ],
+        "benefitsRw": [
+          "Kwinjiza serivisi zanyu z'imari mu buryo bwo kwishyura bwa Sifo Drive",
+          "Gutanga inguzanyo ntoya zo kwiga gutwara (Student Tuition Financing)",
+          "Gukorana n'isoko ry'abanyeshuri bashya barenga 15,000 buri mwaka",
+          "Kugabanya ingaruka z'impanuka ku banyamuryango banyu bahawe perimi"
+        ]
+      }
+    ],
     "agentFormEnabled": true,
     "agentFormFields": [
       "fullName",
       "phone",
       "email",
-      "nationalId",
       "businessName",
       "district",
       "sector",

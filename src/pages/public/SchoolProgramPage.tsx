@@ -8,7 +8,6 @@ import {
   School,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   Users,
   Info,
 } from 'lucide-react';
@@ -38,6 +37,20 @@ export const SchoolProgramPage: React.FC = () => {
   const sponsorsPartners = schoolProgramConfig.sponsorsPartners || DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS;
 
   const sponsorsScrollRef = useRef<HTMLDivElement | null>(null);
+  const [showSponsorArrows, setShowSponsorArrows] = useState(false);
+
+  const checkSponsorsOverflow = () => {
+    const el = sponsorsScrollRef.current;
+    if (!el) return;
+    setShowSponsorArrows(el.scrollWidth > el.clientWidth + 4);
+  };
+
+  useEffect(() => {
+    checkSponsorsOverflow();
+    window.addEventListener('resize', checkSponsorsOverflow);
+    return () => window.removeEventListener('resize', checkSponsorsOverflow);
+  }, [sponsorsPartners]);
+
   const scrollSponsors = (direction: 'left' | 'right') => {
     if (sponsorsScrollRef.current) {
       const scrollAmount = direction === 'left' ? -260 : 260;
@@ -46,23 +59,24 @@ export const SchoolProgramPage: React.FC = () => {
   };
 
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
   const [videoError, setVideoError] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  // Auto-advance slideshow
+  // Determine media for background
+  const hasCustomBg = Boolean(schoolProgramConfig.useCustomBackground);
+  const bgType = schoolProgramConfig.backgroundType || 'slideshow';
+
+  // Auto-advance slideshow reliably from initial mount
   useEffect(() => {
-    if (!schoolProgramConfig.useCustomBackground) return;
-    if (schoolProgramConfig.backgroundType !== 'slideshow') return;
-    if (slides.length <= 1 || isPaused) return;
+    if (!hasCustomBg || bgType !== 'slideshow' || slides.length <= 1) return;
 
     const intervalTime = (schoolProgramConfig.slideshowInterval || 8) * 1000;
-    const timer = setInterval(() => {
+    const timer = window.setTimeout(() => {
       setCurrentSlideIndex((prev) => (prev + 1) % slides.length);
     }, intervalTime);
 
-    return () => clearInterval(timer);
-  }, [schoolProgramConfig.useCustomBackground, schoolProgramConfig.backgroundType, schoolProgramConfig.slideshowInterval, slides.length, isPaused]);
+    return () => window.clearTimeout(timer);
+  }, [hasCustomBg, bgType, schoolProgramConfig.slideshowInterval, slides.length, currentSlideIndex]);
 
   // Restart video playback when slide or background source changes
   useEffect(() => {
@@ -99,10 +113,6 @@ export const SchoolProgramPage: React.FC = () => {
       : (p.highlights && p.highlights.length > 0 ? p.highlights : p.highlightsRw),
   }));
 
-  // Determine media for background
-  const hasCustomBg = Boolean(schoolProgramConfig.useCustomBackground);
-  const bgType = schoolProgramConfig.backgroundType || 'slideshow';
-
   const isVideoMedia =
     hasCustomBg &&
     (bgType === 'video' || (bgType === 'slideshow' && activeSlide?.mediaType === 'video'));
@@ -124,8 +134,6 @@ export const SchoolProgramPage: React.FC = () => {
 
       {/* ── HERO SECTION WITH ALU-STYLE INDEPENDENT BACKGROUND ── */}
       <section
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
         style={{
           position: 'relative',
           width: '100%',
@@ -337,7 +345,6 @@ export const SchoolProgramPage: React.FC = () => {
                     boxShadow: '0 4px 15px rgba(0, 0, 0, 0.25)',
                   }}
                 >
-                  <Sparkles size={16} color="#34d399" />
                   <span>{isRw ? (activeSlide.badgeRw || activeSlide.badge) : (activeSlide.badge || activeSlide.badgeRw)}</span>
                 </div>
               )}
@@ -372,35 +379,43 @@ export const SchoolProgramPage: React.FC = () => {
                 {isRw ? (activeSlide?.descriptionRw || activeSlide?.description) : (activeSlide?.description || activeSlide?.descriptionRw)}
               </p>
 
-              {/* Call To Action Buttons */}
+              {/* Call To Action Buttons (Consistent across all slides) */}
               <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <a
-                  href={activeSlide?.primaryBtnLink || '/partner-with-us#enroll-institution'}
-                  className="btn btn-primary"
+                <Link
+                  to="/register"
                   style={{
-                    padding: 'clamp(12px, 2vw, 16px) clamp(20px, 4vw, 36px)',
-                    fontSize: 'clamp(0.95rem, 2vw, 1.08rem)',
-                    fontWeight: 800,
+                    padding: 'clamp(12px, 2vw, 15px) clamp(22px, 3.5vw, 30px)',
+                    fontSize: 'clamp(0.95rem, 1.8vw, 1rem)',
+                    fontWeight: 700,
                     borderRadius: '12px',
-                    background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-                    border: '1px solid rgba(255, 255, 255, 0.25)',
-                    boxShadow: '0 10px 25px rgba(2, 132, 199, 0.4)',
+                    background: '#0284c7',
+                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                    boxShadow: '0 8px 20px rgba(2, 132, 199, 0.35)',
                     color: '#ffffff',
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
                     gap: '10px',
                     textDecoration: 'none',
+                    transition: 'all 0.2s ease',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = '#0369a1';
+                    e.currentTarget.style.transform = 'translateY(-1px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = '#0284c7';
+                    e.currentTarget.style.transform = 'translateY(0)';
                   }}
                 >
-                  <span>{isRw ? (activeSlide?.primaryBtnTextRw || 'Iyandikishe nk\'Ishuri') : (activeSlide?.primaryBtnText || 'Register Your School')}</span>
+                  <span>{isRw ? 'Iyandikishe Ubu' : 'Register Now'}</span>
                   <ArrowRight size={18} />
-                </a>
+                </Link>
 
                 <a
-                  href={activeSlide?.secondaryBtnLink || '#pillars'}
+                  href="#pillars"
                   style={{
-                    padding: 'clamp(12px, 2vw, 16px) clamp(20px, 4vw, 30px)',
-                    fontSize: 'clamp(0.95rem, 2vw, 1.05rem)',
+                    padding: 'clamp(12px, 2vw, 15px) clamp(22px, 3.5vw, 30px)',
+                    fontSize: 'clamp(0.95rem, 1.8vw, 1rem)',
                     fontWeight: 700,
                     borderRadius: '12px',
                     background: 'rgba(255, 255, 255, 0.12)',
@@ -408,7 +423,7 @@ export const SchoolProgramPage: React.FC = () => {
                     WebkitBackdropFilter: 'blur(10px)',
                     border: '1px solid rgba(255, 255, 255, 0.3)',
                     color: '#ffffff',
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
                     gap: '8px',
                     textDecoration: 'none',
@@ -416,12 +431,14 @@ export const SchoolProgramPage: React.FC = () => {
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.background = 'rgba(255, 255, 255, 0.22)';
+                    e.currentTarget.style.transform = 'translateY(-1px)';
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)';
+                    e.currentTarget.style.transform = 'translateY(0)';
                   }}
                 >
-                  <span>{isRw ? (activeSlide?.secondaryBtnTextRw || 'Reba Gahunda z\'Amasomo') : (activeSlide?.secondaryBtnText || 'Explore Academic Pillars')}</span>
+                  <span>{isRw ? 'Reba Gahunda z\'Amasomo' : 'Explore Academic Pillars'}</span>
                 </a>
               </div>
             </div>
@@ -548,25 +565,27 @@ export const SchoolProgramPage: React.FC = () => {
               </div>
             )}
 
-            {/* Bottom Accent Strip (Inspired by ALU's Bottom Graphic Banner) */}
+            {/* Bottom Accent Strip (Light Low-Opacity Red Bar) */}
             {(bottomStrip.enabled ?? true) && (
               <div
                 style={{
                   width: '100%',
-                  background: 'linear-gradient(90deg, #0284c7 0%, #0284c7 75%, #ef4444 92%, #dc2626 100%)',
-                  padding: '16px 24px',
+                  background: isDark ? 'rgba(220, 38, 38, 0.14)' : 'rgba(254, 242, 242, 0.96)',
+                  backdropFilter: 'blur(8px)',
+                  borderTop: isDark ? '1px solid rgba(248, 113, 113, 0.22)' : '1px solid rgba(220, 38, 38, 0.16)',
+                  borderBottom: isDark ? '1px solid rgba(248, 113, 113, 0.18)' : '1px solid rgba(220, 38, 38, 0.12)',
+                  padding: '14px 24px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-around',
                   flexWrap: 'wrap',
                   gap: '16px',
-                  color: '#ffffff',
-                  boxShadow: '0 -4px 20px rgba(0, 0, 0, 0.3)',
+                  color: isDark ? '#f8fafc' : '#1e293b',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <School size={20} color="#ffffff" />
-                  <span style={{ fontSize: '0.88rem', fontWeight: 700 }}>
+                  <School size={19} color={isDark ? '#f87171' : '#dc2626'} />
+                  <span style={{ fontSize: '0.88rem', fontWeight: 600, letterSpacing: '0.01em' }}>
                     {isRw
                       ? (bottomStrip.academiesCountTextRw || 'Amashuri 40+ Yemewe mu Gihugu')
                       : (bottomStrip.academiesCountText || '40+ Accredited Driving Academies')}
@@ -574,8 +593,8 @@ export const SchoolProgramPage: React.FC = () => {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <Users size={20} color="#ffffff" />
-                  <span style={{ fontSize: '0.88rem', fontWeight: 700 }}>
+                  <Users size={19} color={isDark ? '#f87171' : '#dc2626'} />
+                  <span style={{ fontSize: '0.88rem', fontWeight: 600, letterSpacing: '0.01em' }}>
                     {isRw
                       ? (bottomStrip.candidatesCountTextRw || 'Abanyeshuri 15,000+ Biyandikishije')
                       : (bottomStrip.candidatesCountText || '15,000+ Candidates Enrolled')}
@@ -586,13 +605,13 @@ export const SchoolProgramPage: React.FC = () => {
                   to={bottomStrip.actionLink || '/register'}
                   style={{
                     fontSize: '0.84rem',
-                    fontWeight: 800,
-                    color: '#ffffff',
+                    fontWeight: 700,
+                    color: isDark ? '#fecaca' : '#b91c1c',
                     textDecoration: 'none',
-                    background: 'rgba(0, 0, 0, 0.25)',
-                    padding: '6px 16px',
+                    background: isDark ? 'rgba(220, 38, 38, 0.2)' : '#ffffff',
+                    padding: '7px 18px',
                     borderRadius: '999px',
-                    border: '1px solid rgba(255, 255, 255, 0.3)',
+                    border: isDark ? '1px solid rgba(248, 113, 113, 0.32)' : '1px solid rgba(220, 38, 38, 0.22)',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px',
@@ -600,11 +619,11 @@ export const SchoolProgramPage: React.FC = () => {
                     cursor: 'pointer',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.background = 'rgba(0, 0, 0, 0.45)';
+                    e.currentTarget.style.background = isDark ? 'rgba(220, 38, 38, 0.32)' : '#fee2e2';
                     e.currentTarget.style.transform = 'translateY(-1px)';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'rgba(0, 0, 0, 0.25)';
+                    e.currentTarget.style.background = isDark ? 'rgba(220, 38, 38, 0.2)' : '#ffffff';
                     e.currentTarget.style.transform = 'translateY(0)';
                   }}
                 >
@@ -1014,22 +1033,50 @@ export const SchoolProgramPage: React.FC = () => {
         </section>
       )}
 
-      {/* Sponsors & Strategic Partners Section (Unified Row, Horizontally Displayed Full Bleed Edge-to-Edge) */}
+      {/* Sponsors & Strategic Partners Section */}
       {sponsorsPartners?.enabled !== false && (
         <section
           id="sponsors-partners"
           style={{
-            padding: '48px 0',
+            padding: 'clamp(36px, 5vw, 52px) clamp(14px, 4vw, 24px)',
             width: '100%',
-            maxWidth: '100%',
-            margin: '0',
             position: 'relative',
             overflow: 'hidden',
             boxSizing: 'border-box',
-            background: 'linear-gradient(108deg, #0284c7 0%, #0284c7 calc(70% - 3px), #ffffff calc(70% - 3px), #ffffff calc(70% + 3px), #dc2626 calc(70% + 3px), #dc2626 100%)',
-            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 30px -10px rgba(0, 0, 0, 0.35)',
+            backgroundColor: '#075985',
+            backgroundImage: 'linear-gradient(180deg, rgba(2, 132, 199, 0.88) 0%, rgba(7, 89, 133, 0.96) 100%)',
+            borderTop: '1px solid rgba(255, 255, 255, 0.16)',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.16)',
           }}
         >
+          {/* Subtle Tiny White Zigzag Pattern Overlay */}
+          <svg
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              pointerEvents: 'none',
+              zIndex: 0,
+            }}
+          >
+            <defs>
+              <pattern id="partners-zigzag" width="28" height="16" patternUnits="userSpaceOnUse">
+                <path
+                  d="M0 11 L7 4 L14 11 L21 4 L28 11"
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="1.1"
+                  strokeOpacity="0.09"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#partners-zigzag)" />
+          </svg>
+
           {(() => {
             const allItems = (sponsorsPartners.items && sponsorsPartners.items.length > 0)
               ? sponsorsPartners.items
@@ -1041,159 +1088,174 @@ export const SchoolProgramPage: React.FC = () => {
             if (allItems.length === 0) return null;
 
             return (
-              <div style={{ position: 'relative', width: '100%' }}>
-                {/* Horizontal Scroll Controls (Floating circular chevrons - only when multiple items exist) */}
-                {allItems.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => scrollSponsors('left')}
-                      style={{
-                        position: 'absolute',
-                        left: '20px',
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        zIndex: 20,
-                        width: '44px',
-                        height: '44px',
-                        borderRadius: '50%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        border: isDark ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid #cbd5e1',
-                        background: isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.96)',
-                        backdropFilter: 'blur(10px)',
-                        boxShadow: isDark
-                          ? '0 8px 24px rgba(0, 0, 0, 0.7)'
-                          : '0 6px 20px rgba(0, 0, 0, 0.15)',
-                        color: isDark ? '#ffffff' : '#0f172a',
-                        cursor: 'pointer',
-                        transition: 'transform 0.18s ease, background 0.18s ease',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
-                      }}
-                      title="Scroll left"
-                      aria-label="Scroll left"
-                    >
-                      <ChevronLeft size={22} />
-                    </button>
+              <div style={{ maxWidth: '1200px', margin: '0 auto', position: 'relative', zIndex: 1 }}>
+                <div style={{ textAlign: 'center', marginBottom: '22px' }}>
+                  <p
+                    style={{
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.1em',
+                      color: 'rgba(255, 255, 255, 0.82)',
+                      margin: 0,
+                    }}
+                  >
+                    {isRw ? 'ABAFATANYABIKORWA N\'IBIGO' : 'TRUSTED PARTNERS & INSTITUTIONS'}
+                  </p>
+                </div>
 
-                    <button
-                      type="button"
-                      onClick={() => scrollSponsors('right')}
-                      style={{
-                        position: 'absolute',
-                        right: '20px',
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        zIndex: 20,
-                        width: '44px',
-                        height: '44px',
-                        borderRadius: '50%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        border: isDark ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid #cbd5e1',
-                        background: isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.96)',
-                        backdropFilter: 'blur(10px)',
-                        boxShadow: isDark
-                          ? '0 8px 24px rgba(0, 0, 0, 0.7)'
-                          : '0 6px 20px rgba(0, 0, 0, 0.15)',
-                        color: isDark ? '#ffffff' : '#0f172a',
-                        cursor: 'pointer',
-                        transition: 'transform 0.18s ease, background 0.18s ease',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
-                      }}
-                      title="Scroll right"
-                      aria-label="Scroll right"
-                    >
-                      <ChevronRight size={22} />
-                    </button>
-                  </>
-                )}
-
-                {/* Horizontal Row: Stretches all the way to both left & right edges, centralized contents */}
-                <div
-                  ref={sponsorsScrollRef}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'row',
-                    gap: '48px',
-                    alignItems: 'center',
-                    overflowX: 'auto',
-                    padding: '16px clamp(48px, 8vw, 72px)',
-                    scrollBehavior: 'smooth',
-                    scrollbarWidth: 'none',
-                    msOverflowStyle: 'none',
-                    WebkitOverflowScrolling: 'touch',
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    justifyContent: allItems.length <= 4 ? 'safe center' : 'flex-start',
-                  }}
-                >
-                  {allItems.map((item) => (
-                    <div
-                      key={item.id}
-                      style={{
-                        flex: '0 0 auto',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '12px',
-                        minWidth: '130px',
-                        maxWidth: '200px',
-                        textAlign: 'center',
-                      }}
-                    >
-                      <div
+                <div style={{ position: 'relative', width: '100%' }}>
+                  {/* Horizontal Scroll Controls (shown only when items overflow horizontally) */}
+                  {showSponsorArrows && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => scrollSponsors('left')}
                         style={{
-                          height: '56px',
-                          width: '160px',
+                          position: 'absolute',
+                          left: '4px',
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          zIndex: 20,
+                          width: '38px',
+                          height: '38px',
+                          borderRadius: '50%',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                        }}
-                      >
-                        {item.logoUrl ? (
-                          <img
-                            src={item.logoUrl}
-                            alt={item.name}
-                            style={{
-                              maxHeight: '100%',
-                              maxWidth: '100%',
-                              objectFit: 'contain',
-                              display: 'block',
-                            }}
-                          />
-                        ) : (
-                          <Building2 size={42} style={{ color: '#ffffff', opacity: 0.9 }} />
-                        )}
-                      </div>
-                      <span
-                        style={{
-                          fontSize: '0.88rem',
-                          fontWeight: 400,
+                          border: '1px solid rgba(255, 255, 255, 0.28)',
+                          background: 'rgba(15, 23, 42, 0.45)',
+                          backdropFilter: 'blur(8px)',
+                          boxShadow: '0 4px 14px rgba(0, 0, 0, 0.25)',
                           color: '#ffffff',
-                          textShadow: '0 1px 3px rgba(0, 0, 0, 0.45)',
-                          lineHeight: 1.35,
+                          cursor: 'pointer',
+                          transition: 'transform 0.18s ease',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.transform = 'translateY(-50%) scale(1.08)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
+                        }}
+                        title="Scroll left"
+                        aria-label="Scroll left"
+                      >
+                        <ChevronLeft size={19} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => scrollSponsors('right')}
+                        style={{
+                          position: 'absolute',
+                          right: '4px',
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          zIndex: 20,
+                          width: '38px',
+                          height: '38px',
+                          borderRadius: '50%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          border: '1px solid rgba(255, 255, 255, 0.28)',
+                          background: 'rgba(15, 23, 42, 0.45)',
+                          backdropFilter: 'blur(8px)',
+                          boxShadow: '0 4px 14px rgba(0, 0, 0, 0.25)',
+                          color: '#ffffff',
+                          cursor: 'pointer',
+                          transition: 'transform 0.18s ease',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.transform = 'translateY(-50%) scale(1.08)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
+                        }}
+                        title="Scroll right"
+                        aria-label="Scroll right"
+                      >
+                        <ChevronRight size={19} />
+                      </button>
+                    </>
+                  )}
+
+                  {/* Borderless Partner Items directly on Blue Surface */}
+                  <div
+                    ref={sponsorsScrollRef}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'row',
+                      gap: '44px',
+                      alignItems: 'center',
+                      overflowX: 'auto',
+                      padding: showSponsorArrows ? '8px 48px' : '8px 12px',
+                      scrollBehavior: 'smooth',
+                      scrollbarWidth: 'none',
+                      msOverflowStyle: 'none',
+                      WebkitOverflowScrolling: 'touch',
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      justifyContent: showSponsorArrows ? 'flex-start' : 'center',
+                    }}
+                  >
+                    {allItems.map((item) => (
+                      <div
+                        key={item.id}
+                        style={{
+                          flex: '0 0 auto',
+                          minWidth: '150px',
+                          maxWidth: '210px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '10px',
                           textAlign: 'center',
-                          wordBreak: 'break-word',
                         }}
                       >
-                        {item.name}
-                      </span>
-                    </div>
-                  ))}
+                        <div
+                          style={{
+                            height: '52px',
+                            width: '150px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {item.logoUrl ? (
+                            <img
+                              src={item.logoUrl}
+                              alt={item.name}
+                              onLoad={checkSponsorsOverflow}
+                              style={{
+                                maxHeight: '100%',
+                                maxWidth: '140px',
+                                objectFit: 'contain',
+                                borderRadius: '8px',
+                                display: 'block',
+                              }}
+                            />
+                          ) : (
+                            <Building2 size={34} style={{ color: '#ffffff', opacity: 0.92 }} />
+                          )}
+                        </div>
+                        <span
+                          style={{
+                            fontSize: '0.88rem',
+                            fontWeight: 200,
+                            color: '#ffffff',
+                            textShadow: '0 1px 3px rgba(0, 0, 0, 0.35)',
+                            lineHeight: 1.35,
+                            textAlign: 'center',
+                            wordBreak: 'break-word',
+                          }}
+                        >
+                          {item.name}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             );

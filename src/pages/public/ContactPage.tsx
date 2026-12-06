@@ -204,7 +204,6 @@ export const ContactPage: React.FC = () => {
   const activeContactCards = (contactConfig.contactCards || DEFAULT_CONTACT_CARDS).filter((c) => c.enabled !== false);
   const activeSocialLinks = (contactConfig.socialLinks || DEFAULT_SOCIAL_LINKS).filter((s) => s.enabled !== false);
   const teamMembers = contactConfig.teamMembers || DEFAULT_TEAM_MEMBERS;
-  const whatsappClean = (contactConfig.whatsappNumber || '250788123456').replace(/[^0-9]/g, '');
 
   return (
     <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
@@ -250,7 +249,7 @@ export const ContactPage: React.FC = () => {
               fontSize: 'clamp(0.98rem, 2.2vw, 1.14rem)',
               color: isDark ? '#cbd5e1' : '#334155',
               maxWidth: '760px',
-              margin: '0 auto 32px auto',
+              margin: '0 auto',
               lineHeight: 1.7,
             }}
           >
@@ -258,43 +257,6 @@ export const ContactPage: React.FC = () => {
               ? contactConfig.heroSubtitleRw || DEFAULT_PUBLIC_CONTACT.heroSubtitleRw
               : contactConfig.heroSubtitle || DEFAULT_PUBLIC_CONTACT.heroSubtitle}
           </p>
-
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '14px', flexWrap: 'wrap' }}>
-            <a
-              href={`https://wa.me/${whatsappClean}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-primary"
-              style={{
-                padding: 'clamp(12px, 2.5vw, 14px) clamp(20px, 4vw, 32px)',
-                fontSize: 'clamp(0.95rem, 2vw, 1.05rem)',
-                fontWeight: 700,
-                borderRadius: 'var(--radius-xl)',
-                maxWidth: '100%',
-                whiteSpace: 'normal',
-                textAlign: 'center',
-              }}
-            >
-              <MessageSquare size={18} style={{ flexShrink: 0 }} />
-              <span>{isRw ? contactConfig.whatsappBtnTextRw || 'Vugana Natwe kuri WhatsApp' : contactConfig.whatsappBtnText || 'Chat on WhatsApp'}</span>
-            </a>
-            <a
-              href={`tel:${(contactConfig.phone || '+250788123456').replace(/\s+/g, '')}`}
-              className="btn btn-secondary"
-              style={{
-                padding: 'clamp(12px, 2.5vw, 14px) clamp(20px, 4vw, 28px)',
-                fontSize: 'clamp(0.95rem, 2vw, 1.05rem)',
-                fontWeight: 600,
-                borderRadius: 'var(--radius-xl)',
-                maxWidth: '100%',
-                whiteSpace: 'normal',
-                textAlign: 'center',
-              }}
-            >
-              <Phone size={18} style={{ flexShrink: 0 }} />
-              <span>{contactConfig.phone || '+250 788 123 456'}</span>
-            </a>
-          </div>
         </div>
       </section>
 
