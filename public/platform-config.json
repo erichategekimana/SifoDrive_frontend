@@ -100,7 +100,157 @@
     "phone": "+250 788 123 457",
     "email": "support@sifodrive.rw",
     "brandDescription": "Rwanda's leading digital driving academy. Preparing future drivers with high-standard theory, live tutoring, and seamless Irembo driving test booking concierge.",
-    "brandDescriptionRw": "Ishuri Rikuru ry'Ikoranabuhanga ryo Gutwara Ibinyabiziga mu Rwanda. Ritegura abanyeshuri kwiga amategeko y'umuhanda, amasomo y'imbonankubone, no kwiyandikisha ku kizamini kuri Irembo."
+    "brandDescriptionRw": "Ishuri Rikuru ry'Ikoranabuhanga ryo Gutwara Ibinyabiziga mu Rwanda. Ritegura abanyeshuri kwiga amategeko y'umuhanda, amasomo y'imbonankubone, no kwiyandikisha ku kizamini kuri Irembo.",
+    "heroTitle": "We Are Here For You:",
+    "heroTitleRw": "Duhari Ku bwawe:",
+    "heroHighlight": "Connect with our Team",
+    "heroHighlightRw": "Twandikire Uyu Munsi",
+    "heroSubtitle": "Whether you have inquiries regarding the provisional traffic theory tests, package activations, concierge bookings, or institutional partnerships — our dedicated support desk is available.",
+    "heroSubtitleRw": "Waba ufite ikibazo ku kizamini cy'agateganyo, ukeneye kumenya ibiciro by'amasomo, wifuza serivisi ya Concierge, cyangwa ushaka gusura ibiro byacu i Remera — twiteguye kugufasha.",
+    "whatsappNumber": "250788123456",
+    "whatsappBtnText": "Chat on WhatsApp",
+    "whatsappBtnTextRw": "Vugana Natwe kuri WhatsApp",
+    "contactCards": [
+      {
+        "id": "card-location",
+        "icon": "map_pin",
+        "color": "#0284c7",
+        "title": "Kigali Main Campus",
+        "titleRw": "Ibiro Bikuru (Headquarters)",
+        "line1": "KN 3 Rd, Remera (Near Amahoro Stadium)",
+        "line1Rw": "KN 3 Rd, Remera (Hafi ya Sitade Amahoro)",
+        "line2": "Gasabo District, Kigali, Rwanda",
+        "line2Rw": "Akarere ka Gasabo, Kigali, u Rwanda",
+        "enabled": true
+      },
+      {
+        "id": "card-phones",
+        "icon": "phone",
+        "color": "#059669",
+        "title": "Direct Phone Lines",
+        "titleRw": "Telefone z'Ubufasha",
+        "line1": "+250 788 123 456 (General & Admissions)",
+        "line1Rw": "+250 788 123 456 (Amakuru & Kwiyandikisha)",
+        "line2": "+250 788 654 321 (Test Day Hotline)",
+        "line2Rw": "+250 788 654 321 (Umurongo w'Ikizamini)",
+        "enabled": true
+      },
+      {
+        "id": "card-emails",
+        "icon": "mail",
+        "color": "#d97706",
+        "title": "Official Email",
+        "titleRw": "Imeri Zizewe",
+        "line1": "support@sifodrive.rw",
+        "line1Rw": "support@sifodrive.rw",
+        "line2": "partnerships@sifodrive.rw",
+        "line2Rw": "partnerships@sifodrive.rw",
+        "enabled": true
+      },
+      {
+        "id": "card-hours",
+        "icon": "clock",
+        "color": "#7c3aed",
+        "title": "Operating Hours",
+        "titleRw": "Amasaha y'Akazi",
+        "line1": "Monday - Saturday: 07:00 AM - 08:00 PM",
+        "line1Rw": "Kuwa Mbere - Kuwa Gatandatu: 07:00 - 20:00",
+        "line2": "Sunday: 09:00 AM - 05:00 PM",
+        "line2Rw": "Ku Cyumweru: 09:00 - 17:00",
+        "enabled": true
+      }
+    ],
+    "socialLinksEnabled": true,
+    "socialLinksTitle": "Follow Us",
+    "socialLinksTitleRw": "Dukurikire ku Mbuga Nkoranyambaga",
+    "socialLinksSubtitle": "Stay connected for daily traffic law tips, exam schedules, and announcements.",
+    "socialLinksSubtitleRw": "Kurikira amakuru ya buri munsi ku mategeko y'umuhanda n'amatariki y'ibizamini.",
+    "socialLinks": [
+      {
+        "id": "soc-wa",
+        "platform": "whatsapp",
+        "label": "WhatsApp",
+        "handle": "+250 788 123 456",
+        "url": "https://wa.me/250788123456",
+        "enabled": true
+      },
+      {
+        "id": "soc-fb",
+        "platform": "facebook",
+        "label": "Facebook",
+        "handle": "@sifodrive",
+        "url": "https://facebook.com/sifodrive",
+        "enabled": true
+      },
+      {
+        "id": "soc-ig",
+        "platform": "instagram",
+        "label": "Instagram",
+        "handle": "@sifodrive.rw",
+        "url": "https://instagram.com/sifodrive.rw",
+        "enabled": true
+      },
+      {
+        "id": "soc-x",
+        "platform": "x",
+        "label": "X (Twitter)",
+        "handle": "@sifodrive_rw",
+        "url": "https://x.com/sifodrive_rw",
+        "enabled": true
+      },
+      {
+        "id": "soc-yt",
+        "platform": "youtube",
+        "label": "YouTube",
+        "handle": "Sifo Drive Rwanda",
+        "url": "https://youtube.com/@sifodrive",
+        "enabled": true
+      }
+    ],
+    "teamEnabled": true,
+    "teamTitle": "Meet the Team",
+    "teamTitleRw": "Menya Itsinda Ryacu",
+    "teamSubtitle": "Dedicated specialists ready to guide your licensing and training journey.",
+    "teamSubtitleRw": "Abahanga biteguye kugufasha mu rugendo rwo kwiga no kubona uruhushya.",
+    "teamMembers": [
+      {
+        "id": "team-1",
+        "name": "Jean Paul Habimana",
+        "role": "Head of Training & Compliance",
+        "roleRw": "Umuyobozi w'Amasomo n'Amategeko",
+        "bio": "Leads curriculum quality, traffic law updates, and driving academy partnerships.",
+        "bioRw": "Ayobora ireme ry'amasomo, ivugurura ry'amategeko y'umuhanda, n'ubufatanye n'amashuri.",
+        "email": "training@sifodrive.rw",
+        "photoUrl": "/uploads/school-program/1796531410722_Screenshot_from_2026-01-12_10-53-22.jpg"
+      },
+      {
+        "id": "team-2",
+        "name": "Marie Claire Mukamana",
+        "role": "Client Support & Concierge Lead",
+        "roleRw": "Umuyobozi w'Ubufasha n'Abakiriya",
+        "bio": "Coordinates candidate exam bookings, Irembo concierge requests, and student support.",
+        "bioRw": "Ahagarariye kwandikisha abakandida kuri Irembo n'ubufasha bw'abanyeshuri.",
+        "email": "support@sifodrive.rw"
+      },
+      {
+        "id": "team-3",
+        "name": "Eric Ndayisenga",
+        "role": "Partnerships & Field Agents",
+        "roleRw": "Umuyobozi w'Abahuzabikorwa",
+        "bio": "Supports field agents, institutional onboarding, and regional testing centers.",
+        "bioRw": "Afasha abahuzabikorwa (Agents) n'ibigo bishya byinjira muri sisitemu.",
+        "email": "partnerships@sifodrive.rw"
+      }
+    ],
+    "directMessageEnabled": true,
+    "directMessageTitle": "Send Direct Message",
+    "directMessageTitleRw": "Tumenyeshe Icyo Tugufasha",
+    "directMessageSubtitle": "Leave us a note below and our client happiness team will respond via phone or email.",
+    "directMessageSubtitleRw": "Uzuza ubutumwa bwawe hano munsi, itsinda rishinzwe abakiriya riragusubiza mu mwanya muto.",
+    "directMessageBtnText": "Submit",
+    "directMessageBtnTextRw": "Ohereza",
+    "directMessageSuccessTitle": "Message Sent Successfully!",
+    "directMessageSuccessTitleRw": "Ubutumwa bwawe bwakiriwe!"
   },
   "publicLegal": {
     "privacyPolicy": "Privacy Policy",

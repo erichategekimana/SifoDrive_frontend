@@ -41,6 +41,51 @@ export interface PublicAboutUsConfig {
   whoWeAreDescRw: string;
 }
 
+export interface ContactInfoCardItem {
+  id: string;
+  icon: 'map_pin' | 'phone' | 'mail' | 'clock' | 'globe' | 'message';
+  color: string;
+  title: string;
+  titleRw: string;
+  line1: string;
+  line1Rw?: string;
+  line2: string;
+  line2Rw?: string;
+  enabled: boolean;
+}
+
+export type SocialPlatformType =
+  | 'whatsapp'
+  | 'facebook'
+  | 'instagram'
+  | 'x'
+  | 'youtube'
+  | 'linkedin'
+  | 'tiktok'
+  | 'telegram'
+  | 'website';
+
+export interface SocialPlatformItem {
+  id: string;
+  platform: SocialPlatformType;
+  label: string;
+  handle: string;
+  url: string;
+  enabled: boolean;
+}
+
+export interface ContactTeamMember {
+  id: string;
+  name: string;
+  role: string;
+  roleRw: string;
+  bio: string;
+  bioRw: string;
+  photoUrl: string;
+  email?: string;
+  phone?: string;
+}
+
 export interface PublicContactConfig {
   address: string;
   addressRw: string;
@@ -48,6 +93,37 @@ export interface PublicContactConfig {
   email: string;
   brandDescription?: string;
   brandDescriptionRw?: string;
+  heroTitle?: string;
+  heroTitleRw?: string;
+  heroHighlight?: string;
+  heroHighlightRw?: string;
+  heroSubtitle?: string;
+  heroSubtitleRw?: string;
+  whatsappNumber?: string;
+  whatsappBtnText?: string;
+  whatsappBtnTextRw?: string;
+  contactCards?: ContactInfoCardItem[];
+  socialLinksEnabled?: boolean;
+  socialLinksTitle?: string;
+  socialLinksTitleRw?: string;
+  socialLinksSubtitle?: string;
+  socialLinksSubtitleRw?: string;
+  socialLinks?: SocialPlatformItem[];
+  teamEnabled?: boolean;
+  teamTitle?: string;
+  teamTitleRw?: string;
+  teamSubtitle?: string;
+  teamSubtitleRw?: string;
+  teamMembers?: ContactTeamMember[];
+  directMessageEnabled?: boolean;
+  directMessageTitle?: string;
+  directMessageTitleRw?: string;
+  directMessageSubtitle?: string;
+  directMessageSubtitleRw?: string;
+  directMessageBtnText?: string;
+  directMessageBtnTextRw?: string;
+  directMessageSuccessTitle?: string;
+  directMessageSuccessTitleRw?: string;
 }
 
 export interface PublicLegalConfig {
@@ -391,7 +467,36 @@ export interface PartnerInstitutionSubmission {
   createdAt: string;
 }
 
+export interface PartnerTypeItem {
+  id: string;
+  icon: 'building' | 'users' | 'car' | 'credit_card' | 'handshake' | 'award';
+  color: string;
+  badge: string;
+  badgeRw: string;
+  title: string;
+  titleRw: string;
+  desc: string;
+  descRw: string;
+  benefits: string[];
+  benefitsRw: string[];
+}
+
 export interface PublicPartnerWithUsConfig {
+  heroBadge?: string;
+  heroBadgeRw?: string;
+  heroTitle?: string;
+  heroTitleRw?: string;
+  heroHighlight?: string;
+  heroHighlightRw?: string;
+  heroSubtitle?: string;
+  heroSubtitleRw?: string;
+  heroBtnText?: string;
+  heroBtnTextRw?: string;
+  typesTitle?: string;
+  typesTitleRw?: string;
+  typesSubtitle?: string;
+  typesSubtitleRw?: string;
+  partnershipTypes?: PartnerTypeItem[];
   agentFormEnabled?: boolean;
   agentFormFields?: AgentApplicationFieldKey[];
   institutionFormEnabled?: boolean;
