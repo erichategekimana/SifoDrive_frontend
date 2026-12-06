@@ -236,6 +236,45 @@ export const StartExamPage: React.FC = () => {
     };
   }, [activePhone, loadCandidateData]);
 
+  // 5-hour Ready Room inactivity/idle timeout
+  useEffect(() => {
+    const IDLE_TIMEOUT_MS = 5 * 60 * 60 * 1000;
+    let idleTimer: number;
+
+    const clearCandidateSession = () => {
+      try {
+        sessionStorage.removeItem('sifo_candidate_access_token');
+        localStorage.removeItem('sifo_candidate_access_token');
+        if (activePhone) {
+          sessionStorage.removeItem(`sifo_candidate_token_${activePhone}`);
+          localStorage.removeItem(`sifo_candidate_token_${activePhone}`);
+        }
+      } catch {}
+    };
+
+    const resetIdleTimer = () => {
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        clearCandidateSession();
+        toastError(
+          language === 'rw'
+            ? 'Igihe cyo kuba mu cyumba cy\'ikizamini cyarangiye kubera kutagikoresha. Nyamuneka ongera wemeze nimero yawe.'
+            : 'Ready Room session expired after 5 hours of inactivity. Please verify again.'
+        );
+        navigate(`/pricing?lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}`, { replace: true });
+      }, IDLE_TIMEOUT_MS);
+    };
+
+    const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'];
+    events.forEach((evt) => window.addEventListener(evt, resetIdleTimer, { passive: true }));
+    resetIdleTimer();
+
+    return () => {
+      window.clearTimeout(idleTimer);
+      events.forEach((evt) => window.removeEventListener(evt, resetIdleTimer));
+    };
+  }, [activePhone, language, theme, navigate, toastError]);
+
   // Launch exam in new tab and auto deduct remaining attempts without overwriting current page
   const handleStartExam = async () => {
     const targetPhone = activePhone.trim() || user?.phoneNumber || '';
@@ -273,11 +312,12 @@ export const StartExamPage: React.FC = () => {
         } catch {}
       }
 
-      // Launch exam on new tab with candidate language and session authorization token (phone stored in localStorage)
+      // Launch exam on new tab with candidate language and one-time launch token (phone stored in localStorage)
       try {
         localStorage.setItem('sifo_last_candidate_phone', targetPhone);
       } catch {}
-      const sessionTokenParam = session.session_token ? `&token=${encodeURIComponent(session.session_token)}` : '';
+      const launchTok = session.launch_token || session.session_token;
+      const sessionTokenParam = launchTok ? `&token=${encodeURIComponent(launchTok)}` : '';
       const examUrl = `/examinations/session/${session.id}?lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}${sessionTokenParam}`;
       window.open(examUrl, '_blank', 'noopener,noreferrer');
     } catch (err: any) {
@@ -414,7 +454,17 @@ export const StartExamPage: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
             <button
               type="button"
-              onClick={() => navigate('/pricing')}
+              onClick={() => {
+                try {
+                  sessionStorage.removeItem('sifo_candidate_access_token');
+                  localStorage.removeItem('sifo_candidate_access_token');
+                  if (activePhone) {
+                    sessionStorage.removeItem(`sifo_candidate_token_${activePhone}`);
+                    localStorage.removeItem(`sifo_candidate_token_${activePhone}`);
+                  }
+                } catch {}
+                navigate('/pricing');
+              }}
               style={{
                 background: 'transparent',
                 border: 'none',

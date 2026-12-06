@@ -378,6 +378,7 @@ export interface CandidateExamQuestionItem {
 export interface CandidateSessionItem {
   id: string;
   session_token?: string;
+  launch_token?: string;
   candidate_name?: string;
   candidate_phone?: string;
   exam_id?: string | null;

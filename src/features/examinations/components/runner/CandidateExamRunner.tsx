@@ -359,6 +359,13 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
       }
 
       setSession(activeSession);
+      if (activeSession.session_token) {
+        try {
+          sessionStorage.setItem('sifo_active_exam_token', activeSession.session_token);
+          sessionStorage.setItem('sifo_exam_session_token', activeSession.session_token);
+          sessionStorage.setItem(`sifo_exam_token_${activeSession.id}`, activeSession.session_token);
+        } catch {}
+      }
       if (activeSession.time_remaining_seconds !== undefined) {
         setTimeRemaining(activeSession.time_remaining_seconds);
       }
@@ -397,6 +404,13 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
         .getCandidateSession(initialSessionId)
         .then((s) => {
           setSession(s);
+          if (s.session_token) {
+            try {
+              sessionStorage.setItem('sifo_active_exam_token', s.session_token);
+              sessionStorage.setItem('sifo_exam_session_token', s.session_token);
+              sessionStorage.setItem(`sifo_exam_token_${s.id}`, s.session_token);
+            } catch {}
+          }
           if (s.time_remaining_seconds !== undefined) {
             setTimeRemaining(s.time_remaining_seconds);
           }
@@ -412,7 +426,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           }
         })
         .catch((err: any) => {
-          if (err?.response?.status === 401 || err?.status === 401) {
+          if (err?.response?.status === 401 || err?.status === 401 || err?.statusCode === 401) {
             setIsUnauthorized(true);
           } else {
             toastError(err?.message || 'Could not load session.');
