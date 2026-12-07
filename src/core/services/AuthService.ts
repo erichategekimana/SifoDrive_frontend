@@ -54,7 +54,11 @@ export class AuthService {
       phone_number: data.user.phone_number || phoneNumber,
     });
 
-    this.storage.setItem('sifo_user', data.user);
+    const storedUserPayload = {
+      ...data.user,
+      phone_number: data.user.phone_number || phoneNumber,
+    };
+    this.storage.setItem('sifo_user', storedUserPayload);
     logger.info(`User authenticated: ${user.fullName} [${user.role}]`);
     return user;
   }
@@ -102,7 +106,11 @@ export class AuthService {
       phone_number: phoneNumber,
     });
 
-    this.storage.setItem('sifo_user', data.user);
+    const storedUserPayload = {
+      ...data.user,
+      phone_number: data.user.phone_number || phoneNumber,
+    };
+    this.storage.setItem('sifo_user', storedUserPayload);
     logger.info(`User authenticated: ${user.fullName} [${user.role}]`);
     return user;
   }

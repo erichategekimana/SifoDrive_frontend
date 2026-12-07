@@ -15,8 +15,8 @@ export const DashboardDispatcher: React.FC = () => {
     return <Navigate to="/login" replace />;
   }
 
-  // Administrators have their dedicated console
-  if (user.isSystemAdmin() || user.isTrainingAdmin()) {
+  // Administrators & finance officers have their dedicated console
+  if (user.isSystemAdmin() || user.isTrainingAdmin() || user.role === 'FINANCE_OFFICER') {
     return <Navigate to="/admin" replace />;
   }
 

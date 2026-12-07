@@ -49,6 +49,7 @@ const AnnouncementsView = lazyLoad(() => import('../pages/canvas/AnnouncementsVi
 // ── Admin Suite Pages (Isolated from public bundle) ──
 const AdminDashboardPage = lazyLoad(() => import('../pages/admin/AdminDashboardPage'), 'AdminDashboardPage');
 const AdminUsersPage = lazyLoad(() => import('../pages/admin/AdminUsersPage'), 'AdminUsersPage');
+const AdminStudentsPage = lazyLoad(() => import('../pages/admin/students/AdminStudentsPage'), 'AdminStudentsPage');
 const AdminCoursesPage = lazyLoad(() => import('../pages/admin/AdminCoursesPage'), 'AdminCoursesPage');
 const AdminBookingsPage = lazyLoad(() => import('../pages/admin/AdminBookingsPage'), 'AdminBookingsPage');
 const AdminLiveClassesPage = lazyLoad(() => import('../pages/admin/AdminLiveClassesPage'), 'AdminLiveClassesPage');
@@ -227,6 +228,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/admin/broadcasts" element={<BroadcastStudioPage />} />
             <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />
+            <Route path="/admin/students" element={<AdminStudentsPage />} />
             <Route path="/admin/courses" element={<AdminCoursesPage />} />
             <Route path="/admin/quizzes" element={<AdminQuizBankPage />} />
             <Route path="/admin/quizzes/create" element={<AdminQuizBuilderPage />} />

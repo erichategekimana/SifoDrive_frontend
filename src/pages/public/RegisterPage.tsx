@@ -12,12 +12,18 @@ import { Input } from '../../components/common/Input';
 import { AppError } from '../../core/errors/AppError';
 
 export const RegisterPage: React.FC = () => {
-  const { registerGuest, registerStudent, verifyOtp, requestOtp } = useAuth();
+  const { registerGuest, registerStudent, verifyOtp, requestOtp, isAuthenticated } = useAuth();
   const { success, error } = useToast();
   const { t } = useTranslation();
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
 
   const [accountType, setAccountType] = useState<'GUEST' | 'STUDENT'>('STUDENT');
   const [step, setStep] = useState<'FORM' | 'OTP'>('FORM');
@@ -55,11 +61,13 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
-    let cleanPhone = phoneNumber.trim();
+    let cleanPhone = phoneNumber.replace(/[\s\-()]/g, '').trim();
     if (cleanPhone.startsWith('07')) {
       cleanPhone = `+250${cleanPhone.slice(1)}`;
     } else if (cleanPhone.startsWith('7')) {
       cleanPhone = `+250${cleanPhone}`;
+    } else if (cleanPhone.startsWith('2507')) {
+      cleanPhone = `+${cleanPhone}`;
     }
 
     setIsLoading(true);
@@ -86,6 +94,7 @@ export const RegisterPage: React.FC = () => {
       }
 
       setPhoneNumber(cleanPhone);
+      setResendCooldown(60);
       setStep('OTP');
       success(t('auth.loginSubtitleOtp'));
     } catch (err: any) {

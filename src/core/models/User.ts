@@ -39,6 +39,36 @@ export interface UserDTO {
   termsAccepted?: boolean;
   privacy_accepted?: boolean;
   privacyAccepted?: boolean;
+  enrollment_status?: 'ENROLLED' | 'SEAT_RESERVED' | 'RESERVATION_EXPIRED' | 'UNENROLLED' | 'NOT_APPLICABLE';
+  enrollmentStatus?: 'ENROLLED' | 'SEAT_RESERVED' | 'RESERVATION_EXPIRED' | 'UNENROLLED' | 'NOT_APPLICABLE';
+  tuition_payment_status?: 'UNPAID' | 'CONDITIONAL' | 'PAID' | null;
+  tuitionPaymentStatus?: 'UNPAID' | 'CONDITIONAL' | 'PAID' | null;
+  tuition_payment_method?: 'MOMO' | 'BANK_TRANSFER' | 'SPONSORED' | null;
+  tuitionPaymentMethod?: 'MOMO' | 'BANK_TRANSFER' | 'SPONSORED' | null;
+  tuition_payment_reference?: string;
+  tuitionPaymentReference?: string;
+  cohort_name?: string | null;
+  cohortName?: string | null;
+  cohort_code?: string | null;
+  cohortCode?: string | null;
+  cohort_start_date?: string | null;
+  cohortStartDate?: string | null;
+  cohort_end_date?: string | null;
+  cohortEndDate?: string | null;
+  cohort_phase?: 'UPCOMING' | 'ACTIVE' | 'ENDED' | null;
+  cohortPhase?: 'UPCOMING' | 'ACTIVE' | 'ENDED' | null;
+  reserved_cohort_name?: string | null;
+  reservedCohortName?: string | null;
+  reserved_cohort_start_date?: string | null;
+  reservedCohortStartDate?: string | null;
+  reserved_cohort_end_date?: string | null;
+  reservedCohortEndDate?: string | null;
+  reservation_expires_at?: string | null;
+  reservationExpiresAt?: string | null;
+  tuition_fee_rwf?: number;
+  tuitionFeeRwf?: number;
+  has_active_tuition?: boolean;
+  hasActiveTuition?: boolean;
 }
 
 export class User {
@@ -61,6 +91,21 @@ export class User {
   public readonly studentId: string | null;
   public readonly termsAccepted: boolean;
   public readonly privacyAccepted: boolean;
+  public readonly enrollmentStatus: 'ENROLLED' | 'SEAT_RESERVED' | 'RESERVATION_EXPIRED' | 'UNENROLLED' | 'NOT_APPLICABLE';
+  public readonly tuitionPaymentStatus: 'UNPAID' | 'CONDITIONAL' | 'PAID' | null;
+  public readonly tuitionPaymentMethod: 'MOMO' | 'BANK_TRANSFER' | 'SPONSORED' | null;
+  public readonly tuitionPaymentReference: string;
+  public readonly cohortName: string | null;
+  public readonly cohortCode: string | null;
+  public readonly cohortStartDate: string | null;
+  public readonly cohortEndDate: string | null;
+  public readonly cohortPhase: 'UPCOMING' | 'ACTIVE' | 'ENDED' | null;
+  public readonly reservedCohortName: string | null;
+  public readonly reservedCohortStartDate: string | null;
+  public readonly reservedCohortEndDate: string | null;
+  public readonly reservationExpiresAt: string | null;
+  public readonly tuitionFeeRwf: number;
+  public readonly hasActiveTuition: boolean;
 
   constructor(dto: UserDTO) {
     this.id = dto.id;
@@ -114,6 +159,21 @@ export class User {
       dto.privacy_accepted ??
       (dto as any).has_accepted_privacy_policy
     );
+    this.enrollmentStatus = dto.enrollmentStatus ?? dto.enrollment_status ?? 'ENROLLED';
+    this.tuitionPaymentStatus = dto.tuitionPaymentStatus ?? dto.tuition_payment_status ?? null;
+    this.tuitionPaymentMethod = dto.tuitionPaymentMethod ?? dto.tuition_payment_method ?? null;
+    this.tuitionPaymentReference = dto.tuitionPaymentReference ?? dto.tuition_payment_reference ?? '';
+    this.cohortName = dto.cohortName ?? dto.cohort_name ?? null;
+    this.cohortCode = dto.cohortCode ?? dto.cohort_code ?? null;
+    this.cohortStartDate = dto.cohortStartDate ?? dto.cohort_start_date ?? null;
+    this.cohortEndDate = dto.cohortEndDate ?? dto.cohort_end_date ?? null;
+    this.cohortPhase = dto.cohortPhase ?? dto.cohort_phase ?? null;
+    this.reservedCohortName = dto.reservedCohortName ?? dto.reserved_cohort_name ?? null;
+    this.reservedCohortStartDate = dto.reservedCohortStartDate ?? dto.reserved_cohort_start_date ?? null;
+    this.reservedCohortEndDate = dto.reservedCohortEndDate ?? dto.reserved_cohort_end_date ?? null;
+    this.reservationExpiresAt = dto.reservationExpiresAt ?? dto.reservation_expires_at ?? null;
+    this.tuitionFeeRwf = dto.tuitionFeeRwf ?? dto.tuition_fee_rwf ?? 15000;
+    this.hasActiveTuition = Boolean(dto.hasActiveTuition ?? dto.has_active_tuition ?? false);
   }
 
 

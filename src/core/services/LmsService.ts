@@ -77,6 +77,7 @@ export class LmsService {
   public async markLessonComplete(lessonId: string): Promise<void> {
     logger.info(`Marking lesson ${lessonId} as complete`);
     await this.http.post(ApiEndpoints.LMS.PROGRESS_COMPLETE, { lesson: lessonId });
+    ResponseCache.getInstance().invalidate('lms:course');
   }
 
   /**

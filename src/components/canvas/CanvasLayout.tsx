@@ -14,6 +14,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useTranslation } from '../../context/I18nContext';
 import { CanvasChildSidebar, type ChildSidebarItem } from './CanvasChildSidebar';
 import { CanvasTopBar } from './CanvasTopBar';
+import { ZigzagPatternOverlay } from '../layout/AuthStripeBackground';
 import { ConsentModal } from '../legal/ConsentModal';
 
 import { LmsService } from '../../core/services/LmsService';
@@ -219,11 +220,18 @@ export const CanvasLayout: React.FC = () => {
       <ConsentModal />
 
       {/* 1. Leftmost Canvas Blue Rail (86px) */}
-      <nav className="canvas-primary-rail" aria-label="Main Navigation">
+      <nav
+        className="canvas-primary-rail"
+        aria-label="Main Navigation"
+        style={{ position: 'relative', overflow: 'hidden' }}
+      >
+        <ZigzagPatternOverlay id="canvas-rail-zigzag" opacity={0.11} />
         {/* Sifo Group Brand Logo */}
         <div
           onClick={() => navigate('/dashboard')}
           style={{
+            position: 'relative',
+            zIndex: 1,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -263,7 +271,7 @@ export const CanvasLayout: React.FC = () => {
         </div>
 
         {/* Tab Icons with labels directly beneath icons */}
-        <div style={{ display: 'flex', flexDirection: 'column', width: '100%', gap: '2px' }}>
+        <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', width: '100%', gap: '2px' }}>
           {tabs.map((tab) => {
             const isTabActive =
               activeDrawer === tab.id ||
@@ -328,6 +336,8 @@ export const CanvasLayout: React.FC = () => {
         {/* Bottom indicator for Guest / Student status & Logout Button */}
         <div
           style={{
+            position: 'relative',
+            zIndex: 1,
             marginTop: 'auto',
             textAlign: 'center',
             padding: '12px 4px 14px 4px',

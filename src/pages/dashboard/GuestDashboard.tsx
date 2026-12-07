@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Sparkles,
@@ -10,24 +10,91 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from '../../context/I18nContext';
+import { useToast } from '../../context/ToastContext';
+import { HttpClient } from '../../core/api/HttpClient';
 import { GuestExamsSection } from '../../features/examinations/components/practice/GuestExamsSection';
 
 export const GuestDashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { t } = useTranslation();
+  const { success: toastSuccess, error: toastError } = useToast();
 
   const [isUpgrading, setIsUpgrading] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState(user?.phoneNumber || '');
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
+  const pollTimerRef = useRef<number | null>(null);
 
-  const handleUpgradePayment = (e: React.FormEvent) => {
+  useEffect(() => {
+    return () => {
+      if (pollTimerRef.current) {
+        window.clearInterval(pollTimerRef.current);
+      }
+    };
+  }, []);
+
+  const stopPolling = () => {
+    if (pollTimerRef.current) {
+      window.clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  };
+
+  const handleUpgradePayment = async (e: React.FormEvent) => {
     e.preventDefault();
+    stopPolling();
     setIsUpgrading(true);
-    setTimeout(() => {
+    setPaymentMessage(null);
+
+    try {
+      const res = await HttpClient.getInstance().post<any>('/api/v1/payments/tuition/initiate/', {
+        phone_number: phoneNumber.trim(),
+      });
+      const payload = res?.data || res;
+      const refId = payload?.reference_id;
+      if (!refId) {
+        throw new Error('Could not obtain MoMo payment reference.');
+      }
+
+      setPaymentMessage('MoMo prompt sent. Please approve the payment on your phone...');
+      let attempts = 0;
+
+      pollTimerRef.current = window.setInterval(async () => {
+        attempts += 1;
+        try {
+          const statusRes = await HttpClient.getInstance().get<any>(
+            `/api/v1/payments/tuition/status/${refId}/`
+          );
+          const statusData = statusRes?.data || statusRes;
+          const st = (statusData?.status || 'PENDING').toUpperCase();
+
+          if (st === 'SUCCESSFUL') {
+            stopPolling();
+            setIsUpgrading(false);
+            setShowUpgradeModal(false);
+            toastSuccess('Tuition payment confirmed! Welcome to Full Student access.');
+            await refreshUser();
+          } else if (st === 'FAILED') {
+            stopPolling();
+            setIsUpgrading(false);
+            setPaymentMessage(null);
+            toastError(statusData?.reason || 'Payment was declined or failed.');
+          } else if (attempts >= 30) {
+            stopPolling();
+            setIsUpgrading(false);
+            setPaymentMessage('Payment is still pending. Once approved on your phone, refresh this page.');
+          }
+        } catch {
+          if (attempts >= 30) {
+            stopPolling();
+            setIsUpgrading(false);
+          }
+        }
+      }, 4000);
+    } catch (err: any) {
       setIsUpgrading(false);
-      setShowUpgradeModal(false);
-      alert(t('dashboard.guest.momoSuccess'));
-    }, 1500);
+      toastError(err?.message || 'Failed to initiate Mobile Money payment.');
+    }
   };
 
   return (
@@ -315,10 +382,31 @@ export const GuestDashboard: React.FC = () => {
                 {t('dashboard.guest.paymentAmount')}
               </div>
 
+              {paymentMessage && (
+                <div
+                  style={{
+                    background: 'rgba(2, 132, 199, 0.1)',
+                    border: '1px solid rgba(2, 132, 199, 0.25)',
+                    padding: '10px 12px',
+                    borderRadius: 'var(--radius-md)',
+                    fontSize: '0.84rem',
+                    color: '#0284c7',
+                    fontWeight: 600,
+                  }}
+                >
+                  {paymentMessage}
+                </div>
+              )}
+
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px' }}>
                 <button
                   type="button"
-                  onClick={() => setShowUpgradeModal(false)}
+                  onClick={() => {
+                    stopPolling();
+                    setIsUpgrading(false);
+                    setPaymentMessage(null);
+                    setShowUpgradeModal(false);
+                  }}
                   className="btn btn-secondary btn-md"
                 >
                   {t('dashboard.guest.cancel')}

@@ -35,6 +35,8 @@ const StudentSubmitActivityModal = lazyLoad(
   'StudentSubmitActivityModal'
 );
 
+import { StudentTuitionGate } from '../../features/dashboard/components/StudentTuitionGate';
+import { CohortUpcomingGate } from '../../features/dashboard/components/CohortUpcomingGate';
 import { Course } from '../../core/models/Course';
 
 export const StudentCanvasDashboard: React.FC = () => {
@@ -111,7 +113,14 @@ export const StudentCanvasDashboard: React.FC = () => {
     total_classes?: number;
   } | null>(null);
 
+  const needsTuitionEnrollment = user?.role === 'STUDENT' && user.enrollmentStatus !== 'ENROLLED';
+  const isUpcomingCohort = user?.role === 'STUDENT' && user.enrollmentStatus === 'ENROLLED' && user.cohortPhase === 'UPCOMING';
+
   useEffect(() => {
+    if (needsTuitionEnrollment || isUpcomingCohort) {
+      setIsLoading(false);
+      return;
+    }
     const loadAll = async () => {
       try {
         const [eligData, profData, classesData, schedulesData, coursesData, activitiesData, announcementsData, quizData, attRes, examsData] = await Promise.all([
@@ -173,12 +182,13 @@ export const StudentCanvasDashboard: React.FC = () => {
       }
     };
     loadAll();
-  }, []);
+  }, [needsTuitionEnrollment, isUpcomingCohort]);
 
   const attendanceRate = useMemo(() => {
+    const totalClasses = (attendanceSummary as any)?.total_classes ?? 0;
     const absentCount = (attendanceSummary as any)?.absent_count ?? 0;
     const lateCount = (attendanceSummary as any)?.late_count ?? 0;
-    if (absentCount === 0 && lateCount === 0) {
+    if (totalClasses > 0 && absentCount === 0 && lateCount === 0) {
       return 100;
     }
     if ((attendanceSummary as any)?.percentage !== undefined) {
@@ -196,11 +206,11 @@ export const StudentCanvasDashboard: React.FC = () => {
       const r = eligibility.criteria.attendance_rate;
       return Math.round(r <= 1 ? r * 100 : r);
     }
-    return 100;
+    return 0;
   }, [attendanceSummary, eligibility]);
 
   const meetsAttendanceThreshold =
-    attendanceSummary?.meets_threshold ?? (attendanceRate >= 75);
+    attendanceSummary?.meets_threshold ?? (((attendanceSummary as any)?.total_classes ?? 0) > 0 && attendanceRate >= 75);
 
 
   // Compute individual per-course metrics (Average Score, Live Attendance, Attendance Requirement)
@@ -472,6 +482,14 @@ export const StudentCanvasDashboard: React.FC = () => {
       .slice(0, 3);
   }, [announcements]);
 
+  if (needsTuitionEnrollment) {
+    return <StudentTuitionGate />;
+  }
+
+  if (isUpcomingCohort) {
+    return <CohortUpcomingGate />;
+  }
+
   if (isLoading) {
     return <Spinner message={t('dashboard.student.loadingHub')} />;
   }
@@ -503,7 +521,7 @@ export const StudentCanvasDashboard: React.FC = () => {
           </div>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '6px', marginBottom: 0 }}>
             {t('dashboard.student.headerSubtitle', {
-              id: user?.studentId || (user as any)?.student_id || (user?.id ? `STU-${user.id.slice(0, 8).toUpperCase()}` : 'Student'),
+              id: user?.studentId || (user as any)?.student_id || 'Pending Enrollment',
               streak: studentProfile?.current_streak_days ?? 0,
             })}
           </p>
@@ -1060,9 +1078,12 @@ export const StudentCanvasDashboard: React.FC = () => {
                 <p style={{ margin: 0, fontWeight: 600, fontSize: '0.95rem' }}>
                   No enrolled courses found.
                 </p>
-                <p style={{ margin: '4px 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                <p style={{ margin: '4px 0 14px 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                   Once enrolled in a theory course, your grades, scores, and attendance will appear here per course.
                 </p>
+                <Link to="/courses" className="btn btn-primary btn-sm">
+                  Browse Courses
+                </Link>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -1601,14 +1622,14 @@ export const StudentCanvasDashboard: React.FC = () => {
                     <span
                       style={{
                         background: '#ffffff',
-                        color: meetsAttendanceThreshold ? '#058728' : '#d13838',
+                        color: ((attendanceSummary as any)?.total_classes ?? 0) === 0 ? '#64748b' : meetsAttendanceThreshold ? '#058728' : '#d13838',
                         fontWeight: 800,
                         fontSize: '0.75rem',
                         padding: '3px 8px',
                         borderRadius: 'var(--radius-full)',
                       }}
                     >
-                      {attendanceRate}%
+                      {((attendanceSummary as any)?.total_classes ?? 0) === 0 ? 'N/A' : `${attendanceRate}%`}
                     </span>
                   </div>
                   <div style={{ padding: '14px 16px' }}>
@@ -1630,8 +1651,12 @@ export const StudentCanvasDashboard: React.FC = () => {
                         justifyContent: 'space-between',
                       }}
                     >
-                      <span style={{ fontSize: '0.75rem', color: meetsAttendanceThreshold ? '#058728' : '#D97706', fontWeight: 600 }}>
-                        {meetsAttendanceThreshold ? '75% Prerequisite Met' : 'Below 75% Requirement'}
+                      <span style={{ fontSize: '0.75rem', color: ((attendanceSummary as any)?.total_classes ?? 0) === 0 ? 'var(--text-muted)' : meetsAttendanceThreshold ? '#058728' : '#D97706', fontWeight: 600 }}>
+                        {((attendanceSummary as any)?.total_classes ?? 0) === 0
+                          ? 'No sessions recorded yet'
+                          : meetsAttendanceThreshold
+                          ? '75% Prerequisite Met'
+                          : 'Below 75% Requirement'}
                       </span>
                       <Link to="/calendar" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0055A5', textDecoration: 'none' }}>
                         View Timetable →

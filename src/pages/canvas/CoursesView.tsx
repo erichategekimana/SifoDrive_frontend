@@ -35,6 +35,7 @@ export const CoursesView: React.FC = () => {
   const [announcements, setAnnouncements] = useState<SupportAnnouncementDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [detailErrorStatus, setDetailErrorStatus] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -71,6 +72,7 @@ export const CoursesView: React.FC = () => {
     const fetchDetail = async () => {
       try {
         setLoadingDetail(true);
+        setDetailErrorStatus(null);
         const detail = await LmsService.getInstance().getCourseDetail(courseIdParam);
         if (isMounted) {
           setSelectedCourse(detail);
@@ -78,6 +80,7 @@ export const CoursesView: React.FC = () => {
       } catch (err: any) {
         console.error(`Failed to load detail for course ${courseIdParam}:`, err);
         if (isMounted) {
+          setDetailErrorStatus(err?.statusCode ?? err?.response?.status ?? null);
           setSelectedCourse(null);
         }
       } finally {
@@ -135,9 +138,13 @@ export const CoursesView: React.FC = () => {
       return (
         <div style={{ maxWidth: '1100px', margin: '0 auto', textAlign: 'center', padding: '60px 20px' }}>
           <AlertCircle size={48} color="#D9381E" style={{ margin: '0 auto 16px auto' }} />
-          <h2 style={{ fontSize: '1.4rem', fontWeight: 700, color: '#2D3B45' }}>Course Not Found</h2>
+          <h2 style={{ fontSize: '1.4rem', fontWeight: 700, color: '#2D3B45' }}>
+            {detailErrorStatus === 403 ? 'Access Restricted' : 'Course Not Found'}
+          </h2>
           <p style={{ color: '#666', fontSize: '0.9rem', marginBottom: '24px' }}>
-            The requested course may have been unpublished or removed.
+            {detailErrorStatus === 403
+              ? 'You do not currently have cohort access to this course. Please verify your enrollment or contact support.'
+              : 'The requested course may have been unpublished or removed.'}
           </p>
           <button onClick={handleBackToCourses} className="canvas-btn canvas-btn-primary">
             <ArrowLeft size={16} />

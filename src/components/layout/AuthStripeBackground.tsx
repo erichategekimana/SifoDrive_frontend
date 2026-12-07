@@ -1,6 +1,41 @@
 import React from 'react';
 
 /**
+ * Reusable subtle white zigzag SVG pattern overlay for brand-blue surfaces.
+ */
+export const ZigzagPatternOverlay: React.FC<{ id?: string; opacity?: number }> = ({
+  id = 'auth-stripe-zigzag',
+  opacity = 0.11,
+}) => (
+  <svg
+    aria-hidden="true"
+    style={{
+      position: 'absolute',
+      inset: 0,
+      width: '100%',
+      height: '100%',
+      pointerEvents: 'none',
+      zIndex: 0,
+    }}
+  >
+    <defs>
+      <pattern id={id} width="28" height="16" patternUnits="userSpaceOnUse">
+        <path
+          d="M0 11 L7 4 L14 11 L21 4 L28 11"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="1.1"
+          strokeOpacity={opacity}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill={`url(#${id})`} />
+  </svg>
+);
+
+/**
  * Horizontal brand-blue stripe with subtle white zigzag pattern,
  * designed to pass behind auth form containers.
  */
@@ -23,30 +58,7 @@ export const AuthStripeBackground: React.FC = () => (
       overflow: 'hidden',
     }}
   >
-    <svg
-      style={{
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        pointerEvents: 'none',
-      }}
-    >
-      <defs>
-        <pattern id="auth-stripe-zigzag" width="28" height="16" patternUnits="userSpaceOnUse">
-          <path
-            d="M0 11 L7 4 L14 11 L21 4 L28 11"
-            fill="none"
-            stroke="#ffffff"
-            strokeWidth="1.1"
-            strokeOpacity="0.11"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#auth-stripe-zigzag)" />
-    </svg>
+    <ZigzagPatternOverlay id="auth-stripe-zigzag" opacity={0.11} />
   </div>
 );
 

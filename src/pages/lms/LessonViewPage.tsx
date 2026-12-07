@@ -137,11 +137,13 @@ export const LessonViewPage: React.FC<LessonViewPageProps> = ({
           </div>
 
           <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#1E293B', marginBottom: '8px' }}>
-            Student-Only Learning Material
+            {isGuest ? 'Student-Only Learning Material' : 'Lesson Currently Locked'}
           </h2>
 
           <p style={{ color: '#64748B', fontSize: '0.9rem', lineHeight: 1.5, marginBottom: '24px' }}>
-            This lesson is managed as student-only by the training admin. To access this material, official mock exams, and attend live tutoring classes, please upgrade your account.
+            {isGuest
+              ? 'This lesson is reserved for enrolled students. To access full theory lessons, official mock exams, and live tutoring classes, please upgrade your account.'
+              : 'This module has not yet been unlocked for your cohort by your instructor, or your cohort enrollment is still pending.'}
           </p>
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
@@ -149,10 +151,12 @@ export const LessonViewPage: React.FC<LessonViewPageProps> = ({
               <ArrowLeft size={16} />
               <span>Back to Course Modules</span>
             </button>
-            <Link to="/dashboard" className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <Sparkles size={16} />
-              <span>Upgrade to Full Student</span>
-            </Link>
+            {isGuest && (
+              <Link to="/dashboard" className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <Sparkles size={16} />
+                <span>Upgrade to Full Student</span>
+              </Link>
+            )}
           </div>
         </Card>
       </div>
