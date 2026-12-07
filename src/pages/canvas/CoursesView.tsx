@@ -9,7 +9,9 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { useTranslation } from '../../context/I18nContext';
+import { useAuth } from '../../context/AuthContext';
 import { LmsService } from '../../core/services/LmsService';
+import { RecentHistoryService } from '../../core/services/RecentHistoryService';
 import { Course } from '../../core/models/Course';
 import { Spinner } from '../../components/common/Spinner';
 import {
@@ -24,11 +26,17 @@ const CanvasCourseWorkspace = lazyLoad(
 );
 
 export const CoursesView: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const isRw = language === 'rw';
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { id: courseIdParam } = useParams<{ id?: string }>();
   const highlightAnnouncementId = searchParams.get('announcement');
+  const isEndedCohort =
+    user?.role === 'STUDENT' &&
+    user.enrollmentStatus === 'ENROLLED' &&
+    user.cohortPhase === 'ENDED';
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -55,11 +63,16 @@ export const CoursesView: React.FC = () => {
   };
 
   useEffect(() => {
+    if (isEndedCohort && !courseIdParam) {
+      setCourses([]);
+      setLoading(false);
+      return;
+    }
     loadCourses();
     SupportTicketService.getInstance().getAnnouncements().then((data) => {
       setAnnouncements(data || []);
     });
-  }, []);
+  }, [isEndedCohort, courseIdParam]);
 
   // 2. If a specific course ID is in the URL, load full course detail
   useEffect(() => {
@@ -76,6 +89,14 @@ export const CoursesView: React.FC = () => {
         const detail = await LmsService.getInstance().getCourseDetail(courseIdParam);
         if (isMounted) {
           setSelectedCourse(detail);
+          if (user?.id && detail?.id) {
+            RecentHistoryService.getInstance().record(user.id, {
+              path: `/courses/${detail.id}`,
+              title: detail.title,
+              subtitle: detail.code || detail.curriculumTitle || (isRw ? 'Isomo' : 'Course'),
+              kind: 'course',
+            });
+          }
         }
       } catch (err: any) {
         console.error(`Failed to load detail for course ${courseIdParam}:`, err);
@@ -276,13 +297,23 @@ export const CoursesView: React.FC = () => {
           </div>
 
           <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#1E293B', margin: '0 0 8px 0' }}>
-            {searchTerm ? 'No Matching Courses Found' : 'No Published Courses Available'}
+            {isEndedCohort
+              ? isRw
+                ? 'Nta masomo ari gukora ubu'
+                : 'No Active Courses'
+              : searchTerm
+                ? 'No Matching Courses Found'
+                : 'No Published Courses Available'}
           </h2>
 
           <p style={{ color: '#64748B', fontSize: '0.88rem', maxWidth: '520px', margin: '0 auto 24px auto', lineHeight: 1.5 }}>
-            {searchTerm
-              ? `No course matched your search "${searchTerm}". Try another keyword or clear the search.`
-              : 'There are currently no published courses in the curriculum. Once the Training Admin publishes a course from the LMS Studio, it will appear here for all enrolled students and guests.'}
+            {isEndedCohort
+              ? isRw
+                ? 'Icyiciro cyawe cyarangiye. Koresha Amateka (History) ku ruhande rw\'ibumoso kugira ngo usubire mu masomo cyangwa imyitozo wakoze.'
+                : 'Your cohort has concluded. Use History on the left menu to revisit your past courses, assignments, or quiz reviews.'
+              : searchTerm
+                ? `No course matched your search "${searchTerm}". Try another keyword or clear the search.`
+                : 'There are currently no published courses in the curriculum. Once the Training Admin publishes a course from the LMS Studio, it will appear here for all enrolled students and guests.'}
           </p>
 
           <button

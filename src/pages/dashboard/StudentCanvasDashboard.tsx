@@ -37,6 +37,7 @@ const StudentSubmitActivityModal = lazyLoad(
 
 import { StudentTuitionGate } from '../../features/dashboard/components/StudentTuitionGate';
 import { CohortUpcomingGate } from '../../features/dashboard/components/CohortUpcomingGate';
+import { CohortEndedGate } from '../../features/dashboard/components/CohortEndedGate';
 import { Course } from '../../core/models/Course';
 
 export const StudentCanvasDashboard: React.FC = () => {
@@ -115,9 +116,10 @@ export const StudentCanvasDashboard: React.FC = () => {
 
   const needsTuitionEnrollment = user?.role === 'STUDENT' && user.enrollmentStatus !== 'ENROLLED';
   const isUpcomingCohort = user?.role === 'STUDENT' && user.enrollmentStatus === 'ENROLLED' && user.cohortPhase === 'UPCOMING';
+  const isEndedCohort = user?.role === 'STUDENT' && user.enrollmentStatus === 'ENROLLED' && user.cohortPhase === 'ENDED';
 
   useEffect(() => {
-    if (needsTuitionEnrollment || isUpcomingCohort) {
+    if (needsTuitionEnrollment || isUpcomingCohort || isEndedCohort) {
       setIsLoading(false);
       return;
     }
@@ -182,7 +184,7 @@ export const StudentCanvasDashboard: React.FC = () => {
       }
     };
     loadAll();
-  }, [needsTuitionEnrollment, isUpcomingCohort]);
+  }, [needsTuitionEnrollment, isUpcomingCohort, isEndedCohort]);
 
   const attendanceRate = useMemo(() => {
     const totalClasses = (attendanceSummary as any)?.total_classes ?? 0;
@@ -488,6 +490,10 @@ export const StudentCanvasDashboard: React.FC = () => {
 
   if (isUpcomingCohort) {
     return <CohortUpcomingGate />;
+  }
+
+  if (isEndedCohort) {
+    return <CohortEndedGate />;
   }
 
   if (isLoading) {

@@ -3,7 +3,6 @@ import { Search, BookOpen, Signpost, X, FileText } from 'lucide-react';
 import { HttpClient } from '../../core/api/HttpClient';
 import { ResponseCache } from '../../core/api/ResponseCache';
 import { Spinner } from '../../components/common/Spinner';
-import { useTranslation } from '../../context/I18nContext';
 
 interface TrafficSignRecord {
   id: string;
@@ -34,18 +33,22 @@ interface GazetteArticleDetail extends GazetteArticleSummary {
   section_title?: string;
 }
 
+const SIGN_IMAGE_VERSION = 'v20261207';
+
 const resolveImageSrc = (sign: TrafficSignRecord): string | null => {
   const raw = (sign.image || sign.image_path || '').trim();
   if (!raw) return null;
-  if (raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('/')) {
-    return raw;
-  }
-  return `/media/${raw}`;
+  const base =
+    raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('/')
+      ? raw
+      : `/media/${raw}`;
+  const sep = base.includes('?') ? '&' : '?';
+  return `${base}${sep}v=${SIGN_IMAGE_VERSION}`;
 };
 
 export const RoadSignsPage: React.FC = () => {
-  const { language } = useTranslation();
-  const isRw = language === 'rw';
+  // Pure Kinyarwanda page (matches official Rwandan signs & Igazeti corpus)
+  const isRw = true;
 
   const [activeTab, setActiveTab] = useState<'signs' | 'igazeti'>('signs');
 
@@ -233,7 +236,14 @@ export const RoadSignsPage: React.FC = () => {
   }, [articles, articleSearch]);
 
   return (
-    <div style={{ maxWidth: '1160px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div
+      style={{
+        minHeight: '100vh',
+        background: 'var(--canvas-bg-root, #F4F6F9)',
+        padding: '28px 24px 48px',
+      }}
+    >
+      <div style={{ maxWidth: '1160px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Clean Minimal Header + Tab Switcher */}
       <div
         style={{
@@ -639,6 +649,7 @@ export const RoadSignsPage: React.FC = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

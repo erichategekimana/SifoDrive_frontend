@@ -7,23 +7,27 @@ import {
   Users,
   Calendar,
   HelpCircle,
+  Clock,
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useTranslation } from '../../context/I18nContext';
 import { CanvasChildSidebar, type ChildSidebarItem } from './CanvasChildSidebar';
+import { CanvasHistoryDrawer } from './CanvasHistoryDrawer';
 import { CanvasTopBar } from './CanvasTopBar';
 import { ZigzagPatternOverlay } from '../layout/AuthStripeBackground';
 import { ConsentModal } from '../legal/ConsentModal';
 
 import { LmsService } from '../../core/services/LmsService';
 import { CourseGroupService } from '../../core/services/CourseGroupService';
+import { RecentHistoryService } from '../../core/services/RecentHistoryService';
 
 export const CanvasLayout: React.FC = () => {
   const { user, logout } = useAuth();
   const { theme } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const isRw = language === 'rw';
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -40,9 +44,16 @@ export const CanvasLayout: React.FC = () => {
   };
 
   // Child-sidebar drawer state
-  const [activeDrawer, setActiveDrawer] = useState<'courses' | 'groups' | null>(null);
+  const [activeDrawer, setActiveDrawer] = useState<'courses' | 'groups' | 'history' | null>(null);
 
   const isGuest = user?.role === 'GUEST';
+  const isPreActiveStudent =
+    user?.role === 'STUDENT' &&
+    (user.enrollmentStatus !== 'ENROLLED' || user.cohortPhase === 'UPCOMING');
+  const isEndedCohort =
+    user?.role === 'STUDENT' &&
+    user.enrollmentStatus === 'ENROLLED' &&
+    user.cohortPhase === 'ENDED';
 
   // Real published course items loaded dynamically from database
   const [coursesList, setCoursesList] = useState<ChildSidebarItem[]>([]);
@@ -50,6 +61,11 @@ export const CanvasLayout: React.FC = () => {
   const [groupsList, setGroupsList] = useState<ChildSidebarItem[]>([]);
 
   useEffect(() => {
+    if (isPreActiveStudent) {
+      setCoursesList([]);
+      setGroupsList([]);
+      return;
+    }
     let isMounted = true;
     const fetchDrawerData = async () => {
       try {
@@ -89,7 +105,91 @@ export const CanvasLayout: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [isPreActiveStudent]);
+
+  // Automatically log meaningful student/tutor visits into Recent History
+  useEffect(() => {
+    if (!user?.id || isGuest) return;
+    const path = location.pathname;
+    const history = RecentHistoryService.getInstance();
+
+    if (path.startsWith('/courses/') && path !== '/courses') {
+      const rest = path.slice('/courses/'.length).split('/');
+      const courseId = rest[0];
+      const matchedCourse = coursesList.find((c) => c.id === courseId);
+      const courseName = matchedCourse?.title || (isRw ? 'Isomo' : 'Course');
+
+      if (rest[1] === 'lessons' && rest[2]) {
+        history.record(user.id, {
+          path,
+          title: isRw ? 'Isomo ry\'Umunsi' : 'Lesson Material',
+          subtitle: courseName,
+          kind: 'lesson',
+        });
+      } else if (rest[1] === 'quiz' && rest[3] === 'review') {
+        history.record(user.id, {
+          path,
+          title: isRw ? 'Isuzuma ry\'Ikizamini' : 'Quiz Review',
+          subtitle: courseName,
+          kind: 'quiz',
+        });
+      } else if (rest[1] === 'activity' && rest[3] === 'review') {
+        history.record(user.id, {
+          path,
+          title: isRw ? 'Isuzuma ry\'Umwitozo' : 'Activity Review',
+          subtitle: courseName,
+          kind: 'activity',
+        });
+      } else if (rest.length === 1 && matchedCourse) {
+        history.record(user.id, {
+          path,
+          title: matchedCourse.title,
+          subtitle: matchedCourse.code || (isRw ? 'Isomo' : 'Course'),
+          kind: 'course',
+        });
+      }
+      return;
+    }
+
+    if (path.startsWith('/lesson/')) {
+      history.record(user.id, {
+        path,
+        title: isRw ? 'Isomo ry\'Umunsi' : 'Lesson Material',
+        subtitle: isRw ? 'Amasomo' : 'Courses',
+        kind: 'lesson',
+      });
+    } else if (path.startsWith('/quiz/') && path.endsWith('/review')) {
+      history.record(user.id, {
+        path,
+        title: isRw ? 'Isuzuma ry\'Ikizamini' : 'Quiz Review',
+        subtitle: isRw ? 'Ibizamini' : 'Assessments',
+        kind: 'quiz',
+      });
+    } else if (path.startsWith('/activity/') && path.endsWith('/review')) {
+      history.record(user.id, {
+        path,
+        title: isRw ? 'Isuzuma ry\'Umwitozo' : 'Activity Review',
+        subtitle: isRw ? 'Imyitozo' : 'Activities',
+        kind: 'activity',
+      });
+    } else if (path.startsWith('/groups/') && path !== '/groups') {
+      const groupId = path.slice('/groups/'.length).split('/')[0];
+      const matchedGroup = groupsList.find((g) => g.id === groupId);
+      history.record(user.id, {
+        path,
+        title: matchedGroup?.title || (isRw ? 'Itsinda ryo Kwiga' : 'Study Group'),
+        subtitle: isRw ? 'Amatsinda' : 'Groups',
+        kind: 'group',
+      });
+    } else if (path === '/calendar') {
+      history.record(user.id, {
+        path,
+        title: isRw ? 'Kalendari y\'Amasomo' : 'Class Calendar',
+        subtitle: isRw ? 'Gahunda' : 'Schedule',
+        kind: 'calendar',
+      });
+    }
+  }, [location.pathname, user?.id, isGuest, coursesList, groupsList, isRw]);
 
   // Base 3 tabs for Guest; Full 6 tabs for Student & Tutor
   const tabs = [
@@ -107,16 +207,20 @@ export const CanvasLayout: React.FC = () => {
       path: '/dashboard',
       hasDrawer: false,
     },
-    {
-      id: 'courses',
-      label: t('canvas.courses'),
-      icon: <BookOpen size={26} className="rail-icon" />,
-      path: '/courses',
-      hasDrawer: true,
-      drawerType: 'courses' as const,
-    },
-    // The following 3 tabs are ONLY visible to Students & Tutors (never visible to Guest)
-    ...(!isGuest
+    ...(!isPreActiveStudent
+      ? [
+          {
+            id: 'courses',
+            label: t('canvas.courses'),
+            icon: <BookOpen size={26} className="rail-icon" />,
+            path: '/courses',
+            hasDrawer: true,
+            drawerType: 'courses' as const,
+          },
+        ]
+      : []),
+    // Groups, Calendar & History are hidden for Guests and for Unpaid/Upcoming students
+    ...(!isGuest && !isPreActiveStudent
       ? [
           {
             id: 'groups',
@@ -133,6 +237,10 @@ export const CanvasLayout: React.FC = () => {
             path: '/calendar',
             hasDrawer: false,
           },
+        ]
+      : []),
+    ...(!isGuest
+      ? [
           {
             id: 'help',
             label: t('canvas.help'),
@@ -164,6 +272,18 @@ export const CanvasLayout: React.FC = () => {
             path: '/help',
             hasDrawer: false,
           },
+          ...(!isPreActiveStudent
+            ? [
+                {
+                  id: 'history',
+                  label: isRw ? 'Amateka' : 'History',
+                  icon: <Clock size={26} className="rail-icon" />,
+                  path: '#history',
+                  hasDrawer: true,
+                  drawerType: 'history' as const,
+                },
+              ]
+            : []),
         ]
       : []),
   ];
@@ -399,12 +519,12 @@ export const CanvasLayout: React.FC = () => {
         </div>
       </nav>
 
-      {/* 2. Slide-out Child-Sidebar (Drawer) for Courses or Groups */}
+      {/* 2. Slide-out Child-Sidebar (Drawer) for Courses, Groups, or History */}
       {activeDrawer === 'courses' && (
         <CanvasChildSidebar
           type="courses"
           onClose={() => setActiveDrawer(null)}
-          items={coursesList}
+          items={isEndedCohort ? [] : coursesList}
         />
       )}
 
@@ -413,6 +533,13 @@ export const CanvasLayout: React.FC = () => {
           type="groups"
           onClose={() => setActiveDrawer(null)}
           items={groupsList}
+        />
+      )}
+
+      {activeDrawer === 'history' && !isGuest && (
+        <CanvasHistoryDrawer
+          userId={user?.id || ''}
+          onClose={() => setActiveDrawer(null)}
         />
       )}
 
