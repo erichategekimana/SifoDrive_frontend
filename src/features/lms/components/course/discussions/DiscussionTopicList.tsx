@@ -3,6 +3,7 @@ import { Plus, Search, MessageSquare } from 'lucide-react';
 import type { DiscussionTopicDTO } from '../../../../../core/services/CourseDiscussionService';
 import { Spinner } from '../../../../../components/common/Spinner';
 import { DiscussionTopicCard } from './DiscussionTopicCard';
+import { useTranslation } from '../../../../../context/I18nContext';
 
 interface DiscussionTopicListProps {
   filteredTopics: DiscussionTopicDTO[];
@@ -29,16 +30,18 @@ export const DiscussionTopicList: React.FC<DiscussionTopicListProps> = ({
   onToggleLock,
   onDeleteTopic,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Header & New Topic Button */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#1E293B', margin: 0 }}>
-            Course Discussion Forums
+            {t('studentPortal.discussions.title')}
           </h2>
           <p style={{ fontSize: '0.84rem', color: '#64748B', margin: '4px 0 0 0' }}>
-            Exchange questions, highway scenarios, and study tips with classmates and instructors.
+            {t('studentPortal.discussions.subtitle')}
           </p>
         </div>
 
@@ -62,7 +65,7 @@ export const DiscussionTopicList: React.FC<DiscussionTopicListProps> = ({
           }}
         >
           <Plus size={18} />
-          <span>New Discussion Topic</span>
+          <span>{t('studentPortal.discussions.newTopic')}</span>
         </button>
       </div>
 
@@ -83,7 +86,7 @@ export const DiscussionTopicList: React.FC<DiscussionTopicListProps> = ({
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search topics by title, author, or content..."
+          placeholder={t('studentPortal.common.searchTopics')}
           style={{
             border: 'none',
             outline: 'none',

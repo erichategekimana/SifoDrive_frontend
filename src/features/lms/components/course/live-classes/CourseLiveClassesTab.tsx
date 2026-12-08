@@ -6,6 +6,7 @@ import { AdminService, type LiveClassScheduleItem } from '../../../../../core/se
 import type { LiveClass } from '../../../../../core/models/LiveClass';
 import { useToast } from '../../../../../context/ToastContext';
 import { useAuth } from '../../../../../context/AuthContext';
+import { useTranslation } from '../../../../../context/I18nContext';
 import { LiveClassCard } from './LiveClassCard';
 import { ScheduleCard } from './ScheduleCard';
 import { EditClassScheduleModal } from './EditClassScheduleModal';
@@ -19,6 +20,7 @@ export interface CourseLiveClassesTabProps {
 export const CourseLiveClassesTab: React.FC<CourseLiveClassesTabProps> = ({ isTutor, cohortId }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t } = useTranslation();
   const isTrainingAdmin = Boolean(user?.isAnyAdmin());
   const { success: toastSuccess, error: toastError } = useToast();
   const [classes, setClasses] = useState<LiveClass[]>([]);
@@ -231,7 +233,7 @@ export const CourseLiveClassesTab: React.FC<CourseLiveClassesTabProps> = ({ isTu
   if (loading) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748B', padding: '24px' }}>
-        <Loader2 size={18} className="animate-spin" /> Loading live classes…
+        <Loader2 size={18} className="animate-spin" /> {t('studentPortal.liveClasses.loading')}
       </div>
     );
   }
@@ -240,13 +242,15 @@ export const CourseLiveClassesTab: React.FC<CourseLiveClassesTabProps> = ({ isTu
     <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#2D3B45', margin: 0 }}>Live Classes</h2>
+          <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#2D3B45', margin: 0 }}>
+            {t('studentPortal.liveClasses.title')}
+          </h2>
           <p style={{ fontSize: '0.84rem', color: '#6B7280', margin: '3px 0 0 0' }}>
             {isTrainingAdmin
               ? 'Manage session timetables, Google Meet links, tutor assignments, and class recordings.'
               : isTutor
               ? 'Sessions scheduled by your Training Admin. You host each session on Google Meet and publish the recording afterwards.'
-              : 'Join your cohort’s scheduled Google Meet sessions and rewatch recent recordings.'}
+              : t('studentPortal.liveClasses.subtitle')}
           </p>
         </div>
 
@@ -276,10 +280,13 @@ export const CourseLiveClassesTab: React.FC<CourseLiveClassesTabProps> = ({ isTu
 
       {/* Upcoming Schedules */}
       <section style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        {sectionTitle('Scheduled Classes & Series', 'Google Meet links and timetable.')}
+        {sectionTitle(
+          t('studentPortal.liveClasses.scheduledTitle'),
+          t('studentPortal.liveClasses.scheduledSubtitle')
+        )}
         {schedules.length === 0 ? (
           upcoming.length === 0 ? (
-            empty('No upcoming live classes have been scheduled yet.')
+            empty(t('studentPortal.liveClasses.noScheduled'))
           ) : (
             upcoming.map((c) => (
               <LiveClassCard
@@ -317,7 +324,10 @@ export const CourseLiveClassesTab: React.FC<CourseLiveClassesTabProps> = ({ isTu
       {/* Recent recordings */}
       <section style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-          {sectionTitle('Recent Recordings', 'Previous sessions posted by the tutor.')}
+          {sectionTitle(
+            t('studentPortal.liveClasses.recordingsTitle'),
+            t('studentPortal.liveClasses.recordingsSubtitle')
+          )}
           {(isTutor || isTrainingAdmin) && (
             <button
               onClick={() => setShowAddRecordingModal(true)}
@@ -342,7 +352,7 @@ export const CourseLiveClassesTab: React.FC<CourseLiveClassesTabProps> = ({ isTu
           )}
         </div>
         {recordings.length === 0
-          ? empty('No recordings have been posted yet.')
+          ? empty(t('studentPortal.liveClasses.noRecordings'))
           : recordings.map((c) => (
               <LiveClassCard
                 key={c.id}

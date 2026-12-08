@@ -10,6 +10,7 @@ import {
   Video,
   UserCheck,
 } from 'lucide-react';
+import { useTranslation } from '../../../../../context/I18nContext';
 
 export type CourseWorkspaceTab =
   | 'home'
@@ -37,20 +38,22 @@ export const CourseSecondaryNav: React.FC<CourseSecondaryNavProps> = ({
   onTabChange,
   gradesCount = 7,
   announcementsCount = 3,
-  termLabel = '2026 September Term (Sifo Drive)',
+  termLabel = 'Sifo Drive',
   isCollapsed = false,
   isTutor = false,
 }) => {
+  const { t } = useTranslation();
+
   const allNavItems: { id: CourseWorkspaceTab; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: 'home', label: 'Home', icon: <Home size={16} /> },
-    { id: 'modules', label: 'Modules', icon: <Layers size={16} /> },
-    { id: 'assignments', label: 'Assignments', icon: <FileText size={16} /> },
-    { id: 'grades', label: 'Grades', icon: <Award size={16} />, badge: gradesCount },
-    { id: 'attendance', label: 'Attendance', icon: <UserCheck size={16} /> },
-    { id: 'announcements', label: 'Announcements', icon: <Bell size={16} />, badge: announcementsCount },
-    { id: 'discussions', label: 'Discussions', icon: <MessageSquare size={16} /> },
-    { id: 'people', label: 'People', icon: <Users size={16} /> },
-    { id: 'live', label: 'Live Classes', icon: <Video size={16} /> },
+    { id: 'home', label: t('studentPortal.courseNav.home'), icon: <Home size={16} /> },
+    { id: 'modules', label: t('studentPortal.courseNav.modules'), icon: <Layers size={16} /> },
+    { id: 'assignments', label: t('studentPortal.courseNav.assignments'), icon: <FileText size={16} /> },
+    { id: 'grades', label: t('studentPortal.courseNav.grades'), icon: <Award size={16} />, badge: gradesCount },
+    { id: 'attendance', label: t('studentPortal.courseNav.attendance'), icon: <UserCheck size={16} /> },
+    { id: 'announcements', label: t('studentPortal.courseNav.announcements'), icon: <Bell size={16} />, badge: announcementsCount },
+    { id: 'discussions', label: t('studentPortal.courseNav.discussions'), icon: <MessageSquare size={16} /> },
+    { id: 'people', label: t('studentPortal.courseNav.people'), icon: <Users size={16} /> },
+    { id: 'live', label: t('studentPortal.courseNav.live'), icon: <Video size={16} /> },
   ];
 
   // Tutors see Attendance to manage student roll call and exam eligibility; students see Grades (with student attendance view)

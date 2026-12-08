@@ -317,7 +317,7 @@ export const CanvasLayout: React.FC = () => {
     if (path.startsWith('/lesson')) {
       return [
         { label: t('canvas.courses'), href: '/courses' },
-        { label: 'Lesson Material' },
+        { label: isRw ? 'Isomo' : 'Lesson' },
       ];
     }
     if (path.startsWith('/groups')) {
@@ -348,6 +348,7 @@ export const CanvasLayout: React.FC = () => {
         <ZigzagPatternOverlay id="canvas-rail-zigzag" opacity={0.11} />
         {/* Sifo Group Brand Logo */}
         <div
+          className="canvas-rail-brand"
           onClick={() => navigate('/dashboard')}
           style={{
             position: 'relative',
@@ -391,7 +392,7 @@ export const CanvasLayout: React.FC = () => {
         </div>
 
         {/* Tab Icons with labels directly beneath icons */}
-        <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', width: '100%', gap: '2px' }}>
+        <div className="canvas-rail-tabs" style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', width: '100%', gap: '2px' }}>
           {tabs.map((tab) => {
             const isTabActive =
               activeDrawer === tab.id ||
@@ -455,6 +456,7 @@ export const CanvasLayout: React.FC = () => {
 
         {/* Bottom indicator for Guest / Student status & Logout Button */}
         <div
+          className="canvas-rail-footer"
           style={{
             position: 'relative',
             zIndex: 1,
@@ -548,6 +550,7 @@ export const CanvasLayout: React.FC = () => {
         {/* Always render top blue stripe just as in all other tabs */}
         <CanvasTopBar breadcrumbs={getBreadcrumbs()} />
         <main
+          className="canvas-main-content"
           style={{
             flex: 1,
             overflowY: 'auto',

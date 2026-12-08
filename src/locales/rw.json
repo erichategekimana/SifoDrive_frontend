@@ -1316,7 +1316,7 @@
     "pendingReview": "Iki kibazo kiracyasuzumwa n'itsinda rishinzwe ubufasha.",
     "systemBulletins": "Amatangazo y'Ishuri",
     "pinnedBadge": "Bitegetswe",
-    "postedBy": "Yashyizweho na: {{author}} • {{date}}",
+    "postedBy": "Yashyizweho na: {author} • {date}",
     "formErrorRequired": "Nyamuneka uzuzamo ingingo n'ubutumwa birambuye.",
     "formErrorGeneric": "Kwohereza ticket byanze. Ongera ugerageze.",
     "statusReopened": "Yongeye gufungurwa",
@@ -1486,6 +1486,155 @@
       "loadingResults": "Gutegura ibisubizo n'ibisobanuro by'ikizamini...",
       "reviewNotFoundTitle": "Ibisobanuro Ntibibonetse",
       "reviewNotFoundMessage": "Ntabwo bishobotse kubona iki kizamini cyo gusubiramo."
+    }
+  },
+  "studentPortal": {
+    "common": {
+      "loading": "Birafunguka...",
+      "viewAll": "Byose",
+      "refresh": "Vugurura",
+      "courses": "Amasomo",
+      "lesson": "Isomo",
+      "completed": "Byarangiye",
+      "start": "Tangira",
+      "open": "Fungura",
+      "back": "Subira inyuma",
+      "newGroup": "Kora Itsinda",
+      "searchTopics": "Shaka ikiganiro..."
+    },
+    "courseNav": {
+      "home": "Ahabanza",
+      "modules": "Ibice",
+      "assignments": "Imyitozo",
+      "grades": "Amanota",
+      "attendance": "Kwitabira",
+      "announcements": "Amatangazo",
+      "discussions": "Ibiganiro",
+      "people": "Abantu",
+      "live": "Imbonankubone",
+      "review": "Isuzuma",
+      "groupChat": "Itsinda"
+    },
+    "courseSidebar": {
+      "courseCalendar": "Kalendari",
+      "notifications": "Amatangazo",
+      "toDo": "Ibyo gukora",
+      "nothingDue": "Nta bikorwa biriho ubu.",
+      "courseGroups": "Amatsinda",
+      "noGroups": "Nta matsinda ahari.",
+      "recentFeedback": "Ibitekerezo",
+      "noFeedback": "Nta bitekerezo biratangazwa."
+    },
+    "modules": {
+      "title": "Ibice n'Amasomo",
+      "progress": "{completed}/{total} byarangiye ({percent}%)",
+      "empty": "Nta bice birashyirwaho"
+    },
+    "assignments": {
+      "activeTitle": "Imyitozo Iriho",
+      "clickToOpen": "Kanda ufungure",
+      "noActive": "Nta myitozo iteganijwe ubu.",
+      "pastTitle": "Imyitozo Yarangiye",
+      "pastSubtitle": "Byarangiye kandi byakosowe",
+      "noPast": "Nta myitozo yarangiye."
+    },
+    "grades": {
+      "colName": "Izina",
+      "colDue": "Itariki",
+      "colSubmitted": "Byatanzwe",
+      "colStatus": "Imiterere",
+      "colScore": "Amanota"
+    },
+    "announcements": {
+      "title": "Amatangazo",
+      "subtitle": "Amakuru na gahunda bitangwa n'abarimu.",
+      "loading": "Birafunguka...",
+      "emptyTitle": "Nta matango ahari",
+      "emptyDesc": "Amatangazo y'abarimu azajya agaragara hano."
+    },
+    "liveClasses": {
+      "title": "Imbonankubone",
+      "subtitle": "Injira mu masomo y'imbonankubone cyangwa urebe ayafashwe amashusho.",
+      "loading": "Birafunguka...",
+      "scheduledTitle": "Amasomo Ateganijwe",
+      "scheduledSubtitle": "Gahunda na Google Meet.",
+      "noScheduled": "Nta masomo ateganijwe ubu.",
+      "recordingsTitle": "Amashusho y'Amasomo",
+      "recordingsSubtitle": "Amasomo yashize.",
+      "noRecordings": "Nta mashusho arashyirwaho."
+    },
+    "discussions": {
+      "title": "Ibiganiro",
+      "subtitle": "Baza ibibazo uganire n'abo mwigana.",
+      "newTopic": "Ikiganiro Gishya"
+    },
+    "people": {
+      "groupsTab": "Amatsinda",
+      "rosterTab": "Abanyeshuri n'Abarimu"
+    },
+    "calendar": {
+      "day": "Umunsi",
+      "week": "Icyumweru",
+      "month": "Ukwezi",
+      "agenda": "Gahunda",
+      "today": "Uyu munsi",
+      "eventFilters": "Ibyiciro",
+      "deselectAll": "Kuraho byose",
+      "selectAll": "Hitamo byose",
+      "classes": "Amasomo",
+      "quizzes": "Ibizamini",
+      "activities": "Imyitozo",
+      "exams": "Ibizamini Bikuru",
+      "upcomingEvents": "Ibiteganyijwe",
+      "upcomingCount": "{count} biteganyijwe",
+      "noUpcoming": "Nta biteganyijwe ubu"
+    },
+    "groups": {
+      "title": "Amatsinda yo Kwiga",
+      "subtitle": "Ganira kandi wige hamwe n'abo mwigana.",
+      "backToGroups": "Subira inyuma",
+      "instructor": "Umwarimu",
+      "student": "Umunyeshuri",
+      "you": "Wowe",
+      "questionModeActive": "Ikibazo",
+      "askQuestion": "Baza Ikibazo",
+      "understood": "Byumvikanye",
+      "keyIdea": "Igitekerezo",
+      "askPlaceholder": "Andika ikibazo cyawe...",
+      "messagePlaceholder": "Andikira \"{name}\"...",
+      "send": "Ohereza",
+      "members": "Abanyamuryango",
+      "noMembers": "Nta banyamuryango bahari.",
+      "etiquetteTitle": "Amabwiriza",
+      "etiquetteDesc": "Baza ibibazo wisanzuye, wubahirize abandi, kandi usabe umwarimu ubufasha igihe bibaye ngombwa."
+    },
+    "support": {
+      "heroTitle": "Twagufasha dute?",
+      "heroSubtitle": "Hitamo ishami hano hasi kugira ngo ikibazo cyawe gikurikiranwe vuba.",
+      "statusAll": "Byose",
+      "statusOpen": "Bifunguye",
+      "statusInProgress": "Birigwa",
+      "statusResolved": "Byakemutse",
+      "statusClosed": "Bifunze",
+      "statusReopened": "Byongeye",
+      "protocolTitle": "Amabwiriza y'Ubufasha",
+      "protocolUrgentLabel": "Ibyihutirwa:",
+      "protocolUrgentDesc": "Bishyikirizwa ubuyobozi bikabona igisubizo mu masaha 2.",
+      "protocolContentLabel": "Amasomo:",
+      "protocolContentDesc": "Bishyikirizwa abarimu b'itsinda ryawe.",
+      "protocolFeedbackLabel": "Igitekerezo:",
+      "protocolFeedbackDesc": "Iyo ikibazo gikemutse utanga igitekerezo; iyo kitakemutse gitike yongera gufungurwa."
+    },
+    "dashboard": {
+      "studyGroups": "Amatsinda",
+      "noActivitiesTitle": "Nta myitozo yari yatangwa",
+      "noActivitiesDesc": "Imyitozo yatanzwe n'abarimu izagaragara hano.",
+      "gradesSubtitle": "Amasomo, amanota, no kwitabira",
+      "noCoursesTitle": "Nta masomo ahari.",
+      "noCoursesDesc": "Amanota n'amasomo yawe bizagaragara hano.",
+      "browseCourses": "Reba Amasomo",
+      "nothingDue": "Nta bikorwa biriho ubu.",
+      "noFeedback": "Nta bitekerezo biratangazwa."
     }
   }
 }

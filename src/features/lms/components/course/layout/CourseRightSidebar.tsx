@@ -19,6 +19,7 @@ import { LiveClassService } from '../../../../../core/services/LiveClassService'
 import type { LiveClass } from '../../../../../core/models/LiveClass';
 import { TutorLmsService, type CohortActivityItem } from '../../../../../core/services/TutorLmsService';
 import { CourseGroupService, type CourseGroupDTO } from '../../../../../core/services/CourseGroupService';
+import { useTranslation } from '../../../../../context/I18nContext';
 
 export interface TodoItem {
   id: string;
@@ -76,6 +77,7 @@ export const CourseRightSidebar: React.FC<CourseRightSidebarProps> = ({
   groups,
 }) => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
   const [classesData, setClassesData] = useState<LiveClass[]>([]);
   const [activitiesData, setActivitiesData] = useState<CohortActivityItem[]>([]);
@@ -322,7 +324,7 @@ export const CourseRightSidebar: React.FC<CourseRightSidebarProps> = ({
           }}
         >
           <Calendar size={16} color="#0055A5" />
-          <span>View Course Calendar</span>
+          <span>{t('studentPortal.courseSidebar.courseCalendar')}</span>
         </button>
 
         <button
@@ -344,7 +346,7 @@ export const CourseRightSidebar: React.FC<CourseRightSidebarProps> = ({
           }}
         >
           <Bell size={16} color="#0055A5" />
-          <span>View Course Notifications</span>
+          <span>{t('studentPortal.courseSidebar.notifications')}</span>
         </button>
       </div>
 
@@ -368,10 +370,10 @@ export const CourseRightSidebar: React.FC<CourseRightSidebarProps> = ({
               margin: 0,
             }}
           >
-            To Do
+            {t('studentPortal.courseSidebar.toDo')}
           </h4>
           <span style={{ fontSize: '0.8rem', color: '#6B7280', fontWeight: 600 }}>
-            {todoList.length} items
+            {todoList.length}
           </span>
         </div>
 
@@ -385,7 +387,7 @@ export const CourseRightSidebar: React.FC<CourseRightSidebarProps> = ({
               textAlign: 'center',
             }}
           >
-            Nothing due right now. You are all caught up!
+            {t('studentPortal.courseSidebar.nothingDue')}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -479,7 +481,7 @@ export const CourseRightSidebar: React.FC<CourseRightSidebarProps> = ({
               margin: 0,
             }}
           >
-            Course Groups
+            {t('studentPortal.courseSidebar.courseGroups')}
           </h4>
           <button
             onClick={() => onNavigateTab('people')}
@@ -493,7 +495,7 @@ export const CourseRightSidebar: React.FC<CourseRightSidebarProps> = ({
               padding: 0,
             }}
           >
-            View All
+            {t('studentPortal.common.viewAll')}
           </button>
         </div>
 
@@ -507,7 +509,7 @@ export const CourseRightSidebar: React.FC<CourseRightSidebarProps> = ({
               textAlign: 'center',
             }}
           >
-            No active course groups yet.
+            {t('studentPortal.courseSidebar.noGroups')}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -631,7 +633,7 @@ export const CourseRightSidebar: React.FC<CourseRightSidebarProps> = ({
                 margin: 0,
               }}
             >
-              Recent Feedback
+              {t('studentPortal.courseSidebar.recentFeedback')}
             </h4>
             <button
               onClick={() => onNavigateTab('grades')}
@@ -645,13 +647,13 @@ export const CourseRightSidebar: React.FC<CourseRightSidebarProps> = ({
                 padding: 0,
               }}
             >
-              Grades
+              {t('studentPortal.courseNav.grades')}
             </button>
           </div>
 
           {recentFeedback.length === 0 ? (
             <div style={{ fontSize: '0.82rem', color: '#64748B', fontStyle: 'italic', padding: '8px 0' }}>
-              No graded feedback published yet.
+              {t('studentPortal.courseSidebar.noFeedback')}
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>

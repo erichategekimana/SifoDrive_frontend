@@ -25,6 +25,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
+import { useTranslation } from '../../context/I18nContext';
 import {
   CourseGroupService,
   type CourseGroupDTO,
@@ -41,6 +42,7 @@ export const GroupsView: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const { success: toastSuccess, error: toastError } = useToast();
 
   const isDark = theme === 'dark';
@@ -466,10 +468,10 @@ export const GroupsView: React.FC = () => {
             </div>
             <div>
               <h1 style={{ fontSize: '1.65rem', fontWeight: 800, color: isDark ? '#F8FAFC' : '#0F172A', margin: 0 }}>
-                Course Study Groups
+                {t('studentPortal.groups.title')}
               </h1>
               <p style={{ color: isDark ? '#94A3B8' : '#64748B', fontSize: '0.86rem', marginTop: '3px', margin: 0 }}>
-                Collaborate with peers, discuss course concepts, and ask questions across all your enrolled courses.
+                {t('studentPortal.groups.subtitle')}
               </p>
             </div>
           </div>
@@ -496,7 +498,7 @@ export const GroupsView: React.FC = () => {
               }}
             >
               <ArrowLeft size={16} />
-              <span>Back to All Groups</span>
+              <span>{t('studentPortal.groups.backToGroups')}</span>
             </button>
           )}
 
@@ -528,7 +530,7 @@ export const GroupsView: React.FC = () => {
             }}
           >
             <Plus size={16} />
-            <span>Create Study Group</span>
+            <span>{t('studentPortal.common.newGroup')}</span>
           </button>
         </div>
       </div>
@@ -538,6 +540,7 @@ export const GroupsView: React.FC = () => {
          ───────────────────────────────────────────────────────────── */}
       {routeGroupId && activeGroupDetail ? (
         <div
+          className="canvas-groups-workspace-grid"
           style={{
             display: 'grid',
             gridTemplateColumns: showRightSidebar ? 'minmax(0, 1fr) 320px' : 'minmax(0, 1fr)',
@@ -1344,12 +1347,12 @@ export const GroupsView: React.FC = () => {
                   }}
                 >
                   <HelpCircle size={13} />
-                  <span>{isQuestionMode ? 'Question Mode Active' : 'Ask Question to Circle'}</span>
+                  <span>{isQuestionMode ? t('studentPortal.groups.questionModeActive') : t('studentPortal.groups.askQuestion')}</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setNewMessageText((prev) => (prev ? `${prev} 👍` : '👍 Understood!'))}
+                  onClick={() => setNewMessageText((prev) => (prev ? `${prev} 👍` : `👍 ${t('studentPortal.groups.understood')}!`))}
                   style={{
                     padding: '3px 8px',
                     borderRadius: '14px',
@@ -1360,14 +1363,14 @@ export const GroupsView: React.FC = () => {
                     color: isDark ? '#94A3B8' : '#64748B',
                     cursor: 'pointer',
                   }}
-                  title="Quick insert thumbs up"
+                  title={t('studentPortal.groups.understood')}
                 >
-                  👍 Understood
+                  👍 {t('studentPortal.groups.understood')}
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setNewMessageText((prev) => (prev ? `${prev} 💡` : '💡 Helpful point: '))}
+                  onClick={() => setNewMessageText((prev) => (prev ? `${prev} 💡` : `💡 ${t('studentPortal.groups.keyIdea')}: `))}
                   style={{
                     padding: '3px 8px',
                     borderRadius: '14px',
@@ -1378,9 +1381,9 @@ export const GroupsView: React.FC = () => {
                     color: isDark ? '#94A3B8' : '#64748B',
                     cursor: 'pointer',
                   }}
-                  title="Quick insert idea"
+                  title={t('studentPortal.groups.keyIdea')}
                 >
-                  💡 Key Idea
+                  💡 {t('studentPortal.groups.keyIdea')}
                 </button>
               </div>
 
@@ -1391,8 +1394,8 @@ export const GroupsView: React.FC = () => {
                   onChange={(e) => setNewMessageText(e.target.value)}
                   placeholder={
                     isQuestionMode
-                      ? 'Ask your question to classmates & tutors...'
-                      : `Write a message to "${activeGroupDetail.name}"...`
+                      ? t('studentPortal.groups.askPlaceholder')
+                      : t('studentPortal.groups.messagePlaceholder', { name: activeGroupDetail.name })
                   }
                   disabled={isSendingMessage}
                   style={{
@@ -1434,7 +1437,7 @@ export const GroupsView: React.FC = () => {
                   }}
                 >
                   {isSendingMessage ? <Spinner size={16} /> : <Send size={16} />}
-                  <span>Send</span>
+                  <span>{t('studentPortal.groups.send')}</span>
                 </button>
               </form>
             </div>
@@ -1468,7 +1471,7 @@ export const GroupsView: React.FC = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Users size={15} color="#0055A5" />
                   <span style={{ fontSize: '0.88rem', fontWeight: 700, color: isDark ? '#F8FAFC' : '#0F172A' }}>
-                    Group Members
+                    {t('studentPortal.groups.members')}
                   </span>
                 </div>
                 <span
@@ -1487,7 +1490,7 @@ export const GroupsView: React.FC = () => {
 
               <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {!activeGroupDetail.members || activeGroupDetail.members.length === 0 ? (
-                  <p style={{ fontSize: '0.8rem', color: isDark ? '#94A3B8' : '#94A3B8' }}>No members listed.</p>
+                  <p style={{ fontSize: '0.8rem', color: isDark ? '#94A3B8' : '#94A3B8' }}>{t('studentPortal.groups.noMembers')}</p>
                 ) : (
                   activeGroupDetail.members.map((m) => {
                     const isMemberCreator = m.is_creator || String(m.id) === String(activeGroupDetail.creator_id);
@@ -1601,11 +1604,11 @@ export const GroupsView: React.FC = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '5px' }}>
                 <Award size={14} color="#0055A5" />
                 <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0055A5' }}>
-                  Circle Etiquette
+                  {t('studentPortal.groups.etiquetteTitle')}
                 </span>
               </div>
               <p style={{ margin: 0, fontSize: '0.74rem', color: isDark ? '#94A3B8' : '#475569', lineHeight: 1.45 }}>
-                Ask questions freely, verify solutions respectfully, and tag your tutor when conceptual guidance is needed.
+                {t('studentPortal.groups.etiquetteDesc')}
               </p>
             </div>
           </div>
@@ -1698,6 +1701,7 @@ export const GroupsView: React.FC = () => {
 
               {/* Search input */}
               <div
+                className="canvas-groups-search-input"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -1822,9 +1826,10 @@ export const GroupsView: React.FC = () => {
             </div>
           ) : (
             <div
+              className="canvas-groups-cards-grid"
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
                 gap: '20px',
               }}
             >

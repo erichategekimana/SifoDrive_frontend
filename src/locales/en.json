@@ -1486,5 +1486,154 @@
       "reviewNotFoundTitle": "Review Not Found",
       "reviewNotFoundMessage": "Could not retrieve this examination review session."
     }
+  },
+  "studentPortal": {
+    "common": {
+      "loading": "Loading...",
+      "viewAll": "View All",
+      "refresh": "Refresh",
+      "courses": "Courses",
+      "lesson": "Lesson",
+      "completed": "Completed",
+      "start": "Start",
+      "open": "Open",
+      "back": "Back",
+      "newGroup": "New Group",
+      "searchTopics": "Search topics..."
+    },
+    "courseNav": {
+      "home": "Home",
+      "modules": "Modules",
+      "assignments": "Assignments",
+      "grades": "Grades",
+      "attendance": "Attendance",
+      "announcements": "Announcements",
+      "discussions": "Discussions",
+      "people": "People",
+      "live": "Live Classes",
+      "review": "Review",
+      "groupChat": "Group Chat"
+    },
+    "courseSidebar": {
+      "courseCalendar": "Course Calendar",
+      "notifications": "Notifications",
+      "toDo": "To Do",
+      "nothingDue": "Nothing due right now.",
+      "courseGroups": "Course Groups",
+      "noGroups": "No active groups yet.",
+      "recentFeedback": "Recent Feedback",
+      "noFeedback": "No graded feedback yet."
+    },
+    "modules": {
+      "title": "Modules & Lessons",
+      "progress": "{completed} of {total} lessons completed ({percent}%)",
+      "empty": "No Modules Yet"
+    },
+    "assignments": {
+      "activeTitle": "Active Assignments",
+      "clickToOpen": "Click to open",
+      "noActive": "No upcoming or scheduled assignments at this time.",
+      "pastTitle": "Past Assignments",
+      "pastSubtitle": "Completed & graded",
+      "noPast": "No past assignments recorded."
+    },
+    "grades": {
+      "colName": "Name",
+      "colDue": "Due",
+      "colSubmitted": "Submitted",
+      "colStatus": "Status",
+      "colScore": "Score"
+    },
+    "announcements": {
+      "title": "Announcements",
+      "subtitle": "Official notices and updates from your instructors.",
+      "loading": "Loading announcements...",
+      "emptyTitle": "No Announcements Yet",
+      "emptyDesc": "Notices and updates will appear here when posted."
+    },
+    "liveClasses": {
+      "title": "Live Classes",
+      "subtitle": "Join your cohort's scheduled Google Meet sessions and rewatch recent recordings.",
+      "loading": "Loading live classes...",
+      "scheduledTitle": "Scheduled Classes",
+      "scheduledSubtitle": "Google Meet links and timetable.",
+      "noScheduled": "No upcoming live classes scheduled.",
+      "recordingsTitle": "Recent Recordings",
+      "recordingsSubtitle": "Previous sessions posted by the tutor.",
+      "noRecordings": "No recordings posted yet."
+    },
+    "discussions": {
+      "title": "Discussions",
+      "subtitle": "Exchange questions and study tips with classmates and instructors.",
+      "newTopic": "New Topic"
+    },
+    "people": {
+      "groupsTab": "Groups",
+      "rosterTab": "Classmates & Tutors"
+    },
+    "calendar": {
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "agenda": "Agenda",
+      "today": "Today",
+      "eventFilters": "Event Filters",
+      "deselectAll": "Deselect All",
+      "selectAll": "Select All",
+      "classes": "Classes",
+      "quizzes": "Quizzes",
+      "activities": "Activities",
+      "exams": "Office Hours & Exams",
+      "upcomingEvents": "Upcoming Events",
+      "upcomingCount": "{count} upcoming",
+      "noUpcoming": "No upcoming events scheduled"
+    },
+    "groups": {
+      "title": "Study Groups",
+      "subtitle": "Collaborate with peers and discuss course concepts.",
+      "backToGroups": "Back to Groups",
+      "instructor": "Instructor",
+      "student": "Student",
+      "you": "You",
+      "questionModeActive": "Question Mode",
+      "askQuestion": "Ask Question",
+      "understood": "Understood",
+      "keyIdea": "Key Idea",
+      "askPlaceholder": "Ask your question...",
+      "messagePlaceholder": "Write a message to \"{name}\"...",
+      "send": "Send",
+      "members": "Group Members",
+      "noMembers": "No members listed.",
+      "etiquetteTitle": "Group Rules",
+      "etiquetteDesc": "Ask questions freely, respect classmates, and tag your tutor when you need help."
+    },
+    "support": {
+      "heroTitle": "How can we help you?",
+      "heroSubtitle": "Select a category below to route your inquiry directly to the right department.",
+      "statusAll": "All",
+      "statusOpen": "Open",
+      "statusInProgress": "In Progress",
+      "statusResolved": "Resolved",
+      "statusClosed": "Closed",
+      "statusReopened": "Reopened",
+      "protocolTitle": "Support Protocol",
+      "protocolUrgentLabel": "Urgent:",
+      "protocolUrgentDesc": "Escalated to Training Admin & responded within 2 hours.",
+      "protocolContentLabel": "Lessons:",
+      "protocolContentDesc": "Forwarded directly to certified cohort tutors.",
+      "protocolFeedbackLabel": "Feedback:",
+      "protocolFeedbackDesc": "Resolving a ticket lets you rate the support; unsolved ratings reopen it."
+    },
+    "dashboard": {
+      "studyGroups": "Study Groups",
+      "noActivitiesTitle": "No cohort activities assigned yet",
+      "noActivitiesDesc": "Tasks and drills dispatched by your instructors will appear here.",
+      "gradesSubtitle": "Progress, scores, and attendance",
+      "noCoursesTitle": "No enrolled courses found.",
+      "noCoursesDesc": "Your course grades and attendance will appear here.",
+      "browseCourses": "Browse Courses",
+      "nothingDue": "Nothing due right now.",
+      "noFeedback": "No graded feedback published yet."
+    }
   }
 }

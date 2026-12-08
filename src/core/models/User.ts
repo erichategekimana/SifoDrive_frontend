@@ -240,7 +240,7 @@ export class User {
   public getRoleDisplay(): string {
     switch (this.role) {
       case 'GUEST': return 'Guest Learner';
-      case 'STUDENT': return 'Full Student';
+      case 'STUDENT': return 'Student';
       case 'TUTOR': return 'Theory Instructor';
       case 'AGENT': return 'Irembo Agent';
       case 'TRAINING_ADMIN': return 'Training Administrator';

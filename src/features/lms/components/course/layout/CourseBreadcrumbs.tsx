@@ -1,6 +1,7 @@
 import React from 'react';
 import { Menu, ChevronRight, Users } from 'lucide-react';
 import type { CourseWorkspaceTab } from '../types/courseWorkspace.types';
+import { useTranslation } from '../../../../../context/I18nContext';
 
 export interface CourseBreadcrumbsProps {
   courseTitle: string;
@@ -57,6 +58,20 @@ export const CourseBreadcrumbs: React.FC<CourseBreadcrumbsProps> = ({
   activeCohortId,
   onCohortChange,
 }) => {
+  const { t } = useTranslation();
+
+  const tabLabelMap: Record<CourseWorkspaceTab, string> = {
+    home: t('studentPortal.courseNav.home'),
+    modules: t('studentPortal.courseNav.modules'),
+    assignments: t('studentPortal.courseNav.assignments'),
+    grades: t('studentPortal.courseNav.grades'),
+    attendance: t('studentPortal.courseNav.attendance'),
+    announcements: t('studentPortal.courseNav.announcements'),
+    discussions: t('studentPortal.courseNav.discussions'),
+    people: t('studentPortal.courseNav.people'),
+    live: t('studentPortal.courseNav.live'),
+  };
+
   return (
     <div
       style={{
@@ -104,7 +119,7 @@ export const CourseBreadcrumbs: React.FC<CourseBreadcrumbsProps> = ({
                   textDecoration: 'underline',
                 }}
               >
-                Courses
+                {t('studentPortal.common.courses')}
               </button>
               <ChevronRight size={15} color="#9CA3AF" />
             </>
@@ -164,7 +179,7 @@ export const CourseBreadcrumbs: React.FC<CourseBreadcrumbsProps> = ({
                       : 'none',
                 }}
               >
-                {activeTab}
+                {tabLabelMap[activeTab] || activeTab}
               </span>
             </>
           )}
@@ -174,8 +189,8 @@ export const CourseBreadcrumbs: React.FC<CourseBreadcrumbsProps> = ({
               <ChevronRight size={15} color="#9CA3AF" />
               <span style={{ color: '#2D3B45', fontWeight: 600 }}>
                 {reviewParam === 'attendance'
-                  ? 'Roll Call Attendance'
-                  : reviewParamTitle || 'Assessment Review'}
+                  ? t('studentPortal.courseNav.attendance')
+                  : reviewParamTitle || t('studentPortal.courseNav.review')}
               </span>
             </>
           )}
@@ -184,7 +199,7 @@ export const CourseBreadcrumbs: React.FC<CourseBreadcrumbsProps> = ({
             <>
               <ChevronRight size={15} color="#9CA3AF" />
               <span style={{ color: '#2D3B45', fontWeight: 600 }}>
-                Group Chat
+                {t('studentPortal.courseNav.groupChat')}
               </span>
             </>
           )}

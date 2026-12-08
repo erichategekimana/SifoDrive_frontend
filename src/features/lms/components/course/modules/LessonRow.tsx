@@ -1,5 +1,6 @@
 import React from 'react';
 import { Lock, FileText, CheckCircle, ChevronRight } from 'lucide-react';
+import { useTranslation } from '../../../../../context/I18nContext';
 
 interface LessonRowProps {
   lesson: any;
@@ -14,6 +15,7 @@ export const LessonRow: React.FC<LessonRowProps> = ({
   isGuest,
   onOpenLesson,
 }) => {
+  const { t } = useTranslation();
   const isLessonStudentOnly = lesson.isStudentOnly || isModuleStudentOnly;
   const isLessonLockedForGuest = isGuest && isLessonStudentOnly && !lesson.isFreePreview;
   const isLessonOutside = lesson.isOutsideResource;
@@ -75,7 +77,7 @@ export const LessonRow: React.FC<LessonRowProps> = ({
             }}
           >
             <CheckCircle size={15} color="#64748B" />
-            <span>Completed</span>
+            <span>{t('studentPortal.common.completed')}</span>
           </span>
         ) : (
           <button
@@ -86,7 +88,7 @@ export const LessonRow: React.FC<LessonRowProps> = ({
             className="canvas-btn canvas-btn-primary"
             style={{ padding: '6px 14px', fontSize: '0.78rem' }}
           >
-            <span>Start Lesson</span>
+            <span>{t('studentPortal.common.start')}</span>
             <ChevronRight size={13} />
           </button>
         )}

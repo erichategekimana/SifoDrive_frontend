@@ -6,6 +6,7 @@ import { StudentAttendanceReviewView } from '../../student/StudentAttendanceRevi
 import { GradeItemRow } from './GradeItemRow';
 import { AttendanceGradeRow } from './AttendanceGradeRow';
 import { GradesSummaryFooter } from './GradesSummaryFooter';
+import { useTranslation } from '../../../../../context/I18nContext';
 
 export interface CourseGradesTabProps {
   course: Course;
@@ -30,6 +31,8 @@ export const CourseGradesTab: React.FC<CourseGradesTabProps> = ({
   onOpenAttendanceReview,
   onCloseGradeReview,
 }) => {
+  const { t } = useTranslation();
+
   if (reviewParam) {
     if (reviewParam === 'attendance') {
       return (
@@ -77,19 +80,19 @@ export const CourseGradesTab: React.FC<CourseGradesTabProps> = ({
             <thead>
               <tr style={{ borderBottom: '2px solid #003D73', textAlign: 'left' }}>
                 <th style={{ padding: '12px 14px', fontWeight: 700, color: '#1E293B', fontSize: '0.92rem' }}>
-                  Name
+                  {t('studentPortal.grades.colName')}
                 </th>
                 <th style={{ padding: '12px 14px', fontWeight: 700, color: '#1E293B', fontSize: '0.92rem' }}>
-                  Due
+                  {t('studentPortal.grades.colDue')}
                 </th>
                 <th style={{ padding: '12px 14px', fontWeight: 700, color: '#1E293B', fontSize: '0.92rem' }}>
-                  Submitted
+                  {t('studentPortal.grades.colSubmitted')}
                 </th>
                 <th style={{ padding: '12px 14px', fontWeight: 700, color: '#1E293B', fontSize: '0.92rem', textAlign: 'center' }}>
-                  Status
+                  {t('studentPortal.grades.colStatus')}
                 </th>
                 <th style={{ padding: '12px 14px', fontWeight: 700, color: '#1E293B', fontSize: '0.92rem', textAlign: 'right' }}>
-                  Score
+                  {t('studentPortal.grades.colScore')}
                 </th>
                 <th style={{ padding: '12px 14px', width: '90px' }}></th>
               </tr>

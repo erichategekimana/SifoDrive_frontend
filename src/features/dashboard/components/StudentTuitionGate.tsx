@@ -572,7 +572,7 @@ export const StudentTuitionGate: React.FC = () => {
               </ol>
             )}
             <div style={{ marginTop: '6px' }}>
-              <Link to="/help" className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Link to="/help?category=finance&method=bank" className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <span>{isRw ? 'Ohereza Inyemezabwishyu muri Ubufasha' : 'Submit Receipt via Support'}</span>
                 <ArrowRight size={14} />
               </Link>
@@ -611,7 +611,7 @@ export const StudentTuitionGate: React.FC = () => {
               </ol>
             )}
             <div style={{ marginTop: '6px' }}>
-              <Link to="/help" className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Link to="/help?category=finance&method=sponsored" className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <span>{isRw ? 'Vugana n\'Ubufasha' : 'Contact Enrollment Support'}</span>
                 <ArrowRight size={14} />
               </Link>

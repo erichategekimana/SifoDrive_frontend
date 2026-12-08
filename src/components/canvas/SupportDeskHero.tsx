@@ -1,10 +1,11 @@
 import React from 'react';
+import { useTranslation } from '../../context/I18nContext';
 
 export interface SupportDeskCategory {
   id: string;
   title: string;
   category: 'CONTENT_INQUIRY' | 'TECHNICAL_ISSUE' | 'EXAM_DISPUTE' | 'ACCOUNT_BILLING' | 'ADMINISTRATIVE' | 'OTHER';
-  recipientRole: 'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN';
+  recipientRole: 'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN' | 'FINANCE_TEAM';
   description: string;
 }
 
@@ -33,8 +34,8 @@ export const SUPPORT_CATEGORIES: SupportDeskCategory[] = [
     id: 'finance',
     title: 'Finance',
     category: 'ACCOUNT_BILLING',
-    recipientRole: 'TRAINING_ADMIN',
-    description: 'Tuition, fees, payment plans, and financial aid inquiries.',
+    recipientRole: 'FINANCE_TEAM',
+    description: 'Tuition, fees, payment receipts, sponsorships, and financial inquiries.',
   },
   {
     id: 'registrar',
@@ -64,6 +65,8 @@ export const SupportDeskHero: React.FC<SupportDeskHeroProps> = ({
   activeCategoryId,
   children,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div
       style={{
@@ -93,7 +96,7 @@ export const SupportDeskHero: React.FC<SupportDeskHeroProps> = ({
             fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
           }}
         >
-          How can we help you?
+          {t('studentPortal.support.heroTitle')}
         </h2>
         <p
           style={{
@@ -103,7 +106,7 @@ export const SupportDeskHero: React.FC<SupportDeskHeroProps> = ({
             fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
           }}
         >
-          Select a category below to route your inquiry directly to the right academy department.
+          {t('studentPortal.support.heroSubtitle')}
         </p>
       </div>
 

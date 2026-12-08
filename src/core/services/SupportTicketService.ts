@@ -12,10 +12,12 @@ export interface HelpTicketDTO {
   user_phone?: string;
   user_role?: string;
   user_email?: string;
-  recipient_role: 'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN';
+  recipient_role: 'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN' | 'FINANCE_TEAM';
   category: 'CONTENT_INQUIRY' | 'TECHNICAL_ISSUE' | 'EXAM_DISPUTE' | 'ACCOUNT_BILLING' | 'ADMINISTRATIVE' | 'OTHER';
   subject: string;
   message: string;
+  attachment?: string | null;
+  attachment_name?: string | null;
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
   status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED' | 'REOPENED';
   assigned_to?: string;
@@ -94,14 +96,26 @@ export class SupportTicketService {
   }
 
   public async createTicket(payload: {
-    recipient_role: 'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN';
+    recipient_role: 'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN' | 'FINANCE_TEAM';
     category: 'CONTENT_INQUIRY' | 'TECHNICAL_ISSUE' | 'EXAM_DISPUTE' | 'ACCOUNT_BILLING' | 'ADMINISTRATIVE' | 'OTHER';
     subject: string;
     message: string;
     priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+    attachment?: File | null;
   }): Promise<HelpTicketDTO> {
     logger.info(`Submitting new ticket: ${payload.subject}`);
-    return this.http.post<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKETS, payload);
+    if (payload.attachment) {
+      const formData = new FormData();
+      formData.append('recipient_role', payload.recipient_role);
+      formData.append('category', payload.category);
+      formData.append('subject', payload.subject);
+      formData.append('message', payload.message);
+      formData.append('priority', payload.priority);
+      formData.append('attachment', payload.attachment);
+      return this.http.post<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKETS, formData);
+    }
+    const { attachment: _unused, ...jsonPayload } = payload;
+    return this.http.post<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKETS, jsonPayload);
   }
 
   public async getAnnouncements(params?: { course_id?: string; cohort_id?: string }): Promise<SupportAnnouncementDTO[]> {

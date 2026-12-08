@@ -13,6 +13,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
+import { useTranslation } from '../../context/I18nContext';
 import { LiveClassService } from '../../core/services/LiveClassService';
 import { HttpClient } from '../../core/api/HttpClient';
 
@@ -31,6 +32,7 @@ export interface CalendarEvent {
 
 export const CalendarView: React.FC = () => {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const isDark = theme === 'dark';
 
   // 1. Date & View State
@@ -399,6 +401,7 @@ export const CalendarView: React.FC = () => {
           1. TOP BAR: Segmented Capsule & Month Stepper on Rich Gradient
          ───────────────────────────────────────────────────────────── */}
       <div
+        className="canvas-calendar-toolbar"
         style={{
           background: 'linear-gradient(135deg, #1e3a5f 0%, #155e75 45%, #2e2870 100%)',
           padding: '16px 24px',
@@ -445,7 +448,7 @@ export const CalendarView: React.FC = () => {
                   textTransform: 'capitalize',
                 }}
               >
-                {mode}
+                {t(`studentPortal.calendar.${mode}`)}
               </button>
             );
           })}
@@ -475,7 +478,7 @@ export const CalendarView: React.FC = () => {
             }}
           >
             <RotateCcw size={14} />
-            <span>Today</span>
+            <span>{t('studentPortal.calendar.today')}</span>
           </button>
 
           {/* Month Stepper Capsule */}
@@ -543,6 +546,7 @@ export const CalendarView: React.FC = () => {
           2. MAIN CONTENT: 2-COLUMN LAYOUT (CALENDAR + UPCOMING EVENTS)
          ───────────────────────────────────────────────────────────── */}
       <div
+        className="canvas-calendar-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'minmax(0, 1fr) 330px',
@@ -551,7 +555,7 @@ export const CalendarView: React.FC = () => {
         }}
       >
         {/* ─── LEFT: CALENDAR VIEW CONTAINER ─── */}
-        <div style={{ minWidth: 0, width: '100%' }}>
+        <div className="canvas-calendar-month-wrap" style={{ minWidth: 0, width: '100%' }}>
           {viewMode === 'month' ? (
             /* Month Calendar Card matching screenshot */
             <div
@@ -1114,7 +1118,7 @@ export const CalendarView: React.FC = () => {
                 }}
               >
                 <Filter size={17} color="#2563EB" />
-                <span>Event Filters</span>
+                <span>{t('studentPortal.calendar.eventFilters')}</span>
               </h3>
 
               <button
@@ -1137,7 +1141,9 @@ export const CalendarView: React.FC = () => {
                   fontFamily: "'Outfit', sans-serif",
                 }}
               >
-                {showLiveClasses && showQuizzes && showActivities && showExams ? 'Deselect All' : 'Select All'}
+                {showLiveClasses && showQuizzes && showActivities && showExams
+                  ? t('studentPortal.calendar.deselectAll')
+                  : t('studentPortal.calendar.selectAll')}
               </button>
             </div>
 
@@ -1176,7 +1182,7 @@ export const CalendarView: React.FC = () => {
                   />
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#4338CA' }} />
-                    <span>Classes</span>
+                    <span>{t('studentPortal.calendar.classes')}</span>
                   </div>
                 </div>
                 <span
@@ -1226,7 +1232,7 @@ export const CalendarView: React.FC = () => {
                   />
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#EF4444' }} />
-                    <span>Quizzes</span>
+                    <span>{t('studentPortal.calendar.quizzes')}</span>
                   </div>
                 </div>
                 <span
@@ -1276,7 +1282,7 @@ export const CalendarView: React.FC = () => {
                   />
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#10B981' }} />
-                    <span>Activities</span>
+                    <span>{t('studentPortal.calendar.activities')}</span>
                   </div>
                 </div>
                 <span
@@ -1326,7 +1332,7 @@ export const CalendarView: React.FC = () => {
                   />
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#F59E0B' }} />
-                    <span>Office Hours & Exams</span>
+                    <span>{t('studentPortal.calendar.exams')}</span>
                   </div>
                 </div>
                 <span
@@ -1369,7 +1375,7 @@ export const CalendarView: React.FC = () => {
                   fontFamily: "'Outfit', sans-serif",
                 }}
               >
-                Upcoming Events
+                {t('studentPortal.calendar.upcomingEvents')}
               </h3>
               <span
                 style={{
@@ -1381,7 +1387,7 @@ export const CalendarView: React.FC = () => {
                   borderRadius: '9999px',
                 }}
               >
-                {upcomingEvents.length} upcoming
+                {t('studentPortal.calendar.upcomingCount', { count: upcomingEvents.length })}
               </span>
             </div>
 
@@ -1397,7 +1403,7 @@ export const CalendarView: React.FC = () => {
                   textAlign: 'center',
                 }}
               >
-                No upcoming events scheduled
+                {t('studentPortal.calendar.noUpcoming')}
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>

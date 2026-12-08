@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { CourseAssignmentItem } from '../types/courseWorkspace.types';
 import type { CohortActivityItem } from '../../../../../core/services/TutorLmsService';
+import { useTranslation } from '../../../../../context/I18nContext';
 
 interface AssignmentListProps {
   isTutor: boolean;
@@ -52,6 +53,8 @@ export const AssignmentList: React.FC<AssignmentListProps> = ({
   onToggleQuizLock,
   onReviewSubmissions,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <>
       {isTutor && (
@@ -81,16 +84,20 @@ export const AssignmentList: React.FC<AssignmentListProps> = ({
         <div style={{ padding: '12px 18px', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E5E7EB', fontWeight: 700, fontSize: '0.88rem', color: '#334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Clock size={16} color="#64748B" />
-            <span>Upcoming & Active Assignments ({visibleAssignments.filter(a => a.status === 'Open' || a.status === 'Scheduled').length})</span>
+            <span>
+              {t('studentPortal.assignments.activeTitle')} ({visibleAssignments.filter(a => a.status === 'Open' || a.status === 'Scheduled').length})
+            </span>
           </span>
           <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 500 }}>
-            {isTutor ? 'Click to inspect submissions & grade' : 'Click to read instructions & open assignment'}
+            {isTutor
+              ? 'Click to inspect submissions & grade'
+              : t('studentPortal.assignments.clickToOpen')}
           </span>
         </div>
         <div>
           {visibleAssignments.filter(a => a.status === 'Open' || a.status === 'Scheduled').length === 0 ? (
             <div style={{ padding: '24px', textAlign: 'center', color: '#64748B', fontSize: '0.85rem' }}>
-              No upcoming or scheduled assignments at this time.
+              {t('studentPortal.assignments.noActive')}
             </div>
           ) : (
             visibleAssignments
@@ -562,16 +569,20 @@ export const AssignmentList: React.FC<AssignmentListProps> = ({
         <div style={{ padding: '12px 18px', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E5E7EB', fontWeight: 700, fontSize: '0.88rem', color: '#334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <CheckCircle size={16} color="#64748B" />
-            <span>Past Assignments ({visibleAssignments.filter(a => a.status === 'Past' || a.status === 'Closed').length})</span>
+            <span>
+              {t('studentPortal.assignments.pastTitle')} ({visibleAssignments.filter(a => a.status === 'Past' || a.status === 'Closed').length})
+            </span>
           </span>
           <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 500 }}>
-            {isTutor ? 'Inspect past submissions & records' : 'Completed & graded assessments'}
+            {isTutor
+              ? 'Inspect past submissions & records'
+              : t('studentPortal.assignments.pastSubtitle')}
           </span>
         </div>
         <div>
           {visibleAssignments.filter(a => a.status === 'Past' || a.status === 'Closed').length === 0 ? (
             <div style={{ padding: '24px', textAlign: 'center', color: '#64748B', fontSize: '0.85rem' }}>
-              No past assignments recorded.
+              {t('studentPortal.assignments.noPast')}
             </div>
           ) : (
             visibleAssignments

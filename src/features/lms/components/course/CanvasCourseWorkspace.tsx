@@ -401,6 +401,7 @@ export const CanvasCourseWorkspace: React.FC<CanvasCourseWorkspaceProps> = ({
 
       {/* 2. Main 3-Column Canvas LMS Course Layout */}
       <div
+        className="canvas-course-body"
         style={{
           display: 'flex',
           alignItems: 'flex-start',

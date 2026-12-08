@@ -255,7 +255,7 @@ export const CanvasTopBar: React.FC<CanvasTopBarProps> = ({ breadcrumbs = [] }) 
                 user.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'
               )}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div className="canvas-topbar-user-text" style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '0.86rem', fontWeight: 600, color: '#FFFFFF', lineHeight: 1.15 }}>
                 {user.fullName || user.phoneNumber}
               </span>

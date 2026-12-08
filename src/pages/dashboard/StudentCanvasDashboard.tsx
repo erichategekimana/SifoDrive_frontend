@@ -541,7 +541,7 @@ export const StudentCanvasDashboard: React.FC = () => {
             style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
           >
             <Users size={18} />
-            <span>Study Groups & People</span>
+            <span>{t('studentPortal.dashboard.studyGroups')}</span>
           </Link>
         </div>
       </div>
@@ -585,7 +585,7 @@ export const StudentCanvasDashboard: React.FC = () => {
       </div>
 
       {/* Two Column Layout: Main Content (Left 70%) & Canvas Sidebar Widgets (Right 30%) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(320px, 1fr)', gap: '28px' }}>
+      <div className="canvas-dashboard-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(320px, 1fr)', gap: '28px' }}>
         {/* LEFT COLUMN: Course Work, Stats & Assignments */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
 
@@ -862,10 +862,10 @@ export const StudentCanvasDashboard: React.FC = () => {
                 >
                   <FileText size={28} color="var(--text-muted)" style={{ margin: '0 auto 8px' }} />
                   <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.9rem' }}>
-                    No cohort activities or practical drills assigned yet
+                    {t('studentPortal.dashboard.noActivitiesTitle')}
                   </div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                    Tasks, driving drills, and case studies dispatched by your cohort facilitators will appear here.
+                    {t('studentPortal.dashboard.noActivitiesDesc')}
                   </div>
                 </div>
               ) : (
@@ -1052,7 +1052,7 @@ export const StudentCanvasDashboard: React.FC = () => {
                   {t('dashboard.student.courseGrades')}
                 </h3>
                 <p style={{ margin: '4px 0 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                  Academic progress, module performance, and live class attendance
+                  {t('studentPortal.dashboard.gradesSubtitle')}
                 </p>
               </div>
               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.85rem' }}>
@@ -1082,13 +1082,13 @@ export const StudentCanvasDashboard: React.FC = () => {
               >
                 <BookOpen size={36} color="var(--text-muted)" style={{ marginBottom: '10px' }} />
                 <p style={{ margin: 0, fontWeight: 600, fontSize: '0.95rem' }}>
-                  No enrolled courses found.
+                  {t('studentPortal.dashboard.noCoursesTitle')}
                 </p>
                 <p style={{ margin: '4px 0 14px 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  Once enrolled in a theory course, your grades, scores, and attendance will appear here per course.
+                  {t('studentPortal.dashboard.noCoursesDesc')}
                 </p>
                 <Link to="/courses" className="btn btn-primary btn-sm">
-                  Browse Courses
+                  {t('studentPortal.dashboard.browseCourses')}
                 </Link>
               </div>
             ) : (
@@ -1983,7 +1983,7 @@ export const StudentCanvasDashboard: React.FC = () => {
                   textAlign: 'center',
                 }}
               >
-                Nothing due right now. You are all caught up!
+                {t('studentPortal.dashboard.nothingDue')}
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -2078,7 +2078,7 @@ export const StudentCanvasDashboard: React.FC = () => {
 
             {recentGradedItems.length === 0 ? (
               <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontStyle: 'italic', padding: '8px 0' }}>
-                No graded feedback published yet.
+                {t('studentPortal.dashboard.noFeedback')}
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>

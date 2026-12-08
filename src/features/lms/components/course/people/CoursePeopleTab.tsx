@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Users, UserCheck, Plus, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../../../../context/AuthContext';
 import { useToast } from '../../../../../context/ToastContext';
+import { useTranslation } from '../../../../../context/I18nContext';
 import type { Course } from '../../../../../core/models/Course';
 import {
   CourseGroupService,
@@ -31,6 +32,7 @@ export const CoursePeopleTab: React.FC<CoursePeopleTabProps> = ({
   onGroupsLoaded,
 }) => {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const { success: toastSuccess, error: toastError } = useToast();
   const groupService = CourseGroupService.getInstance();
 
@@ -410,7 +412,7 @@ export const CoursePeopleTab: React.FC<CoursePeopleTabProps> = ({
                 }}
               >
                 <Users size={16} />
-                <span>Course Groups ({courseGroups.length})</span>
+                <span>{t('studentPortal.people.groupsTab')} ({courseGroups.length})</span>
               </button>
 
               <button
@@ -430,7 +432,7 @@ export const CoursePeopleTab: React.FC<CoursePeopleTabProps> = ({
                 }}
               >
                 <UserCheck size={16} />
-                <span>Classmates & Instructors ({roster.length})</span>
+                <span>{t('studentPortal.people.rosterTab')} ({roster.length})</span>
               </button>
             </div>
 
@@ -438,7 +440,7 @@ export const CoursePeopleTab: React.FC<CoursePeopleTabProps> = ({
               <button
                 onClick={() => (activeSubTab === 'groups' ? fetchGroups() : fetchRoster())}
                 className="canvas-btn"
-                title="Refresh"
+                title={t('studentPortal.common.refresh')}
                 style={{ padding: '7px 10px', fontSize: '0.8rem' }}
               >
                 <RefreshCw size={14} className={isLoadingGroups || isLoadingRoster ? 'animate-spin' : ''} />
@@ -456,7 +458,7 @@ export const CoursePeopleTab: React.FC<CoursePeopleTabProps> = ({
                 }}
               >
                 <Plus size={15} />
-                <span>{isCurrentUserTutor ? 'Create Student Study Group' : 'Create Study Group'}</span>
+                <span>{t('studentPortal.common.newGroup')}</span>
               </button>
             </div>
           </div>

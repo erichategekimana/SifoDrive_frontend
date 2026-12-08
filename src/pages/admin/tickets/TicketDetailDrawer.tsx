@@ -105,6 +105,19 @@ export const TicketDetailDrawer: React.FC<TicketDetailDrawerProps> = ({
         <p style={{ fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5, margin: 0, padding: '12px', backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)', whiteSpace: 'pre-line' }}>
           {selectedTicket.message}
         </p>
+        {selectedTicket.attachment && (
+          <div style={{ marginTop: '10px' }}>
+            <a
+              href={selectedTicket.attachment}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary btn-sm"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', textDecoration: 'none' }}
+            >
+              <span>📎 {selectedTicket.attachment_name || 'View Proof Attachment'}</span>
+            </a>
+          </div>
+        )}
       </div>
 
       {/* Response from Academy */}

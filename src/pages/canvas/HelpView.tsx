@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Send,
   CheckCircle2,
@@ -17,6 +17,8 @@ import {
   Sparkles,
   Trash2,
   ExternalLink,
+  Paperclip,
+  FileText,
 } from 'lucide-react';
 import {
   SupportTicketService,
@@ -32,6 +34,8 @@ export const HelpView: React.FC = () => {
   const supportService = SupportTicketService.getInstance();
   const { t, language } = useTranslation();
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const isRw = language === 'rw';
 
   const isTrainingAdmin = user?.role === 'TRAINING_ADMIN' || user?.role === 'SYSTEM_ADMIN';
   const isSystemAdmin = Boolean(user?.isSystemAdmin?.() || user?.role === 'SYSTEM_ADMIN');
@@ -45,14 +49,45 @@ export const HelpView: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED' | 'REOPENED'>('ALL');
 
   // New Ticket Form State
-  const [recipientRole, setRecipientRole] = useState<'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN'>('TUTOR');
+  const [recipientRole, setRecipientRole] = useState<'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN' | 'FINANCE_TEAM'>('TUTOR');
   const [category, setCategory] = useState<'CONTENT_INQUIRY' | 'TECHNICAL_ISSUE' | 'EXAM_DISPUTE' | 'ACCOUNT_BILLING' | 'ADMINISTRATIVE' | 'OTHER'>('CONTENT_INQUIRY');
   const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('MEDIUM');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
+  const attachmentInputRef = useRef<HTMLInputElement>(null);
   const [formSuccess, setFormSuccess] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [selectedCategoryCardId, setSelectedCategoryCardId] = useState<string | null>('studies');
+
+  // Auto-select category from URL query params (e.g. /help?category=finance&method=bank)
+  useEffect(() => {
+    const catParam = (searchParams.get('category') || '').toLowerCase();
+    const methodParam = (searchParams.get('method') || '').toLowerCase();
+    if (!catParam) return;
+    const matched = SUPPORT_CATEGORIES.find(
+      (c) => c.id.toLowerCase() === catParam || c.category.toLowerCase() === catParam
+    );
+    if (matched) {
+      setSelectedCategoryCardId(matched.id);
+      setCategory(matched.category);
+      setRecipientRole(matched.recipientRole);
+      setShowNewTicketForm(true);
+      if (matched.id === 'finance') {
+        if (methodParam === 'bank') {
+          setSubject(isRw ? '[Imari] Inyemezabwishyu ya Banki' : '[Finance] Bank Transfer Receipt');
+        } else if (methodParam === 'sponsored') {
+          setSubject(isRw ? '[Imari] Kwiyandikisha Binyuze ku Muterankunga' : '[Finance] Sponsored Enrollment Confirmation');
+        } else {
+          setSubject(`[${matched.title}] `);
+        }
+      }
+      setTimeout(() => {
+        const formEl = document.getElementById('ticket-form-section');
+        if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+    }
+  }, [searchParams]);
 
   const handleSelectCategory = (item: SupportDeskCategory) => {
     setSelectedCategoryCardId(item.id);
@@ -162,6 +197,7 @@ export const HelpView: React.FC = () => {
         priority,
         subject: subject.trim(),
         message: message.trim(),
+        attachment: attachmentFile,
       });
 
       setTickets([newTkt, ...tickets]);
@@ -169,6 +205,8 @@ export const HelpView: React.FC = () => {
       setFormSuccess(true);
       setSubject('');
       setMessage('');
+      setAttachmentFile(null);
+      if (attachmentInputRef.current) attachmentInputRef.current.value = '';
       setFormError(null);
       setTimeout(() => {
         setFormSuccess(false);
@@ -548,6 +586,7 @@ export const HelpView: React.FC = () => {
                     }}
                   >
                     <option value="TUTOR">{t('canvasHelp.tutorRecipient') || 'Course Tutor / Instructor'}</option>
+                    <option value="FINANCE_TEAM">{isRw ? "Ikipe y'Imari (Finance Team)" : 'Finance Team'}</option>
                     <option value="TECH_SUPPORT">{t('canvasHelp.techRecipient') || 'Technical / Platform Support'}</option>
                     <option value="TRAINING_ADMIN">Training Admin / Operations</option>
                   </select>
@@ -662,6 +701,82 @@ export const HelpView: React.FC = () => {
                 />
               </div>
 
+              {/* Optional Document / Proof Attachment (PDF or Image) */}
+              <div>
+                <label style={{ display: 'block', fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: '0.86rem', fontWeight: 600, color: '#1E293B', marginBottom: '6px' }}>
+                  {isRw ? 'Inyandiko cyangwa Ifoto y\'Ubuhamya (PDF / Ifoto)' : 'Attach Document or Receipt (PDF or Image)'}
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <input
+                    ref={attachmentInputRef}
+                    type="file"
+                    accept=".pdf,image/png,image/jpeg,image/webp"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0] || null;
+                      if (f && f.size > 10 * 1024 * 1024) {
+                        setFormError(isRw ? 'Inyandiko ntigomba kurenza 10MB.' : 'Attachment must be 10MB or smaller.');
+                        e.target.value = '';
+                        return;
+                      }
+                      setFormError(null);
+                      setAttachmentFile(f);
+                    }}
+                    style={{ display: 'none' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => attachmentInputRef.current?.click()}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '7px',
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      backgroundColor: '#F8FAFC',
+                      color: '#0F172A',
+                      fontSize: '0.84rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Paperclip size={15} />
+                    <span>{isRw ? 'Hitamo Inyandiko / Ifoto' : 'Choose PDF or Image'}</span>
+                  </button>
+                  {attachmentFile && (
+                    <div
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '6px 10px',
+                        borderRadius: '8px',
+                        backgroundColor: '#F1F5F9',
+                        border: '1px solid #CBD5E1',
+                        fontSize: '0.82rem',
+                        color: '#0F172A',
+                      }}
+                    >
+                      <FileText size={14} />
+                      <span style={{ maxWidth: '220px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {attachmentFile.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAttachmentFile(null);
+                          if (attachmentInputRef.current) attachmentInputRef.current.value = '';
+                        }}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B', padding: 0, display: 'flex' }}
+                        title={isRw ? 'Kuraho' : 'Remove'}
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
                 <button
                   type="button"
@@ -725,7 +840,7 @@ export const HelpView: React.FC = () => {
       </SupportDeskHero>
 
       {/* Main Content Workspace: 2-Column layout */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.9fr 1.1fr', gap: '24px' }}>
+      <div className="canvas-help-grid" style={{ display: 'grid', gridTemplateColumns: '1.9fr 1.1fr', gap: '24px' }}>
         {/* Left Column: Tickets List & Filtering */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div
@@ -779,7 +894,17 @@ export const HelpView: React.FC = () => {
                       transition: 'all 0.15s ease',
                     }}
                   >
-                    {st === 'ALL' ? 'All' : st.replace('_', ' ')}
+                    {st === 'ALL'
+                      ? t('studentPortal.support.statusAll')
+                      : st === 'OPEN'
+                        ? t('studentPortal.support.statusOpen')
+                        : st === 'IN_PROGRESS'
+                          ? t('studentPortal.support.statusInProgress')
+                          : st === 'RESOLVED'
+                            ? t('studentPortal.support.statusResolved')
+                            : st === 'CLOSED'
+                              ? t('studentPortal.support.statusClosed')
+                              : t('studentPortal.support.statusReopened')}
                   </button>
                 ))}
               </div>
@@ -1007,6 +1132,32 @@ export const HelpView: React.FC = () => {
                 <p style={{ fontSize: '0.86rem', color: '#1F2937', lineHeight: 1.5, margin: 0, whiteSpace: 'pre-line' }}>
                   {selectedTicket.message}
                 </p>
+                {selectedTicket.attachment && (
+                  <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #E5E7EB' }}>
+                    <a
+                      href={selectedTicket.attachment}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '6px 12px',
+                        borderRadius: '6px',
+                        border: '1px solid #CBD5E1',
+                        backgroundColor: '#FFFFFF',
+                        color: '#0F172A',
+                        fontSize: '0.8rem',
+                        fontWeight: 600,
+                        textDecoration: 'none',
+                      }}
+                    >
+                      <Paperclip size={13} />
+                      <span>{selectedTicket.attachment_name || (isRw ? 'Reba Inyandiko' : 'View Attachment')}</span>
+                      <ExternalLink size={12} />
+                    </a>
+                  </div>
+                )}
               </div>
 
               {/* Academy Staff Response */}
@@ -1419,12 +1570,12 @@ export const HelpView: React.FC = () => {
           >
             <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0F172A', margin: '0 0 10px 0', display: 'flex', alignItems: 'center', gap: '8px', fontFamily: "'Outfit', sans-serif" }}>
               <HelpCircle size={16} color="#0055A5" />
-              Support Protocol
+              {t('studentPortal.support.protocolTitle')}
             </h4>
             <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.78rem', color: '#64748B', lineHeight: 1.6 }}>
-              <li><strong style={{ color: '#334155' }}>Urgent inquiries:</strong> Escalated to Training Admin & responded within 2 hours.</li>
-              <li><strong style={{ color: '#334155' }}>Module content:</strong> Forwarded directly to certified cohort tutors.</li>
-              <li><strong style={{ color: '#334155' }}>Feedback Loop:</strong> Resolving a ticket prompts the student to rate service. Unsolved ratings automatically reopen the ticket.</li>
+              <li><strong style={{ color: '#334155' }}>{t('studentPortal.support.protocolUrgentLabel')}</strong> {t('studentPortal.support.protocolUrgentDesc')}</li>
+              <li><strong style={{ color: '#334155' }}>{t('studentPortal.support.protocolContentLabel')}</strong> {t('studentPortal.support.protocolContentDesc')}</li>
+              <li><strong style={{ color: '#334155' }}>{t('studentPortal.support.protocolFeedbackLabel')}</strong> {t('studentPortal.support.protocolFeedbackDesc')}</li>
             </ul>
           </div>
         </div>
