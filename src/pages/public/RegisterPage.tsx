@@ -294,7 +294,6 @@ export const RegisterPage: React.FC = () => {
                 onChange={(e) => setPhoneNumber(e.target.value)}
                 icon={<Phone size={16} />}
                 required
-                hint={t('auth.phoneHint')}
               />
 
               {accountType === 'STUDENT' && (

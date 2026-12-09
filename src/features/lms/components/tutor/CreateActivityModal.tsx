@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Check,
@@ -17,6 +18,7 @@ import {
 } from '../../../../core/services/TutorLmsService';
 import { Spinner } from '../../../../components/common/Spinner';
 import { useToast } from '../../../../context/ToastContext';
+import { useTranslation } from '../../../../context/I18nContext';
 
 interface CreateActivityModalProps {
   isOpen: boolean;
@@ -37,6 +39,7 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const [instructions, setInstructions] = useState('');
 
@@ -221,7 +224,7 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <div
       style={{
         position: 'fixed',
@@ -243,9 +246,9 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
           width: '100%',
           maxWidth: '740px',
           borderRadius: '16px',
-          backgroundColor: '#0F172A',
-          border: '1px solid rgba(255, 255, 255, 0.16)',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6)',
+          backgroundColor: 'var(--bg-surface)',
+          border: '1px solid var(--border-medium)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
@@ -258,11 +261,11 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
         <div
           style={{
             padding: '18px 24px',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.16)',
+            borderBottom: '1px solid var(--border-subtle)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: 'linear-gradient(135deg, #1e3a5f 0%, #155e75 45%, #2e2870 100%)',
+            background: 'var(--bg-surface-elevated)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -270,10 +273,10 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
               style={{
                 width: '38px',
                 height: '38px',
-                borderRadius: '9999px',
-                background: 'rgba(255, 255, 255, 0.16)',
-                border: '1px solid rgba(255, 255, 255, 0.25)',
-                color: '#FFFFFF',
+                borderRadius: '10px',
+                background: 'var(--primary-glow)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--primary)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -282,24 +285,23 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
               <FileText size={18} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#FFFFFF' }}>
-                {activityToEdit ? 'Edit Activity' : 'Create Activity'}
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                {activityToEdit
+                  ? t('dashboard.tutor.studio.modals.editActivityTitle')
+                  : t('dashboard.tutor.studio.modals.createActivityTitle')}
               </h3>
-              <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'rgba(255, 255, 255, 0.75)' }}>
-                Design drills, slides tasks, or assignments with rich media & targeted cohorts
-              </p>
             </div>
           </div>
           <button
             onClick={onClose}
             type="button"
             style={{
-              background: 'rgba(255, 255, 255, 0.12)',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              color: '#FFFFFF',
+              background: 'transparent',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--text-secondary)',
               cursor: 'pointer',
               padding: '6px',
-              borderRadius: '50%',
+              borderRadius: '8px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -326,7 +328,7 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
           {!activityToEdit && (
             <div>
               <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                Target Cohorts <span style={{ color: '#EF4444' }}>*</span>
+                {t('dashboard.tutor.studio.modals.targetCohorts')} <span style={{ color: '#EF4444' }}>*</span>
               </label>
               <select
                 value={
@@ -363,9 +365,11 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
                   cursor: 'pointer',
                 }}
               >
-                <option value="ALL_COHORTS" style={{ background: 'var(--bg-surface-elevated)', color: 'var(--text-primary)' }}>All Active Cohorts</option>
+                <option value="ALL_COHORTS" style={{ background: 'var(--bg-surface-elevated)', color: 'var(--text-primary)' }}>
+                  {t('dashboard.tutor.studio.modals.allActiveCohorts')}
+                </option>
                 {availableCohorts.length > 0 ? (
-                  <optgroup label="Specific Cohort" style={{ background: 'var(--bg-surface-elevated)', color: 'var(--text-primary)' }}>
+                  <optgroup label={t('dashboard.tutor.studio.modals.specificCohort')} style={{ background: 'var(--bg-surface-elevated)', color: 'var(--text-primary)' }}>
                     {availableCohorts.map((c) => (
                       <option key={c.id} value={c.id} style={{ background: 'var(--bg-surface-elevated)', color: 'var(--text-primary)' }}>
                         {c.name || c.code || 'Cohort'}
@@ -430,13 +434,13 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
           {/* Activity Title */}
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-              Activity Title <span style={{ color: '#EF4444' }}>*</span>
+              {t('dashboard.tutor.studio.modals.titleLabel')} <span style={{ color: '#EF4444' }}>*</span>
             </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Hill Start Technique & Three-Point Turn Drill"
+              placeholder={t('dashboard.tutor.studio.modals.titlePlaceholder')}
               required
               style={{
                 width: '100%',
@@ -460,23 +464,20 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
               border: '1px solid var(--border-subtle)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-              <label style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span>Activity Media & Materials</span>
+            <div style={{ marginBottom: '12px' }}>
+              <label style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                {t('dashboard.tutor.studio.modals.materialLabel')}
               </label>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                Attach text, images, Google Slides, or PDF
-              </span>
             </div>
 
             {/* Resource Type Pills */}
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
               {(
                 [
-                  { type: 'TEXT', label: 'Text Instructions', icon: FileText },
-                  { type: 'IMAGE', label: 'Image / Diagram', icon: ImageIcon },
-                  { type: 'GOOGLE_SLIDES', label: 'Google Slides', icon: Presentation },
-                  { type: 'PDF', label: 'PDF Document', icon: FileIcon },
+                  { type: 'TEXT', label: t('dashboard.tutor.studio.modals.matText'), icon: FileText },
+                  { type: 'IMAGE', label: t('dashboard.tutor.studio.modals.matImage'), icon: ImageIcon },
+                  { type: 'GOOGLE_SLIDES', label: t('dashboard.tutor.studio.modals.matSlides'), icon: Presentation },
+                  { type: 'PDF', label: t('dashboard.tutor.studio.modals.matPdf'), icon: FileIcon },
                 ] as const
               ).map((item) => {
                 const active = resourceType === item.type;
@@ -494,9 +495,9 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
                       borderRadius: '8px',
                       fontSize: '0.82rem',
                       fontWeight: active ? 700 : 500,
-                      border: active ? '1px solid var(--primary-400)' : '1px solid var(--border-subtle)',
-                      backgroundColor: active ? 'rgba(56, 189, 248, 0.15)' : 'var(--bg-surface)',
-                      color: active ? 'var(--primary-400)' : 'var(--text-secondary)',
+                      border: active ? '1px solid var(--primary)' : '1px solid var(--border-subtle)',
+                      backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-surface)',
+                      color: active ? 'var(--primary)' : 'var(--text-secondary)',
                       cursor: 'pointer',
                     }}
                   >
@@ -658,12 +659,12 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
           {/* Instructions & Guidelines for Learners */}
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-              Instructions & Description for Learners
+              {t('dashboard.tutor.studio.modals.instructionsLabel')}
             </label>
             <textarea
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
-              placeholder="Provide step-by-step guidance on what students should perform, study, or submit..."
+              placeholder={t('dashboard.tutor.studio.modals.instructionsPlaceholder')}
               rows={4}
               style={{
                 width: '100%',
@@ -689,15 +690,15 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
             }}
           >
             <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
-              Allowed Submission Methods
+              {t('dashboard.tutor.studio.modals.submissionsLabel')}
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px' }}>
               {(
                 [
-                  { key: 'pdf_upload', label: 'PDF Upload', icon: FileIcon },
-                  { key: 'link', label: 'Link / Google Drive', icon: LinkIcon },
-                  { key: 'image_upload', label: 'Image Upload', icon: ImageIcon },
-                  { key: 'online_text', label: 'Online Text', icon: FileText },
+                  { key: 'pdf_upload', label: t('dashboard.tutor.studio.modals.subPdf'), icon: FileIcon },
+                  { key: 'link', label: t('dashboard.tutor.studio.modals.subLink'), icon: LinkIcon },
+                  { key: 'image_upload', label: t('dashboard.tutor.studio.modals.subImage'), icon: ImageIcon },
+                  { key: 'online_text', label: t('dashboard.tutor.studio.modals.subText'), icon: FileText },
                 ] as const
               ).map((method) => {
                 const isSelected = allowedSubmissionMethods.includes(method.key);
@@ -713,9 +714,9 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
                       gap: '8px',
                       padding: '8px 12px',
                       borderRadius: '8px',
-                      border: isSelected ? '1px solid rgba(16, 185, 129, 0.5)' : '1px solid var(--border-subtle)',
-                      backgroundColor: isSelected ? 'rgba(16, 185, 129, 0.12)' : 'var(--bg-surface)',
-                      color: isSelected ? '#10b981' : 'var(--text-secondary)',
+                      border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-subtle)',
+                      backgroundColor: isSelected ? 'var(--primary-glow)' : 'var(--bg-surface)',
+                      color: isSelected ? 'var(--primary)' : 'var(--text-secondary)',
                       cursor: 'pointer',
                       fontSize: '0.82rem',
                       fontWeight: isSelected ? 700 : 500,
@@ -724,7 +725,7 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
                   >
                     <Icon size={14} />
                     <span>{method.label}</span>
-                    {isSelected && <Check size={13} color="#10b981" style={{ marginLeft: 'auto' }} />}
+                    {isSelected && <Check size={13} style={{ marginLeft: 'auto' }} />}
                   </button>
                 );
               })}
@@ -732,10 +733,10 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
           </div>
 
           {/* Points & Schedule */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                Max Points
+                {t('dashboard.tutor.studio.modals.pointsLabel')}
               </label>
               <input
                 type="number"
@@ -758,7 +759,7 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
 
             <div>
               <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                Passing Score
+                {t('dashboard.tutor.studio.modals.passScoreLabel')}
               </label>
               <input
                 type="number"
@@ -780,10 +781,10 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                Available From (Schedule Open)
+                {t('dashboard.tutor.studio.modals.openDateLabel')}
               </label>
               <input
                 type="datetime-local"
@@ -804,7 +805,7 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
 
             <div>
               <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                Due Date (Deadline)
+                {t('dashboard.tutor.studio.modals.dueDateLabel')}
               </label>
               <input
                 type="datetime-local"
@@ -824,63 +825,52 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
             </div>
           </div>
 
-          {/* Lock / Unlock Toggle & Publishing */}
+          {/* Lock / Unlock Toggle */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '14px 16px',
+              padding: '12px 16px',
               borderRadius: '8px',
-              backgroundColor: isLocked ? 'rgba(239, 68, 68, 0.12)' : 'rgba(16, 185, 129, 0.12)',
-              border: isLocked ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(16, 185, 129, 0.3)',
+              backgroundColor: 'var(--bg-surface-elevated)',
+              border: '1px solid var(--border-subtle)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              {isLocked ? <Lock size={18} color="#ef4444" /> : <Unlock size={18} color="#10b981" />}
-              <div>
-                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: isLocked ? '#ef4444' : '#10b981' }}>
-                  {isLocked ? 'Activity Locked (Hidden from Students)' : 'Activity Unlocked (Visible to Students)'}
-                </div>
-                <div style={{ fontSize: '0.74rem', color: isLocked ? '#f87171' : 'var(--text-muted)', marginTop: '2px' }}>
-                  {isLocked
-                    ? 'Learners cannot see or work on this activity until you unlock it.'
-                    : 'Targeted learners will immediately see this activity in their assignments.'}
-                </div>
-              </div>
+              {isLocked ? <Lock size={16} color="#b45309" /> : <Unlock size={16} color="#058728" />}
+              <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                {isLocked
+                  ? t('dashboard.tutor.studio.statusLocked')
+                  : t('dashboard.tutor.studio.statusUnlocked')}
+              </span>
             </div>
 
             <button
               type="button"
               onClick={() => setIsLocked(!isLocked)}
-              style={{
-                padding: '7px 14px',
-                borderRadius: '6px',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                border: 'none',
-                backgroundColor: isLocked ? '#ef4444' : '#10b981',
-                color: '#FFFFFF',
-                cursor: 'pointer',
-              }}
+              className="btn btn-secondary btn-sm"
+              style={{ fontSize: '0.78rem' }}
             >
-              {isLocked ? 'Unlock Now' : 'Lock Activity'}
+              {isLocked
+                ? t('dashboard.tutor.studio.btnUnlock')
+                : t('dashboard.tutor.studio.btnLock')}
             </button>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '20px', paddingTop: '4px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '20px', paddingTop: '2px' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.84rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
               <input
                 type="checkbox"
                 checked={allowLateSubmissions}
                 onChange={(e) => setAllowLateSubmissions(e.target.checked)}
-                style={{ accentColor: 'var(--primary-400)', width: '16px', height: '16px' }}
+                style={{ accentColor: 'var(--primary)', width: '16px', height: '16px' }}
               />
-              <span>Allow Late Submissions</span>
+              <span>{t('dashboard.tutor.studio.modals.allowLate')}</span>
             </label>
           </div>
 
-          {/* Grade Release Policy */}
+          {/* Grade Release */}
           <div
             style={{
               padding: '14px 16px',
@@ -890,18 +880,18 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
             }}
           >
             <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
-              Grade Release Policy
+              {t('dashboard.tutor.studio.modals.gradeRelease')}
             </label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '8px' }}>
               <label
                 style={{
                   display: 'flex',
-                  alignItems: 'flex-start',
+                  alignItems: 'center',
                   gap: '10px',
                   padding: '10px 12px',
                   borderRadius: '6px',
-                  border: `1.5px solid ${!releaseGradesImmediately ? 'var(--primary-400)' : 'var(--border-subtle)'}`,
-                  backgroundColor: !releaseGradesImmediately ? 'rgba(56, 189, 248, 0.12)' : 'var(--bg-surface)',
+                  border: `1px solid ${!releaseGradesImmediately ? 'var(--primary)' : 'var(--border-subtle)'}`,
+                  backgroundColor: !releaseGradesImmediately ? 'var(--primary-glow)' : 'var(--bg-surface)',
                   cursor: 'pointer',
                 }}
               >
@@ -910,27 +900,22 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
                   name="activityGradeReleasePolicy"
                   checked={!releaseGradesImmediately}
                   onChange={() => setReleaseGradesImmediately(false)}
-                  style={{ marginTop: '2px', accentColor: 'var(--primary-400)', width: '15px', height: '15px' }}
+                  style={{ accentColor: 'var(--primary)', width: '15px', height: '15px' }}
                 />
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    Manual Release by Tutor (Recommended / Default)
-                  </span>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                    Grades and feedback stay hidden from students until you click "Publish Grades".
-                  </span>
-                </div>
+                <span style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  {t('dashboard.tutor.studio.modals.releaseManual')}
+                </span>
               </label>
 
               <label
                 style={{
                   display: 'flex',
-                  alignItems: 'flex-start',
+                  alignItems: 'center',
                   gap: '10px',
                   padding: '10px 12px',
                   borderRadius: '6px',
-                  border: `1.5px solid ${releaseGradesImmediately ? 'var(--primary-400)' : 'var(--border-subtle)'}`,
-                  backgroundColor: releaseGradesImmediately ? 'rgba(56, 189, 248, 0.12)' : 'var(--bg-surface)',
+                  border: `1px solid ${releaseGradesImmediately ? 'var(--primary)' : 'var(--border-subtle)'}`,
+                  backgroundColor: releaseGradesImmediately ? 'var(--primary-glow)' : 'var(--bg-surface)',
                   cursor: 'pointer',
                 }}
               >
@@ -939,64 +924,38 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
                   name="activityGradeReleasePolicy"
                   checked={releaseGradesImmediately}
                   onChange={() => setReleaseGradesImmediately(true)}
-                  style={{ marginTop: '2px', accentColor: 'var(--primary-400)', width: '15px', height: '15px' }}
+                  style={{ accentColor: 'var(--primary)', width: '15px', height: '15px' }}
                 />
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    Immediate Grade Release
-                  </span>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                    Release scores and results directly to students upon evaluation.
-                  </span>
-                </div>
+                <span style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  {t('dashboard.tutor.studio.modals.releaseImmediate')}
+                </span>
               </label>
             </div>
           </div>
 
           {/* Footer buttons */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '8px' }}>
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              style={{
-                padding: '8px 20px',
-                borderRadius: '9999px',
-                border: '1px solid rgba(255, 255, 255, 0.18)',
-                backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                color: '#FFFFFF',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                backdropFilter: 'blur(8px)',
-              }}
+              className="btn btn-secondary btn-sm"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              style={{
-                padding: '8px 24px',
-                borderRadius: '9999px',
-                border: '1px solid rgba(255, 255, 255, 0.28)',
-                background: 'linear-gradient(135deg, #1e3a5f 0%, #155e75 45%, #2e2870 100%)',
-                color: '#FFFFFF',
-                fontSize: '0.84rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 2px 10px rgba(0, 0, 0, 0.25)',
-              }}
+              className="btn btn-primary btn-sm"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
-              {isSubmitting ? <Spinner size={16} /> : <Check size={16} />}
-              <span>{activityToEdit ? 'Save Changes' : 'Create Activity'}</span>
+              {isSubmitting ? <Spinner size={15} /> : <Check size={15} />}
+              <span>{activityToEdit ? t('common.save') : t('dashboard.tutor.studio.modals.btnCreate')}</span>
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

@@ -76,6 +76,53 @@ export class AuthService {
   }
 
   /**
+   * Forgot Password Step 1: Verify phone exists in system and send 6-digit OTP via SMS
+   */
+  public async requestPasswordReset(phoneNumber: string): Promise<{ phone_number: string; expires_in_minutes: number }> {
+    logger.info(`Requesting password reset OTP for ${phoneNumber}`);
+    return this.http.post<{ phone_number: string; expires_in_minutes: number }>(
+      ApiEndpoints.AUTH.PASSWORD_RESET_REQUEST,
+      { phone_number: phoneNumber },
+      false
+    );
+  }
+
+  /**
+   * Forgot Password Step 2: Verify 6-digit OTP and obtain single-use reset token
+   */
+  public async verifyPasswordResetOtp(
+    phoneNumber: string,
+    otpCode: string
+  ): Promise<{ reset_token: string; phone_number: string }> {
+    logger.info(`Verifying password reset OTP for ${phoneNumber}`);
+    return this.http.post<{ reset_token: string; phone_number: string }>(
+      ApiEndpoints.AUTH.PASSWORD_RESET_VERIFY,
+      { phone_number: phoneNumber, otp_code: otpCode },
+      false
+    );
+  }
+
+  /**
+   * Forgot Password Step 3: Save new password using the verified single-use reset token
+   */
+  public async confirmPasswordReset(
+    resetToken: string,
+    newPassword: string,
+    confirmPassword: string
+  ): Promise<void> {
+    logger.info('Confirming password reset');
+    await this.http.post(
+      ApiEndpoints.AUTH.PASSWORD_RESET_CONFIRM,
+      {
+        reset_token: resetToken,
+        new_password: newPassword,
+        confirm_password: confirmPassword,
+      },
+      false
+    );
+  }
+
+  /**
    * Verify OTP and store tokens & user session
    */
   public async verifyOtp(phoneNumber: string, otpCode: string, purpose: 'LOGIN' | 'REGISTRATION' = 'LOGIN'): Promise<User> {

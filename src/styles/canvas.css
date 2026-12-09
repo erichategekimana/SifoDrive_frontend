@@ -628,6 +628,7 @@
     max-width: 100% !important;
   }
 
+  .canvas-course-body > nav,
   .canvas-course-body > nav ul {
     display: flex !important;
     flex-direction: row !important;
@@ -638,9 +639,16 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  .canvas-course-body > nav > button,
   .canvas-course-body > nav ul li {
     flex: 0 0 auto !important;
     margin: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .tutor-dashboard-grid,
+  .tutor-submissions-split {
+    grid-template-columns: 1fr !important;
   }
 
   .canvas-course-body > main {
@@ -768,5 +776,20 @@
   .canvas-groups-search-input {
     width: 100% !important;
     max-width: 100% !important;
+  }
+}
+
+/* Mobile Slide-Over Drawer Helpers (applies to Student & Tutor portals) */
+.mobile-drawer-trigger {
+  display: none !important;
+}
+
+@media (max-width: 960px) {
+  .mobile-drawer-trigger {
+    display: inline-flex !important;
+  }
+
+  .desktop-sidebar-panel {
+    display: none !important;
   }
 }

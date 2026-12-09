@@ -465,6 +465,7 @@ export const TutorDashboard: React.FC = () => {
 
       {/* Pure Dashboard Contents (Canvas Professional 2-Column Grid, Zero Sections) */}
       <div
+        className="tutor-dashboard-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'minmax(0, 1.7fr) minmax(0, 1fr)',
@@ -618,9 +619,9 @@ export const TutorDashboard: React.FC = () => {
                           </div>
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <a
-                            href={`/courses?cohort=${c.id}&tab=attendance`}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <Link
+                            to={`/courses?cohort=${c.id}&tab=attendance`}
                             className="btn btn-secondary btn-sm"
                             style={{
                               fontSize: '0.80rem',
@@ -636,10 +637,10 @@ export const TutorDashboard: React.FC = () => {
                           >
                             <UserCheck size={13} color="#058728" />
                             <span>Attendance</span>
-                          </a>
+                          </Link>
 
-                          <a
-                            href="/tutor"
+                          <Link
+                            to="/tutor"
                             className="btn btn-secondary btn-sm"
                             style={{
                               fontSize: '0.80rem',
@@ -654,9 +655,9 @@ export const TutorDashboard: React.FC = () => {
                             }}
                           >
                             <BookOpen size={13} />
-                            <span>Cohort Studio</span>
+                            <span>Studio</span>
                             <ExternalLink size={12} />
-                          </a>
+                          </Link>
                         </div>
                       </div>
                     </div>

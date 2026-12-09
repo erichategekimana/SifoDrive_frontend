@@ -1,5 +1,6 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { ListTodo } from 'lucide-react';
 import type { Course } from '../../../../core/models/Course';
 import { useAuth } from '../../../../context/AuthContext';
 import { useTranslation } from '../../../../context/I18nContext';
@@ -28,6 +29,7 @@ import { CourseBreadcrumbs } from './layout/CourseBreadcrumbs';
 import { CourseTabLoadingFallback } from './layout/CourseTabLoadingFallback';
 import { CourseWorkspaceModals } from './modals/CourseWorkspaceModals';
 import { useCourseWorkspaceData } from './hooks/useCourseWorkspaceData';
+import { MobileSideDrawer } from '../../../../components/canvas/MobileSideDrawer';
 
 // Lazy-loaded Domain Tabs for fast on-demand code-splitting
 const CourseModulesTab = lazy(() => import('./modules/CourseModulesTab'));
@@ -53,8 +55,9 @@ export const CanvasCourseWorkspace: React.FC<CanvasCourseWorkspaceProps> = ({
   highlightAnnouncementId,
 }) => {
   const { user } = useAuth();
-  useTranslation();
+  const { t } = useTranslation();
   const { success: showToastSuccess, error: showToastError } = useToast();
+  const [mobileTodoOpen, setMobileTodoOpen] = useState(false);
 
   const isTutor = Boolean(user?.isTutor() || user?.role === 'TRAINING_ADMIN' || user?.role === 'SYSTEM_ADMIN');
   const isTrainingAdmin = Boolean(user?.role === 'TRAINING_ADMIN' || user?.role === 'SYSTEM_ADMIN');
@@ -447,6 +450,18 @@ export const CanvasCourseWorkspace: React.FC<CanvasCourseWorkspaceProps> = ({
             gap: '20px',
           }}
         >
+          {!selectedLessonId && !reviewSubmissionsActivity && (
+            <button
+              type="button"
+              className="mobile-drawer-trigger"
+              onClick={() => setMobileTodoOpen(true)}
+              aria-label={t('studentPortal.courseSidebar.toDo')}
+              style={{ alignSelf: 'flex-end' }}
+            >
+              <ListTodo size={15} />
+              <span>{t('studentPortal.courseSidebar.toDo')}</span>
+            </button>
+          )}
           {reviewSubmissionsActivity ? (
             <ReviewSubmissionsModal
               isOpen={true}
@@ -612,32 +627,61 @@ export const CanvasCourseWorkspace: React.FC<CanvasCourseWorkspaceProps> = ({
           )}
         </main>
 
-        {/* Column 3: Canvas Right Sidebar */}
-        {!selectedLessonId && !reviewSubmissionsActivity && (
-          <CourseRightSidebar
-            onNavigateTab={(tab) => {
-              setActiveTab(tab);
-              clearSubViews();
-              setSearchParams((prev) => {
-                const next = new URLSearchParams(prev);
-                next.set('tab', tab);
-                next.delete('assignment');
-                next.delete('view');
-                next.delete('lesson');
-                next.delete('review');
-                next.delete('type');
-                next.delete('group');
-                return next;
-              });
-            }}
-            onOpenGroup={handleOpenGroupFromSidebar}
-            isTutor={Boolean(isTutor)}
-            assignments={visibleAssignments}
-            courseId={course.id}
-            cohortId={activeCohortId}
-            groups={courseGroups}
-          />
-        )}
+        {/* Column 3: Canvas Right Sidebar (Desktop inline + Mobile Drawer) */}
+        {!selectedLessonId && !reviewSubmissionsActivity && (() => {
+          const handleSidebarNavigateTab = (tab: CourseWorkspaceTab) => {
+            setActiveTab(tab);
+            clearSubViews();
+            setMobileTodoOpen(false);
+            setSearchParams((prev) => {
+              const next = new URLSearchParams(prev);
+              next.set('tab', tab);
+              next.delete('assignment');
+              next.delete('view');
+              next.delete('lesson');
+              next.delete('review');
+              next.delete('type');
+              next.delete('group');
+              return next;
+            });
+          };
+          const handleSidebarOpenGroup = (groupId: string) => {
+            setMobileTodoOpen(false);
+            handleOpenGroupFromSidebar(groupId);
+          };
+
+          return (
+            <>
+              <div className="desktop-sidebar-panel">
+                <CourseRightSidebar
+                  onNavigateTab={handleSidebarNavigateTab}
+                  onOpenGroup={handleSidebarOpenGroup}
+                  isTutor={Boolean(isTutor)}
+                  assignments={visibleAssignments}
+                  courseId={course.id}
+                  cohortId={activeCohortId}
+                  groups={courseGroups}
+                />
+              </div>
+              <MobileSideDrawer
+                isOpen={mobileTodoOpen}
+                onClose={() => setMobileTodoOpen(false)}
+                title={t('studentPortal.courseSidebar.toDo')}
+              >
+                <CourseRightSidebar
+                  inDrawer
+                  onNavigateTab={handleSidebarNavigateTab}
+                  onOpenGroup={handleSidebarOpenGroup}
+                  isTutor={Boolean(isTutor)}
+                  assignments={visibleAssignments}
+                  courseId={course.id}
+                  cohortId={activeCohortId}
+                  groups={courseGroups}
+                />
+              </MobileSideDrawer>
+            </>
+          );
+        })()}
       </div>
 
       {/* Heavy modals encapsulated in dedicated component */}

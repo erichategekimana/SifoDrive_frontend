@@ -55,7 +55,7 @@ function parseUserAgent(ua: string): { label: string; isMobile: boolean } {
 }
 
 export const AccountView: React.FC = () => {
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, logout } = useAuth();
   const { theme, setTheme } = useTheme();
   const { language, setLanguage } = useTranslation();
   const authService = AuthService.getInstance();
@@ -512,6 +512,27 @@ export const AccountView: React.FC = () => {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => logout()}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '7px 12px',
+              borderRadius: '7px',
+              border: `1px solid ${borderCol}`,
+              cursor: 'pointer',
+              fontSize: '0.82rem',
+              fontWeight: 600,
+              background: 'transparent',
+              color: textSecondary,
+              marginLeft: 'auto',
+            }}
+          >
+            <LogOut size={14} />
+            <span>{isRw ? 'Sohoka' : 'Log Out'}</span>
+          </button>
         </div>
       </div>
 

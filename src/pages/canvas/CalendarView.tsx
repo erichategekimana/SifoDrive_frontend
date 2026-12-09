@@ -5,7 +5,6 @@ import {
   ChevronDown,
   Clock,
   Video,
-  CheckCircle2,
   RotateCcw,
   X,
   Filter,
@@ -14,8 +13,11 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useTranslation } from '../../context/I18nContext';
+import { useAuth } from '../../context/AuthContext';
 import { LiveClassService } from '../../core/services/LiveClassService';
+import { TutorLmsService } from '../../core/services/TutorLmsService';
 import { HttpClient } from '../../core/api/HttpClient';
+import { MobileSideDrawer } from '../../components/canvas/MobileSideDrawer';
 
 export interface CalendarEvent {
   id: string;
@@ -25,20 +27,28 @@ export interface CalendarEvent {
   title: string;
   category: 'LIVE_CLASS' | 'QUIZ' | 'ACTIVITY' | 'EXAM';
   courseCode?: string;
+  cohortName?: string;
+  isPlatformWide?: boolean;
+  courseTitle?: string;
   courseTag?: string;
   meetLink?: string;
   description?: string;
 }
 
+function toLocalDateKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export const CalendarView: React.FC = () => {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const { user } = useAuth();
   const isDark = theme === 'dark';
 
   // 1. Date & View State
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
-  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<'day' | 'week' | 'month' | 'agenda'>('month');
   const [selectedCourse, setSelectedCourse] = useState<string>('ALL');
 
@@ -48,38 +58,60 @@ export const CalendarView: React.FC = () => {
   const [showActivities, setShowActivities] = useState<boolean>(true);
   const [showExams, setShowExams] = useState<boolean>(true);
 
-  // 2. Dynamic Backend Events
+  // 2. Dynamic Backend Events & Tutor Assigned Cohorts
   const [dynamicEvents, setDynamicEvents] = useState<CalendarEvent[]>([]);
+  const [tutorCohorts, setTutorCohorts] = useState<Array<{ name: string; isEnded: boolean }>>([]);
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth(); // 0-indexed
 
-  // Format month and year title (e.g., "October 2026")
+  const getMonthLong = (m: number) => t(`studentPortal.calendar.months.${m}`);
+  const getMonthShort = (m: number) => t(`studentPortal.calendar.monthsShort.${m}`);
+
+  // Format month and year title using centralized locales (e.g., "December 2026" / "Ukuboza 2026")
   const currentMonthTitle = useMemo(() => {
-    return currentDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-  }, [currentDate]);
+    return `${getMonthLong(month)} ${year}`;
+  }, [month, year, t]);
 
   const currentMonthShort = useMemo(() => {
-    return currentDate.toLocaleDateString(undefined, { month: 'short' });
-  }, [currentDate]);
+    return getMonthShort(month);
+  }, [month, t]);
 
   // Fetch real events from Backend (Classes, Quizzes, Activities, Exams)
   useEffect(() => {
     let isMounted = true;
+    const isTutorRole = user?.role === 'TUTOR';
+    const isAdminRole = user?.role === 'SYSTEM_ADMIN' || user?.role === 'TRAINING_ADMIN';
+
     const fetchEvents = async () => {
       try {
         const eventsList: CalendarEvent[] = [];
         const http = HttpClient.getInstance();
 
-        // 1. Fetch live classes
-        const classes = await LiveClassService.getInstance().getClasses().catch(() => []);
-        if (classes && classes.length > 0) {
+        // 1. Fetch live classes for active month + upcoming (non-cancelled)
+        const activeMonthParam = `${year}-${String(month + 1).padStart(2, '0')}`;
+        const [monthClasses, upcomingClasses] = await Promise.all([
+          LiveClassService.getInstance().getClasses({ month: activeMonthParam }).catch(() => []),
+          LiveClassService.getInstance().getClasses({ upcoming: true }).catch(() => []),
+        ]);
+        const classesMap = new Map<string, any>();
+        [...(monthClasses || []), ...(upcomingClasses || [])].forEach((c) => {
+          if (c?.id) classesMap.set(String(c.id), c);
+        });
+        const classes = Array.from(classesMap.values());
+        if (classes.length > 0) {
           classes.forEach((c) => {
+            if (String(c.status || '').toUpperCase() === 'CANCELLED') return;
             const rawDate = c.scheduledDate || (c as any).scheduled_date || (c as any).scheduled_at;
             if (rawDate) {
               const dateStr = rawDate.split('T')[0];
               const parts = dateStr.split('-');
               const dayNum = parseInt(parts[2], 10);
+              // Only attach a real cohort name — ignore generic 'All Enrolled Students' fallback
+              const realCohortName =
+                c.cohortId && c.cohortName && c.cohortName !== 'All Enrolled Students'
+                  ? c.cohortName
+                  : undefined;
               eventsList.push({
                 id: `live-${c.id}`,
                 dateStr,
@@ -87,72 +119,128 @@ export const CalendarView: React.FC = () => {
                 time: c.getFormattedTimeRange() || `${c.startTime?.slice(0, 5)} - ${c.endTime?.slice(0, 5)}`,
                 title: c.title,
                 category: 'LIVE_CLASS',
-                courseCode: c.cohortName || 'Live Class',
-                courseTag: 'Live Class',
-                meetLink: c.googleMeetUrl || 'https://meet.google.com/new',
-                description: 'Interactive session with your certified instructor on Google Meet.',
+                cohortName: realCohortName,
+                isPlatformWide: !realCohortName,
+                courseCode: realCohortName || t('studentPortal.calendar.classes'),
+                courseTag: t('studentPortal.calendar.classes'),
+                meetLink: c.googleMeetUrl || undefined,
+                description: c.topic || '',
               });
             }
           });
         }
 
-        // 2. Fetch cohort activities / assignments
-        const actRes: any = await http.get('/api/v1/lms/cohorts/activities/').catch(() => null);
-        const activities = Array.isArray(actRes?.data) ? actRes.data : Array.isArray(actRes) ? actRes : [];
-        if (activities.length > 0) {
-          activities.forEach((act: any) => {
-            const targetDate = act.due_date || act.open_date;
-            if (targetDate) {
-              const d = new Date(targetDate);
-              const dateStr = targetDate.split('T')[0];
-              eventsList.push({
-                id: `act-${act.id}`,
-                dateStr,
-                day: d.getDate(),
-                time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                title: act.title,
-                category: 'ACTIVITY',
-                courseCode: act.course_title || act.cohort_name || 'Cohort Activity',
-                courseTag: 'Activity',
-                description: act.description || 'Submission due date for graded assignment.',
-              });
-            }
+        if (isTutorRole) {
+          // Load ALL assigned cohorts so the Cohort filter dropdown always shows every assigned cohort
+          const assignedCohorts = await TutorLmsService.getInstance()
+            .getTutorCohorts()
+            .catch(() => []);
+          if (isMounted) {
+            const todayIso = toLocalDateKey(new Date());
+            setTutorCohorts(
+              assignedCohorts
+                .filter((c: any) => Boolean(c?.name))
+                .map((c: any) => ({
+                  name: c.name,
+                  isEnded:
+                    String(c.status || '').toLowerCase() === 'ended' ||
+                    Boolean(c.end_date && String(c.end_date).slice(0, 10) < todayIso),
+                }))
+            );
+          }
+
+          // 2 & 3 (Tutor): Fetch real cohort-scoped activities & cohort-scheduled quizzes (with extensions)
+          const deadlines = await TutorLmsService.getInstance()
+            .getTutorDeadlines()
+            .catch(() => []);
+          deadlines.forEach((item: any) => {
+            const targetDate = item.extended_deadline || item.due_date;
+            if (!targetDate) return;
+            const d = new Date(targetDate);
+            if (isNaN(d.getTime())) return;
+            const dateStr = toLocalDateKey(d);
+            const isQuiz = item.type === 'QUIZ';
+            eventsList.push({
+              id: `${isQuiz ? 'quiz' : 'act'}-${item.id}`,
+              dateStr,
+              day: d.getDate(),
+              time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              title: item.title,
+              category: isQuiz ? 'QUIZ' : 'ACTIVITY',
+              cohortName: item.cohort_name || undefined,
+              courseTitle: item.course_title || undefined,
+              courseCode: item.cohort_name || item.course_title || (isQuiz ? 'Quiz' : 'Activity'),
+              courseTag: isQuiz ? 'Quiz' : 'Activity',
+              description: [item.course_title, item.cohort_name].filter(Boolean).join(' • '),
+            });
           });
+        } else {
+          // 2. Fetch student cohort activities / assignments
+          const actRes: any = await http.get('/api/v1/lms/cohorts/activities/').catch(() => null);
+          const activities = Array.isArray(actRes?.data) ? actRes.data : Array.isArray(actRes) ? actRes : [];
+          if (activities.length > 0) {
+            activities.forEach((act: any) => {
+              const targetDate = act.due_date || act.open_date;
+              if (targetDate) {
+                const d = new Date(targetDate);
+                if (isNaN(d.getTime())) return;
+                const dateStr = toLocalDateKey(d);
+                eventsList.push({
+                  id: `act-${act.id}`,
+                  dateStr,
+                  day: d.getDate(),
+                  time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                  title: act.title,
+                  category: 'ACTIVITY',
+                  cohortName: act.cohort_name || undefined,
+                  courseTitle: act.course_title || undefined,
+                  courseCode: act.course_title || act.cohort_name || 'Activity',
+                  courseTag: 'Activity',
+                  description: act.description || 'Submission due date for graded assignment.',
+                });
+              }
+            });
+          }
+
+          // 3. Fetch student/admin quizzes
+          const quizRes: any = await http.get('/api/v1/lms/quizzes/').catch(() => null);
+          const quizzes = Array.isArray(quizRes?.data) ? quizRes.data : Array.isArray(quizRes) ? quizRes : [];
+          if (quizzes.length > 0) {
+            quizzes.forEach((q: any) => {
+              const targetDate = q.deadline || q.closing_date || q.open_date;
+              if (targetDate) {
+                const d = new Date(targetDate);
+                if (isNaN(d.getTime())) return;
+                const dateStr = toLocalDateKey(d);
+                eventsList.push({
+                  id: `quiz-${q.id}`,
+                  dateStr,
+                  day: d.getDate(),
+                  time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                  title: q.title,
+                  category: q.is_final_exam ? 'EXAM' : 'QUIZ',
+                  courseTitle: q.course_title || undefined,
+                  courseCode: q.course_title || 'Quiz',
+                  courseTag: q.is_final_exam ? 'Exam' : 'Quiz',
+                  description: q.description || 'Cohort assessment and knowledge evaluation.',
+                });
+              }
+            });
+          }
         }
 
-        // 3. Fetch cohort quizzes & tutor deadlines
-        const quizRes: any = await http.get('/api/v1/lms/quizzes/').catch(() => null);
-        const quizzes = Array.isArray(quizRes?.data) ? quizRes.data : Array.isArray(quizRes) ? quizRes : [];
-        if (quizzes.length > 0) {
-          quizzes.forEach((q: any) => {
-            const targetDate = q.deadline || q.closing_date || q.open_date;
-            if (targetDate) {
-              const d = new Date(targetDate);
-              const dateStr = targetDate.split('T')[0];
-              eventsList.push({
-                id: `quiz-${q.id}`,
-                dateStr,
-                day: d.getDate(),
-                time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                title: q.title,
-                category: q.is_final_exam ? 'EXAM' : 'QUIZ',
-                courseCode: q.course_title || 'Quiz Assessment',
-                courseTag: q.is_final_exam ? 'Exam' : 'Quiz',
-                description: q.description || 'Cohort assessment and knowledge evaluation.',
-              });
-            }
-          });
-        }
-
-        // 4. Fetch scheduled exam sessions (from examinations hub)
-        const examRes: any = await http.get('/api/v1/examinations/admin/sessions/').catch(() => null);
+        // 4. Fetch scheduled exam sessions (admin only)
+        const examRes: any = isAdminRole
+          ? await http.get('/api/v1/examinations/admin/sessions/').catch(() => null)
+          : null;
         const examsData = examRes?.data?.results || (Array.isArray(examRes?.data) ? examRes.data : Array.isArray(examRes) ? examRes : []);
         if (examsData.length > 0) {
           examsData.forEach((ex: any) => {
             const targetDate = ex.started_at || ex.submitted_at || ex.created_at;
             if (targetDate) {
               const d = new Date(targetDate);
-              const dateStr = targetDate.split('T')[0];
+              if (isNaN(d.getTime())) return;
+              const dateStr = toLocalDateKey(d);
               eventsList.push({
                 id: `exam-${ex.id}`,
                 dateStr,
@@ -160,6 +248,7 @@ export const CalendarView: React.FC = () => {
                 time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                 title: ex.cohort?.name ? `${ex.cohort.name} Examination` : 'Official Examination Session',
                 category: 'EXAM',
+                cohortName: ex.cohort?.name || undefined,
                 courseCode: ex.cohort?.name || 'Examination',
                 courseTag: 'Exam',
                 description: 'Official proctored examination session.',
@@ -168,7 +257,7 @@ export const CalendarView: React.FC = () => {
           });
         }
 
-        if (isMounted && eventsList.length > 0) {
+        if (isMounted) {
           setDynamicEvents(eventsList);
         }
       } catch (err) {
@@ -180,38 +269,57 @@ export const CalendarView: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [user?.role, year, month]);
 
   // Real backend events from LiveClassService and Cohort Activities
   const allEvents = useMemo(() => {
     return dynamicEvents;
   }, [dynamicEvents]);
 
-  // Available courses list for "Filter by Course" dropdown
+  const isTutorRole = user?.role === 'TUTOR';
+
+  // Available filter options: Real assigned cohorts for Tutors (never 'All Enrolled Students'); Courses/Cohorts for others
   const availableCourses = useMemo(() => {
     const list = new Set<string>();
-    allEvents.forEach((ev) => {
-      if (ev.courseCode) list.add(ev.courseCode);
-    });
-    return Array.from(list);
-  }, [allEvents]);
+    if (isTutorRole) {
+      tutorCohorts.forEach((c) => list.add(c.name));
+      allEvents.forEach((ev) => {
+        if (ev.cohortName && ev.cohortName !== 'All Enrolled Students') {
+          list.add(ev.cohortName);
+        }
+      });
+    } else {
+      allEvents.forEach((ev) => {
+        const key = ev.courseTitle || ev.cohortName || ev.courseCode;
+        if (key && key !== 'All Enrolled Students') list.add(key);
+      });
+    }
+    return Array.from(list).sort();
+  }, [allEvents, isTutorRole, tutorCohorts]);
 
-  // Filter events based on selected course and event category toggles
+  const courseFilteredEvents = useMemo(() => {
+    if (selectedCourse === 'ALL') return allEvents;
+    const selectedCohortMeta = tutorCohorts.find((c) => c.name === selectedCourse);
+    const includePlatformWide = !selectedCohortMeta?.isEnded;
+    return allEvents.filter(
+      (ev) =>
+        ev.cohortName === selectedCourse ||
+        ev.courseTitle === selectedCourse ||
+        ev.courseCode === selectedCourse ||
+        (includePlatformWide && ev.isPlatformWide)
+    );
+  }, [allEvents, selectedCourse, tutorCohorts]);
+
+  // Filter events based on selected course/cohort and event category toggles
   const filteredEvents = useMemo(() => {
-    return allEvents.filter((ev) => {
-      // Course filter
-      if (selectedCourse !== 'ALL' && ev.courseCode !== selectedCourse) {
-        return false;
-      }
-      // Category toggles
+    return courseFilteredEvents.filter((ev) => {
       if (ev.category === 'LIVE_CLASS' && !showLiveClasses) return false;
       if (ev.category === 'QUIZ' && !showQuizzes) return false;
       if (ev.category === 'ACTIVITY' && !showActivities) return false;
       if (ev.category === 'EXAM' && !showExams) return false;
-
       return true;
     });
-  }, [allEvents, selectedCourse, showLiveClasses, showQuizzes, showActivities, showExams]);
+  }, [courseFilteredEvents, showLiveClasses, showQuizzes, showActivities, showExams]);
 
   // Calendar math: Sunday is column 0 (Sun, Mon, Tue, Wed, Thu, Fri, Sat) matching reference
   const calendarGrid = useMemo(() => {
@@ -261,23 +369,62 @@ export const CalendarView: React.FC = () => {
     return cells;
   }, [year, month]);
 
-  // Navigation handlers
-  const handlePrevMonth = () => {
-    setCurrentDate(new Date(year, month - 1, 1));
+  const weekdayKeys = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+
+  // Active week dates (Sun..Sat) containing currentDate
+  const activeWeekDates = useMemo(() => {
+    const start = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - currentDate.getDay());
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      return {
+        date: d,
+        label: t(`studentPortal.calendar.${weekdayKeys[d.getDay()]}`),
+        dayNum: d.getDate(),
+        dateKey: toLocalDateKey(d),
+      };
+    });
+  }, [currentDate, t]);
+
+  // Stepper label adapts to active view mode (translated months)
+  const stepperLabel = useMemo(() => {
+    if (viewMode === 'day') {
+      return `${getMonthShort(currentDate.getMonth())} ${currentDate.getDate()}, ${currentDate.getFullYear()}`;
+    }
+    if (viewMode === 'week') {
+      const first = activeWeekDates[0].date;
+      const last = activeWeekDates[6].date;
+      const f = `${getMonthShort(first.getMonth())} ${first.getDate()}`;
+      const l = `${getMonthShort(last.getMonth())} ${last.getDate()}`;
+      return `${f} – ${l}`;
+    }
+    return currentMonthTitle;
+  }, [viewMode, currentDate, activeWeekDates, currentMonthTitle, t]);
+
+  // Navigation handlers (step by day/week/month depending on viewMode)
+  const handlePrevPeriod = () => {
+    if (viewMode === 'day') {
+      setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - 1));
+    } else if (viewMode === 'week') {
+      setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - 7));
+    } else {
+      setCurrentDate(new Date(year, month - 1, 1));
+    }
     setSelectedEvent(null);
-    setSelectedDay(null);
   };
 
-  const handleNextMonth = () => {
-    setCurrentDate(new Date(year, month + 1, 1));
+  const handleNextPeriod = () => {
+    if (viewMode === 'day') {
+      setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() + 1));
+    } else if (viewMode === 'week') {
+      setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() + 7));
+    } else {
+      setCurrentDate(new Date(year, month + 1, 1));
+    }
     setSelectedEvent(null);
-    setSelectedDay(null);
   };
 
   const handleToday = () => {
-    const today = new Date();
-    setCurrentDate(today);
-    setSelectedDay(today.getDate());
+    setCurrentDate(new Date());
     setSelectedEvent(null);
   };
 
@@ -403,16 +550,16 @@ export const CalendarView: React.FC = () => {
       <div
         className="canvas-calendar-toolbar"
         style={{
-          background: 'linear-gradient(135deg, #1e3a5f 0%, #155e75 45%, #2e2870 100%)',
-          padding: '16px 24px',
-          borderRadius: '18px',
-          marginBottom: '22px',
+          background: isDark ? '#1E293B' : '#0055A5',
+          padding: '14px 20px',
+          borderRadius: '14px',
+          marginBottom: '20px',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
-          gap: '14px',
-          boxShadow: '0 4px 18px rgba(0, 0, 0, 0.08)',
+          gap: '12px',
+          boxShadow: '0 2px 10px rgba(0, 0, 0, 0.06)',
         }}
       >
         {/* Left: View Switcher Capsule (Day, Week, Month, Agenda) */}
@@ -455,7 +602,30 @@ export const CalendarView: React.FC = () => {
         </div>
 
         {/* Right: Controls (No Add Event button as requested) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          {/* Mobile Filters & Upcoming Drawer Button */}
+          <button
+            type="button"
+            className="mobile-drawer-trigger"
+            onClick={() => setMobileDrawerOpen(true)}
+            style={{
+              alignItems: 'center',
+              gap: '6px',
+              padding: '7px 14px',
+              borderRadius: '9999px',
+              backgroundColor: 'rgba(255, 255, 255, 0.18)',
+              border: '1px solid rgba(255, 255, 255, 0.28)',
+              color: '#FFFFFF',
+              fontSize: '0.82rem',
+              fontWeight: 600,
+              fontFamily: "'Outfit', sans-serif",
+              cursor: 'pointer',
+            }}
+          >
+            <Filter size={14} />
+            <span>{t('studentPortal.calendar.eventFilters')}</span>
+          </button>
+
           {/* Today Button */}
           <button
             type="button"
@@ -495,8 +665,8 @@ export const CalendarView: React.FC = () => {
           >
             <button
               type="button"
-              onClick={handlePrevMonth}
-              title="Previous Month"
+              onClick={handlePrevPeriod}
+              title="Previous"
               style={{
                 background: 'none',
                 border: 'none',
@@ -515,17 +685,17 @@ export const CalendarView: React.FC = () => {
                 fontSize: '0.86rem',
                 fontWeight: 700,
                 padding: '0 10px',
-                minWidth: '120px',
+                minWidth: '125px',
                 textAlign: 'center',
                 fontFamily: "'Outfit', sans-serif",
               }}
             >
-              {currentMonthTitle}
+              {stepperLabel}
             </span>
             <button
               type="button"
-              onClick={handleNextMonth}
-              title="Next Month"
+              onClick={handleNextPeriod}
+              title="Next"
               style={{
                 background: 'none',
                 border: 'none',
@@ -613,7 +783,7 @@ export const CalendarView: React.FC = () => {
                       transition: 'border-color 0.15s ease',
                     }}
                   >
-                    <option value="ALL">Filter by Course</option>
+                    <option value="ALL">{isTutorRole ? t('studentPortal.calendar.allCohorts') : t('studentPortal.calendar.allCourses')}</option>
                     {availableCourses.map((c) => (
                       <option key={c} value={c}>
                         {c}
@@ -647,13 +817,13 @@ export const CalendarView: React.FC = () => {
                   fontFamily: "'Outfit', sans-serif",
                 }}
               >
-                <div style={{ minWidth: 0, overflow: 'hidden' }}>Sun</div>
-                <div style={{ minWidth: 0, overflow: 'hidden' }}>Mon</div>
-                <div style={{ minWidth: 0, overflow: 'hidden' }}>Tue</div>
-                <div style={{ minWidth: 0, overflow: 'hidden' }}>Wed</div>
-                <div style={{ minWidth: 0, overflow: 'hidden' }}>Thu</div>
-                <div style={{ minWidth: 0, overflow: 'hidden' }}>Fri</div>
-                <div style={{ minWidth: 0, overflow: 'hidden' }}>Sat</div>
+                <div style={{ minWidth: 0, overflow: 'hidden' }}>{t('studentPortal.calendar.sun')}</div>
+                <div style={{ minWidth: 0, overflow: 'hidden' }}>{t('studentPortal.calendar.mon')}</div>
+                <div style={{ minWidth: 0, overflow: 'hidden' }}>{t('studentPortal.calendar.tue')}</div>
+                <div style={{ minWidth: 0, overflow: 'hidden' }}>{t('studentPortal.calendar.wed')}</div>
+                <div style={{ minWidth: 0, overflow: 'hidden' }}>{t('studentPortal.calendar.thu')}</div>
+                <div style={{ minWidth: 0, overflow: 'hidden' }}>{t('studentPortal.calendar.fri')}</div>
+                <div style={{ minWidth: 0, overflow: 'hidden' }}>{t('studentPortal.calendar.sat')}</div>
               </div>
 
               {/* Clear Visible Lines Separating Day Grids */}
@@ -684,7 +854,9 @@ export const CalendarView: React.FC = () => {
                     <div
                       key={`${cell.dateKey}-${idx}`}
                       onClick={() => {
-                        setSelectedDay(cell.day);
+                        if (cell.isCurrentMonth) {
+                          setCurrentDate(new Date(year, month, cell.day));
+                        }
                         if (dayEvents.length > 0) {
                           setSelectedEvent(dayEvents[0]);
                         }
@@ -856,13 +1028,35 @@ export const CalendarView: React.FC = () => {
                 boxShadow: '0 4px 20px rgba(0, 0, 0, 0.04)',
               }}
             >
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 700, margin: '0 0 16px 0', color: isDark ? '#F8FAFC' : '#0F172A' }}>
-                Week Overview
-              </h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                  {stepperLabel}
+                </h3>
+                <select
+                  value={selectedCourse}
+                  onChange={(e) => setSelectedCourse(e.target.value)}
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    border: isDark ? '1px solid #334155' : '1px solid #CBD5E1',
+                    borderRadius: '10px',
+                    padding: '7px 14px',
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    color: isDark ? '#F8FAFC' : '#334155',
+                    cursor: 'pointer',
+                    outline: 'none',
+                  }}
+                >
+                  <option value="ALL">{isTutorRole ? t('studentPortal.calendar.allCohorts') : t('studentPortal.calendar.allCourses')}</option>
+                  {availableCourses.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(7, 1fr)',
+                  gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
                   gap: '1px',
                   backgroundColor: isDark ? '#334155' : '#CBD5E1',
                   border: isDark ? '1px solid #334155' : '1px solid #CBD5E1',
@@ -870,11 +1064,12 @@ export const CalendarView: React.FC = () => {
                   overflow: 'hidden',
                 }}
               >
-                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, index) => {
-                  const dayEvents = filteredEvents.filter((ev) => (ev.day % 7) === index);
+                {activeWeekDates.map((wd) => {
+                  const dayEvents = filteredEvents.filter((ev) => ev.dateStr === wd.dateKey);
+                  const isTodayCell = wd.dateKey === toLocalDateKey(todayDate);
                   return (
                     <div
-                      key={d}
+                      key={wd.dateKey}
                       style={{
                         backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
                         minHeight: '220px',
@@ -883,8 +1078,16 @@ export const CalendarView: React.FC = () => {
                         flexDirection: 'column',
                       }}
                     >
-                      <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0F172A', marginBottom: '8px', textAlign: 'center' }}>
-                        {d}
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          fontSize: '0.84rem',
+                          color: isTodayCell ? '#0055A5' : isDark ? '#E2E8F0' : '#0F172A',
+                          marginBottom: '8px',
+                          textAlign: 'center',
+                        }}
+                      >
+                        {wd.label} {wd.dayNum}
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                         {dayEvents.map((ev) => {
@@ -920,160 +1123,231 @@ export const CalendarView: React.FC = () => {
               </div>
             </div>
           ) : viewMode === 'day' ? (
-            /* Day View: Today or selected day timeline */
-            <div
-              style={{
-                backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-                borderRadius: '20px',
-                border: isDark ? '1px solid #334155' : '1px solid #E2E8F0',
-                padding: '24px',
-                boxShadow: '0 4px 20px rgba(0, 0, 0, 0.04)',
-              }}
-            >
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 700, margin: '0 0 16px 0', color: isDark ? '#F8FAFC' : '#0F172A' }}>
-                Day Schedule: {currentMonthShort} {selectedDay || todayDate.getDate()}
-              </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {filteredEvents
-                  .filter((ev) => ev.day === (selectedDay || todayDate.getDate()))
-                  .map((ev) => {
-                    const visuals = getEventVisuals(ev.category);
-                    return (
-                      <div
-                        key={ev.id}
-                        style={{
-                          padding: '16px',
-                          borderRadius: '12px',
-                          border: '1px solid #E2E8F0',
-                          borderLeft: `5px solid ${visuals.chipBg}`,
-                          backgroundColor: '#FFFFFF',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <div>
-                          <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748B' }}>{ev.time}</div>
-                          <div style={{ fontSize: '1rem', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>{ev.title}</div>
-                        </div>
-                        {ev.meetLink && (
-                          <a
-                            href={ev.meetLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{
-                              border: '1.5px solid #2563EB',
-                              borderRadius: '9999px',
-                              color: '#2563EB',
-                              backgroundColor: '#FFFFFF',
-                              padding: '6px 18px',
-                              fontSize: '0.82rem',
-                              fontWeight: 700,
-                              textDecoration: 'none',
-                            }}
-                          >
-                            Join Meet
-                          </a>
-                        )}
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          ) : (
-            /* Agenda View */
-            <div
-              style={{
-                backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-                borderRadius: '20px',
-                border: isDark ? '1px solid #334155' : '1px solid #E2E8F0',
-                padding: '24px',
-                boxShadow: '0 4px 20px rgba(0, 0, 0, 0.04)',
-              }}
-            >
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 700, margin: '0 0 16px 0', color: isDark ? '#F8FAFC' : '#0F172A' }}>
-                Schedule Agenda for {currentMonthTitle}
-              </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {[...filteredEvents]
-                  .sort((a, b) => a.day - b.day)
-                  .map((ev) => {
-                    const visuals = getEventVisuals(ev.category);
-                    return (
-                      <div
-                        key={ev.id}
-                        onClick={() => setSelectedEvent(ev)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '14px 18px',
-                          borderRadius: '12px',
-                          border: isDark ? '1px solid #334155' : '1px solid #E2E8F0',
-                          borderLeft: `4px solid ${visuals.chipBg}`,
-                          backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            /* Day View: Exact date timeline */
+            (() => {
+              const activeDayKey = toLocalDateKey(currentDate);
+              const dayEvents = filteredEvents.filter((ev) => ev.dateStr === activeDayKey);
+              return (
+                <div
+                  style={{
+                    backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
+                    borderRadius: '20px',
+                    border: isDark ? '1px solid #334155' : '1px solid #E2E8F0',
+                    padding: '24px',
+                    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.04)',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
+                    <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                      {stepperLabel}
+                    </h3>
+                    <select
+                      value={selectedCourse}
+                      onChange={(e) => setSelectedCourse(e.target.value)}
+                      style={{
+                        backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                        border: isDark ? '1px solid #334155' : '1px solid #CBD5E1',
+                        borderRadius: '10px',
+                        padding: '7px 14px',
+                        fontSize: '0.84rem',
+                        fontWeight: 600,
+                        color: isDark ? '#F8FAFC' : '#334155',
+                        cursor: 'pointer',
+                        outline: 'none',
+                      }}
+                    >
+                      <option value="ALL">{isTutorRole ? t('studentPortal.calendar.allCohorts') : t('studentPortal.calendar.allCourses')}</option>
+                      {availableCourses.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                  {dayEvents.length === 0 ? (
+                    <div style={{ padding: '28px', textAlign: 'center', color: isDark ? '#94A3B8' : '#64748B', fontSize: '0.88rem' }}>
+                      {t('studentPortal.calendar.noUpcoming')}
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      {dayEvents.map((ev) => {
+                        const visuals = getEventVisuals(ev.category);
+                        return (
                           <div
+                            key={ev.id}
+                            onClick={() => setSelectedEvent(ev)}
                             style={{
-                              width: '44px',
-                              height: '44px',
-                              borderRadius: '8px',
-                              backgroundColor: visuals.chipBg,
-                              color: '#FFFFFF',
+                              padding: '16px',
+                              borderRadius: '12px',
+                              border: isDark ? '1px solid #334155' : '1px solid #E2E8F0',
+                              borderLeft: `4px solid ${visuals.accent}`,
+                              backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
                               display: 'flex',
-                              flexDirection: 'column',
+                              justifyContent: 'space-between',
                               alignItems: 'center',
-                              justifyContent: 'center',
-                              fontWeight: 800,
-                              flexShrink: 0,
+                              cursor: 'pointer',
                             }}
                           >
-                            <span style={{ fontSize: '0.62rem', textTransform: 'uppercase' }}>Day</span>
-                            <span style={{ fontSize: '1.08rem', lineHeight: 1 }}>{ev.day}</span>
-                          </div>
-                          <div>
-                            <div style={{ fontSize: '0.94rem', fontWeight: 700, color: isDark ? '#F8FAFC' : '#0F172A' }}>
-                              {ev.title}
+                            <div>
+                              <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748B' }}>{ev.time}</div>
+                              <div style={{ fontSize: '1rem', fontWeight: 700, color: isDark ? '#F8FAFC' : '#0F172A', marginTop: '2px' }}>{ev.title}</div>
                             </div>
-                            <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '2px' }}>
-                              <span>{ev.courseCode}</span> • <span>{ev.time}</span>
-                            </div>
+                            {ev.meetLink && (
+                              <a
+                                href={ev.meetLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                style={{
+                                  border: '1.5px solid #2563EB',
+                                  borderRadius: '9999px',
+                                  color: '#2563EB',
+                                  backgroundColor: '#FFFFFF',
+                                  padding: '6px 18px',
+                                  fontSize: '0.82rem',
+                                  fontWeight: 700,
+                                  textDecoration: 'none',
+                                }}
+                              >
+                                {t('studentPortal.calendar.joinMeet')}
+                              </a>
+                            )}
                           </div>
-                        </div>
-
-                        {ev.meetLink && (
-                          <a
-                            href={ev.meetLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()
+          ) : (
+            /* Agenda View: Filtered to active month */
+            (() => {
+              const activeMonthPrefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+              const monthAgenda = filteredEvents
+                .filter((ev) => ev.dateStr && ev.dateStr.startsWith(activeMonthPrefix))
+                .sort((a, b) => a.dateStr.localeCompare(b.dateStr));
+              return (
+                <div
+                  style={{
+                    backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
+                    borderRadius: '20px',
+                    border: isDark ? '1px solid #334155' : '1px solid #E2E8F0',
+                    padding: '24px',
+                    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.04)',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
+                    <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                      {currentMonthTitle}
+                    </h3>
+                    <select
+                      value={selectedCourse}
+                      onChange={(e) => setSelectedCourse(e.target.value)}
+                      style={{
+                        backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                        border: isDark ? '1px solid #334155' : '1px solid #CBD5E1',
+                        borderRadius: '10px',
+                        padding: '7px 14px',
+                        fontSize: '0.84rem',
+                        fontWeight: 600,
+                        color: isDark ? '#F8FAFC' : '#334155',
+                        cursor: 'pointer',
+                        outline: 'none',
+                      }}
+                    >
+                      <option value="ALL">{isTutorRole ? t('studentPortal.calendar.allCohorts') : t('studentPortal.calendar.allCourses')}</option>
+                      {availableCourses.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                  {monthAgenda.length === 0 ? (
+                    <div style={{ padding: '28px', textAlign: 'center', color: isDark ? '#94A3B8' : '#64748B', fontSize: '0.88rem' }}>
+                      {t('studentPortal.calendar.noUpcoming')}
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      {monthAgenda.map((ev) => {
+                        const visuals = getEventVisuals(ev.category);
+                        return (
+                          <div
+                            key={ev.id}
+                            onClick={() => setSelectedEvent(ev)}
                             style={{
-                              border: '1.5px solid #2563EB',
-                              borderRadius: '9999px',
-                              color: '#2563EB',
-                              backgroundColor: '#FFFFFF',
-                              padding: '5px 16px',
-                              fontSize: '0.82rem',
-                              fontWeight: 700,
-                              textDecoration: 'none',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: '14px 18px',
+                              borderRadius: '12px',
+                              border: isDark ? '1px solid #334155' : '1px solid #E2E8F0',
+                              borderLeft: `4px solid ${visuals.accent}`,
+                              backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                              cursor: 'pointer',
                             }}
                           >
-                            Join Meet
-                          </a>
-                        )}
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                              <div
+                                style={{
+                                  width: '44px',
+                                  height: '44px',
+                                  borderRadius: '8px',
+                                  backgroundColor: visuals.chipBg,
+                                  color: visuals.chipText,
+                                  border: `1px solid ${visuals.chipBorder}`,
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontWeight: 800,
+                                  flexShrink: 0,
+                                }}
+                              >
+                                <span style={{ fontSize: '0.62rem', textTransform: 'uppercase' }}>{currentMonthShort}</span>
+                                <span style={{ fontSize: '1.08rem', lineHeight: 1 }}>{ev.day}</span>
+                              </div>
+                              <div>
+                                <div style={{ fontSize: '0.94rem', fontWeight: 700, color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                                  {ev.title}
+                                </div>
+                                <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '2px' }}>
+                                  <span>{ev.courseCode}</span> • <span>{ev.time}</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {ev.meetLink && (
+                              <a
+                                href={ev.meetLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                style={{
+                                  border: '1.5px solid #2563EB',
+                                  borderRadius: '9999px',
+                                  color: '#2563EB',
+                                  backgroundColor: '#FFFFFF',
+                                  padding: '5px 16px',
+                                  fontSize: '0.82rem',
+                                  fontWeight: 700,
+                                  textDecoration: 'none',
+                                }}
+                              >
+                                {t('studentPortal.calendar.joinMeet')}
+                              </a>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()
           )}
         </div>
 
-        {/* ─── RIGHT: SIDEBAR (FILTERS & UPCOMING EVENTS) ─── */}
+        {/* ─── RIGHT: SIDEBAR (FILTERS & UPCOMING EVENTS) — Desktop inline, Mobile via Drawer ─── */}
         <div
+          className="desktop-sidebar-panel"
           style={{
             display: 'flex',
             flexDirection: 'column',
@@ -1185,18 +1459,6 @@ export const CalendarView: React.FC = () => {
                     <span>{t('studentPortal.calendar.classes')}</span>
                   </div>
                 </div>
-                <span
-                  style={{
-                    fontSize: '0.74rem',
-                    color: '#4338CA',
-                    fontWeight: 700,
-                    backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
-                    padding: '2px 8px',
-                    borderRadius: '9999px',
-                  }}
-                >
-                  {allEvents.filter((e) => e.category === 'LIVE_CLASS').length}
-                </span>
               </label>
 
               {/* 2. Quizzes */}
@@ -1235,18 +1497,6 @@ export const CalendarView: React.FC = () => {
                     <span>{t('studentPortal.calendar.quizzes')}</span>
                   </div>
                 </div>
-                <span
-                  style={{
-                    fontSize: '0.74rem',
-                    color: '#DC2626',
-                    fontWeight: 700,
-                    backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
-                    padding: '2px 8px',
-                    borderRadius: '9999px',
-                  }}
-                >
-                  {allEvents.filter((e) => e.category === 'QUIZ').length}
-                </span>
               </label>
 
               {/* 3. Activities */}
@@ -1285,18 +1535,6 @@ export const CalendarView: React.FC = () => {
                     <span>{t('studentPortal.calendar.activities')}</span>
                   </div>
                 </div>
-                <span
-                  style={{
-                    fontSize: '0.74rem',
-                    color: '#059669',
-                    fontWeight: 700,
-                    backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
-                    padding: '2px 8px',
-                    borderRadius: '9999px',
-                  }}
-                >
-                  {allEvents.filter((e) => e.category === 'ACTIVITY').length}
-                </span>
               </label>
 
               {/* 4. Virtual Office Hours */}
@@ -1335,18 +1573,6 @@ export const CalendarView: React.FC = () => {
                     <span>{t('studentPortal.calendar.exams')}</span>
                   </div>
                 </div>
-                <span
-                  style={{
-                    fontSize: '0.74rem',
-                    color: '#D97706',
-                    fontWeight: 700,
-                    backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
-                    padding: '2px 8px',
-                    borderRadius: '9999px',
-                  }}
-                >
-                  {allEvents.filter((e) => e.category === 'EXAM').length}
-                </span>
               </label>
             </div>
           </div>
@@ -1457,7 +1683,7 @@ export const CalendarView: React.FC = () => {
                           {ev.title}
                         </span>
                       </div>
-                      <ExternalLink size={15} color={visuals.chipBg} style={{ flexShrink: 0 }} />
+                      <ExternalLink size={15} color={visuals.accent} style={{ flexShrink: 0 }} />
                     </a>
                   ) : (
                     <div
@@ -1502,7 +1728,7 @@ export const CalendarView: React.FC = () => {
                           {ev.title}
                         </span>
                       </div>
-                      <Calendar size={15} color={visuals.chipBg} style={{ flexShrink: 0 }} />
+                      <Calendar size={15} color={visuals.accent} style={{ flexShrink: 0 }} />
                     </div>
                   );
                 })}
@@ -1511,6 +1737,119 @@ export const CalendarView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Mobile Slide-Over Drawer for Event Filters & Upcoming Events */}
+      <MobileSideDrawer
+        isOpen={mobileDrawerOpen}
+        onClose={() => setMobileDrawerOpen(false)}
+        title={t('studentPortal.calendar.eventFilters')}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              {t('studentPortal.calendar.eventFilters')}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const allActive = showLiveClasses && showQuizzes && showActivities && showExams;
+                setShowLiveClasses(!allActive);
+                setShowQuizzes(!allActive);
+                setShowActivities(!allActive);
+                setShowExams(!allActive);
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#0055A5',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {showLiveClasses && showQuizzes && showActivities && showExams
+                ? t('studentPortal.calendar.deselectAll')
+                : t('studentPortal.calendar.selectAll')}
+            </button>
+          </div>
+
+          {[
+            { checked: showLiveClasses, onChange: setShowLiveClasses, label: t('studentPortal.calendar.classes'), dot: '#4338CA' },
+            { checked: showQuizzes, onChange: setShowQuizzes, label: t('studentPortal.calendar.quizzes'), dot: '#EF4444' },
+            { checked: showActivities, onChange: setShowActivities, label: t('studentPortal.calendar.activities'), dot: '#10B981' },
+            { checked: showExams, onChange: setShowExams, label: t('studentPortal.calendar.exams'), dot: '#F59E0B' },
+          ].map((item) => (
+            <label
+              key={item.label}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '9px 12px',
+                borderRadius: '10px',
+                border: '1px solid var(--border-subtle)',
+                backgroundColor: 'var(--bg-surface-elevated)',
+                cursor: 'pointer',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                color: 'var(--text-primary)',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={item.checked}
+                onChange={(e) => item.onChange(e.target.checked)}
+                style={{ accentColor: item.dot, width: '15px', height: '15px' }}
+              />
+              <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: item.dot }} />
+              <span>{item.label}</span>
+            </label>
+          ))}
+        </div>
+
+        <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '14px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+            <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              {t('studentPortal.calendar.upcomingEvents')}
+            </span>
+            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+              {t('studentPortal.calendar.upcomingCount', { count: upcomingEvents.length })}
+            </span>
+          </div>
+          {upcomingEvents.length === 0 ? (
+            <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', padding: '12px 0' }}>
+              {t('studentPortal.calendar.noUpcoming')}
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {upcomingEvents.map((ev) => (
+                <button
+                  key={ev.id}
+                  type="button"
+                  onClick={() => {
+                    setMobileDrawerOpen(false);
+                    setSelectedEvent(ev);
+                  }}
+                  style={{
+                    textAlign: 'left',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border-subtle)',
+                    backgroundColor: 'var(--bg-surface)',
+                    cursor: 'pointer',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>{ev.title}</div>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    {ev.dateStr} • {ev.time}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </MobileSideDrawer>
 
       {/* ─────────────────────────────────────────────────────────────
           3. EVENT INSPECTOR MODAL DIALOG
@@ -1670,29 +2009,7 @@ export const CalendarView: React.FC = () => {
                   <Video size={16} />
                   <span>Join Session</span>
                 </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setSelectedEvent(null)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '9px 22px',
-                    borderRadius: '9999px',
-                    backgroundColor: '#D97706',
-                    color: '#FFFFFF',
-                    fontSize: '0.86rem',
-                    fontWeight: 700,
-                    border: 'none',
-                    cursor: 'pointer',
-                    fontFamily: "'Outfit', sans-serif",
-                  }}
-                >
-                  <CheckCircle2 size={16} />
-                  <span>Mark as Viewed</span>
-                </button>
-              )}
+              ) : null}
             </div>
           </div>
         </div>

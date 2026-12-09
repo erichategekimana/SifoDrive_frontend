@@ -11,6 +11,7 @@ import {
   File,
   Lock,
   Clock,
+  ArrowLeft,
 } from 'lucide-react';
 import {
   TutorLmsService,
@@ -20,6 +21,7 @@ import {
 import { Badge } from '../../../../components/common/Badge';
 import { Spinner } from '../../../../components/common/Spinner';
 import { useToast } from '../../../../context/ToastContext';
+import { useTranslation } from '../../../../context/I18nContext';
 import { PdfViewer } from '../common/PdfViewer';
 
 export interface ReviewSubmissionsModalProps {
@@ -35,9 +37,9 @@ export const ReviewSubmissionsModal: React.FC<ReviewSubmissionsModalProps> = ({
   isOpen = true,
   cohortId,
   activity,
-  onClose: _onClose,
+  onClose,
   onSuccess,
-  backLabel: _backLabel,
+  backLabel = 'Back',
 }) => {
   const [submissions, setSubmissions] = useState<StudentActivitySubmissionItem[]>([]);
   const [selectedSub, setSelectedSub] = useState<StudentActivitySubmissionItem | null>(null);
@@ -49,6 +51,7 @@ export const ReviewSubmissionsModal: React.FC<ReviewSubmissionsModalProps> = ({
   const [isGradesPublished, setIsGradesPublished] = useState<boolean>(Boolean(activity?.grades_published));
 
   const { success, error: toastError } = useToast();
+  const { t } = useTranslation();
 
   const fetchSubmissions = async () => {
     if (!activity) return;
@@ -140,7 +143,6 @@ export const ReviewSubmissionsModal: React.FC<ReviewSubmissionsModalProps> = ({
       await TutorLmsService.getInstance().publishActivityGrades(effectiveCohortId, activity.id);
       success(`Grades for "${activity.title}" published successfully to students.`);
       setIsGradesPublished(true);
-      activity.grades_published = true;
       onSuccess();
     } catch (err: any) {
       toastError(err?.message || 'Failed to publish grades.');
@@ -224,6 +226,21 @@ export const ReviewSubmissionsModal: React.FC<ReviewSubmissionsModalProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn btn-secondary btn-sm"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  marginRight: '8px',
+                  flexShrink: 0,
+                }}
+              >
+                <ArrowLeft size={14} />
+                <span>{backLabel}</span>
+              </button>
               <div
                 style={{
                   width: '34px',
@@ -239,11 +256,11 @@ export const ReviewSubmissionsModal: React.FC<ReviewSubmissionsModalProps> = ({
                 <Award size={18} />
               </div>
               <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                Submissions: {activity.title}
+                {t('dashboard.tutor.studio.modals.submissionsHeader', { title: activity.title })}
               </h3>
             </div>
             <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              Max Points: <strong style={{ color: 'var(--text-primary)' }}>{activity.max_score}</strong> • Passing: <strong style={{ color: 'var(--text-primary)' }}>{activity.pass_score}</strong> • Total Submissions: <strong style={{ color: 'var(--primary-400)' }}>{submissions.length}</strong>
+              Max Points: <strong style={{ color: 'var(--text-primary)' }}>{(activity as any).total_points ?? activity.max_score ?? 100}</strong> • Passing: <strong style={{ color: 'var(--text-primary)' }}>{(activity as any).passing_points ?? activity.pass_score ?? 70}</strong> • Total Submissions: <strong style={{ color: 'var(--primary-400)' }}>{submissions.length}</strong>
             </p>
           </div>
         </div>
@@ -264,7 +281,7 @@ export const ReviewSubmissionsModal: React.FC<ReviewSubmissionsModalProps> = ({
                 }}
               >
                 <Check size={14} />
-                <span>Published</span>
+                <span>{t('dashboard.tutor.studio.modals.gradesPublished')}</span>
               </span>
             ) : isBeforeDates ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -341,14 +358,14 @@ export const ReviewSubmissionsModal: React.FC<ReviewSubmissionsModalProps> = ({
                 title="Publish and make points visible to cohort students"
               >
                 {isPublishingGrades ? <Spinner size={14} /> : <Award size={15} />}
-                <span>Publish Grades to Students</span>
+                <span>{t('dashboard.tutor.studio.modals.publishGrades')}</span>
               </button>
             )}
           </div>
         </div>
 
         {/* Body Split */}
-        <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', flex: 1, minHeight: '75vh' }}>
+        <div className="tutor-submissions-split" style={{ display: 'grid', gridTemplateColumns: '320px 1fr', flex: 1, minHeight: '75vh' }}>
           {/* Left Student List */}
           <div
             style={{
@@ -360,11 +377,11 @@ export const ReviewSubmissionsModal: React.FC<ReviewSubmissionsModalProps> = ({
           >
             {isLoading ? (
               <div style={{ padding: '32px', textAlign: 'center' }}>
-                <Spinner size={24} message="Loading submissions..." />
+                <Spinner size={24} message={t('dashboard.tutor.studio.modals.loadingSubmissions')} />
               </div>
             ) : submissions.length === 0 ? (
               <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-                No submissions recorded yet for this activity.
+                {t('dashboard.tutor.studio.modals.noSubmissions')}
               </div>
             ) : (
               submissions.map((sub) => {
@@ -414,7 +431,7 @@ export const ReviewSubmissionsModal: React.FC<ReviewSubmissionsModalProps> = ({
                           border: isGraded ? '1px solid #BBF7D0' : '1px solid #FDE68A',
                         }}
                       >
-                        {isGraded ? `${sub.score}/${activity.max_score}` : 'Pending'}
+                        {isGraded ? `${sub.score}/${(activity as any).total_points ?? activity.max_score ?? 100}` : 'Pending'}
                       </span>
                     </div>
 
@@ -826,17 +843,17 @@ export const ReviewSubmissionsModal: React.FC<ReviewSubmissionsModalProps> = ({
                   <div style={{ display: 'grid', gridTemplateColumns: '160px 1fr', gap: '14px' }}>
                     <div>
                       <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                        Awarded Score (Max {activity.max_score})
+                        Awarded Score (Max {(activity as any).total_points ?? activity.max_score ?? 100})
                       </label>
                       <input
                         type="number"
                         step="0.5"
                         min={0}
-                        max={activity.max_score}
+                        max={(activity as any).total_points ?? activity.max_score ?? 100}
                         value={scoreInput}
                         onChange={(e) => setScoreInput(e.target.value)}
                         required
-                        placeholder={`0 - ${activity.max_score}`}
+                        placeholder={`0 - ${(activity as any).total_points ?? activity.max_score ?? 100}`}
                         style={{
                           width: '100%',
                           padding: '8px 12px',

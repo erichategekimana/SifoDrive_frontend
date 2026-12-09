@@ -244,31 +244,7 @@ export const CanvasLayout: React.FC = () => {
           {
             id: 'help',
             label: t('canvas.help'),
-            icon: (
-              <div style={{ position: 'relative', display: 'inline-flex' }}>
-                <HelpCircle size={26} className="rail-icon" />
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: '-4px',
-                    right: '-8px',
-                    fontSize: '10px',
-                    fontWeight: 800,
-                    backgroundColor: '#FFFFFF',
-                    color: '#0055A5',
-                    borderRadius: '50%',
-                    width: '16px',
-                    height: '16px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    lineHeight: 1,
-                  }}
-                >
-                  1
-                </span>
-              </div>
-            ),
+            icon: <HelpCircle size={26} className="rail-icon" />,
             path: '/help',
             hasDrawer: false,
           },
@@ -323,8 +299,17 @@ export const CanvasLayout: React.FC = () => {
     if (path.startsWith('/groups')) {
       return [
         { label: t('canvas.groups'), href: '/groups' },
-        ...(path !== '/groups' ? [{ label: 'Kigali Cohort Alpha' }] : []),
+        ...(path !== '/groups' ? [{ label: isRw ? 'Itsinda' : 'Group' }] : []),
       ];
+    }
+    if (path.startsWith('/tutor')) {
+      return [{ label: isRw ? 'Ibyiciro' : 'Studio', href: '/tutor' }];
+    }
+    if (path.startsWith('/announcements')) {
+      return [{ label: isRw ? 'Amatangazo' : 'Announcements', href: '/announcements' }];
+    }
+    if (path.startsWith('/live-classes')) {
+      return [{ label: isRw ? 'Imbonankubone' : 'Live Classes', href: '/live-classes' }];
     }
     if (path.startsWith('/calendar')) {
       return [{ label: t('canvas.calendar'), href: '/calendar' }];

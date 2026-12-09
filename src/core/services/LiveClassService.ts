@@ -58,13 +58,14 @@ export class LiveClassService {
   /**
    * Fetch scheduled live classes from database
    */
-  public async getClasses(params?: { upcoming?: boolean; cohort?: string }): Promise<LiveClass[]> {
+  public async getClasses(params?: { upcoming?: boolean; cohort?: string; month?: string }): Promise<LiveClass[]> {
     logger.info('Fetching live classes schedule');
     try {
       let url = ApiEndpoints.LIVE_CLASSES.LIST;
       const queryParts: string[] = [];
       if (params?.upcoming) queryParts.push('upcoming=true');
       if (params?.cohort) queryParts.push(`cohort=${encodeURIComponent(params.cohort)}`);
+      if (params?.month) queryParts.push(`month=${encodeURIComponent(params.month)}`);
       if (queryParts.length > 0) url += `?${queryParts.join('&')}`;
 
       const data = await this.http.get<any>(url);

@@ -539,19 +539,11 @@ export function useCourseWorkspaceData({
         await Promise.all(
           targetQuizzes.map(async (quiz) => {
             try {
-              let subs = await AdminService.getInstance().getQuizSubmissions(
+              const subs = await AdminService.getInstance().getQuizSubmissions(
                 quiz.id,
                 undefined,
                 activeCohortId || undefined
               );
-              if ((!subs || subs.length === 0) && activeCohortId) {
-                try {
-                  const allSubs = await AdminService.getInstance().getQuizSubmissions(quiz.id);
-                  if (allSubs && allSubs.length > 0) {
-                    subs = allSubs;
-                  }
-                } catch {}
-              }
               quizSubmissionsMap[quiz.id] = subs || [];
             } catch {
               quizSubmissionsMap[quiz.id] = [];
@@ -569,18 +561,10 @@ export function useCourseWorkspaceData({
           const isOpen = quiz.status === 'OPEN' || (!isPast && !isScheduled && quiz.is_published);
           const totalScore = quiz.total_score || quiz.calculated_total_points || 20;
 
-          const storedLockedCohort = activeCohortId
-            ? localStorage.getItem(`sifo_quiz_locked_${activeCohortId}_${quiz.id}`)
-            : null;
-          const storedLockedGeneral = localStorage.getItem(`sifo_quiz_locked_${quiz.id}`);
-          const storedLocked = storedLockedCohort !== null ? storedLockedCohort : storedLockedGeneral;
-
           const cohortSch = cohortQuizMap[quiz.id];
 
           let isLocked: boolean;
-          if (storedLocked !== null) {
-            isLocked = storedLocked === 'true';
-          } else if (cohortSch && typeof cohortSch.is_locked === 'boolean') {
+          if (cohortSch && typeof cohortSch.is_locked === 'boolean') {
             isLocked = cohortSch.is_locked;
           } else if (typeof quiz.is_locked === 'boolean') {
             isLocked = quiz.is_locked;
@@ -667,13 +651,6 @@ export function useCourseWorkspaceData({
             (quiz as any).releaseGradesImmediately ||
             cohortQuizMap[quiz.id]?.release_grades_immediately
           );
-          const isGradesReleased = Boolean(
-            isImmediateRelease ||
-            (quiz as any).is_grades_published ||
-            quiz.grades_published ||
-            cohortQuizMap[quiz.id]?.grades_published ||
-            cohortQuizMap[quiz.id]?.is_grades_published
-          );
           try {
             const rawUser = localStorage.getItem('sifo_user');
             if (rawUser) {
@@ -682,12 +659,29 @@ export function useCourseWorkspaceData({
               if (mySub) {
                 mySubItem = mySub;
                 isStudentSubmitted = true;
-                if (isGradesReleased && mySub.score !== null && mySub.score !== undefined) {
-                  personalScore = `${mySub.score} / ${mySub.total_score || totalScore}`;
-                }
               }
             }
           } catch {}
+
+          const isGradesReleased = Boolean(
+            isImmediateRelease ||
+            (quiz as any).is_grades_published ||
+            quiz.grades_published ||
+            cohortQuizMap[quiz.id]?.grades_published ||
+            cohortQuizMap[quiz.id]?.is_grades_published ||
+            mySubItem?.is_grades_published
+          );
+          if (mySubItem && isGradesReleased && mySubItem.score !== null && mySubItem.score !== undefined) {
+            personalScore = `${mySubItem.score} / ${mySubItem.total_score || totalScore}`;
+          }
+
+          const effectiveOpenDate = cohortSch?.open_date || quiz.open_date;
+          const effectiveDueDate =
+            cohortSch?.effective_deadline ||
+            cohortSch?.extended_deadline ||
+            cohortSch?.deadline ||
+            quiz.deadline;
+          const effectiveClosingDate = quiz.closing_date || effectiveDueDate;
 
           return {
             id: quiz.id,
@@ -703,13 +697,13 @@ export function useCourseWorkspaceData({
             studentSubmitted: isStudentSubmitted,
             studentSubmittedAt: mySubItem?.created_at || null,
             studentFeedback: isGradesReleased ? (mySubItem?.feedback || null) : null,
-            openDate: formatD(quiz.open_date) || 'Open Access',
-            dueDate: formatD(quiz.deadline) || 'No deadline',
+            openDate: formatD(effectiveOpenDate) || 'Open Access',
+            dueDate: formatD(effectiveDueDate) || 'No deadline',
             closingDate:
-              formatD(quiz.closing_date) || formatD(quiz.deadline) || 'No cutoff',
-            rawOpenDate: quiz.open_date,
-            rawDueDate: quiz.deadline,
-            rawClosingDate: quiz.closing_date,
+              formatD(effectiveClosingDate) || formatD(effectiveDueDate) || 'No cutoff',
+            rawOpenDate: effectiveOpenDate,
+            rawDueDate: effectiveDueDate,
+            rawClosingDate: effectiveClosingDate,
             allowLateSubmission: Boolean(quiz.allow_late_submission),
             isFinalExam: Boolean(quiz.is_final_exam),
             status: isPast ? 'Past' : isScheduled ? 'Scheduled' : isOpen ? 'Open' : 'Draft',
@@ -875,8 +869,23 @@ export function useCourseWorkspaceData({
         is_locked: nextLocked,
         is_published: !nextLocked,
       });
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to update cohort module release state:', err);
+      showToastError(err?.message || 'Failed to update module lock state.');
+      setCohortModulesMap((prev) => ({
+        ...prev,
+        [moduleId]: {
+          ...(prev[moduleId] || {
+            id: moduleId,
+            title: '',
+            order: 0,
+            is_default_published: true,
+            unlock_date: null,
+          }),
+          is_locked: !nextLocked,
+          is_published: nextLocked,
+        },
+      }));
     }
   };
 
@@ -898,23 +907,6 @@ export function useCourseWorkspaceData({
       })
     );
 
-    if (activeCohortId) {
-      localStorage.setItem(`sifo_quiz_locked_${activeCohortId}_${assignmentId}`, String(nextLocked));
-    }
-    localStorage.setItem(`sifo_quiz_locked_${assignmentId}`, String(nextLocked));
-
-    showToastSuccess(
-      nextLocked
-        ? `Quiz "${targetItem.title}" locked (hidden from ${activeCohortName} learners).`
-        : `Quiz "${targetItem.title}" unlocked (now accessible to ${activeCohortName} learners).`
-    );
-
-    window.dispatchEvent(
-      new CustomEvent('sifo_quiz_lock_changed', {
-        detail: { assignmentId, isLocked: nextLocked, cohortId: activeCohortId },
-      })
-    );
-
     try {
       if (activeCohortId) {
         await TutorLmsService.getInstance().scheduleCohortQuiz(activeCohortId, assignmentId, {
@@ -922,16 +914,22 @@ export function useCourseWorkspaceData({
           is_published: !nextLocked,
         });
       }
+      showToastSuccess(
+        nextLocked
+          ? `Quiz "${targetItem.title}" locked for ${activeCohortName}.`
+          : `Quiz "${targetItem.title}" unlocked for ${activeCohortName}.`
+      );
+      window.dispatchEvent(
+        new CustomEvent('sifo_quiz_lock_changed', {
+          detail: { assignmentId, isLocked: nextLocked, cohortId: activeCohortId },
+        })
+      );
     } catch (err: any) {
       console.error('Failed to sync cohort quiz schedule:', err);
       showToastError(err?.message || 'Failed to update quiz lock status on server.');
       setAssignmentsData((prev) =>
         prev.map((item) => (item.id === assignmentId ? { ...item, isLocked: !nextLocked } : item))
       );
-      if (activeCohortId) {
-        localStorage.setItem(`sifo_quiz_locked_${activeCohortId}_${assignmentId}`, String(!nextLocked));
-      }
-      localStorage.setItem(`sifo_quiz_locked_${assignmentId}`, String(!nextLocked));
     } finally {
       setTogglingQuizLockId(null);
     }
@@ -974,29 +972,34 @@ export function useCourseWorkspaceData({
     const isOpenPassed = !target.rawOpenDate || new Date(target.rawOpenDate) <= new Date();
     const isDuePassed = !target.rawDueDate || new Date(target.rawDueDate) <= new Date();
     if (!isOpenPassed) {
-      alert(
-        `Illogical action prevented: Grades cannot be published before the ${target.isCohortActivity ? 'activity' : 'quiz'} open date (${target.openDate || 'scheduled start'}) has arrived.`
+      showToastError(
+        `Grades cannot be published before the open date (${target.openDate || 'scheduled start'}).`
       );
       return;
     }
     if (!isDuePassed) {
-      alert(
-        `Illogical action prevented: Grades cannot be published before the ${target.isCohortActivity ? 'activity' : 'quiz'} due date (${target.dueDate || 'scheduled deadline'}) has reached.`
+      showToastError(
+        `Grades cannot be published before the due date (${target.dueDate || 'scheduled deadline'}).`
       );
       return;
     }
     try {
       if (target.isCohortActivity) {
-        if (activeCohortId) {
-          await TutorLmsService.getInstance().publishActivityGrades(activeCohortId, assignmentId);
+        const effectiveCohortId = activeCohortId || target.activityRaw?.cohort;
+        if (!effectiveCohortId) {
+          showToastError('Cohort is required to publish activity grades.');
+          return;
         }
+        await TutorLmsService.getInstance().publishActivityGrades(effectiveCohortId, assignmentId);
       } else {
         await AdminService.getInstance().publishQuizGrades(assignmentId, activeCohortId || undefined);
       }
-    } catch (err) {
-      console.warn('Failed to publish grades via API:', err);
+    } catch (err: any) {
+      console.error('Failed to publish grades via API:', err);
+      showToastError(err?.message || 'Failed to publish grades. Please try again.');
+      return;
     }
-    localStorage.setItem(`sifo_quiz_grades_published_${assignmentId}`, 'true');
+    showToastSuccess('Grades published to students.');
     setAssignmentsData((prev) =>
       prev.map((item) =>
         item.id === assignmentId ? { ...item, gradesPublished: true } : item
@@ -1060,9 +1063,14 @@ export function useCourseWorkspaceData({
       if (subId) {
         const numScore = Number(score.split('/')[0].trim());
         if (!isNaN(numScore)) {
-          if (activeAsg?.isCohortActivity && activeCohortId) {
+          if (activeAsg?.isCohortActivity) {
+            const effectiveCohortId = activeCohortId || activeAsg.activityRaw?.cohort;
+            if (!effectiveCohortId) {
+              showToastError('Cohort is required to grade this activity.');
+              return;
+            }
             await TutorLmsService.getInstance().gradeActivitySubmission(
-              activeCohortId,
+              effectiveCohortId,
               assignmentId,
               subId,
               { score: numScore, feedback }
@@ -1075,8 +1083,10 @@ export function useCourseWorkspaceData({
           }
         }
       }
-    } catch (err) {
-      console.warn('Backend grade update error:', err);
+    } catch (err: any) {
+      console.error('Backend grade update error:', err);
+      showToastError(err?.message || 'Failed to save grade. Please try again.');
+      return;
     }
 
     setAssignmentsData((prev) =>

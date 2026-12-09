@@ -29,6 +29,7 @@ import {
 import { useTranslation } from '../../context/I18nContext';
 import { useAuth } from '../../context/AuthContext';
 import { SupportDeskHero, SUPPORT_CATEGORIES, type SupportDeskCategory } from '../../components/canvas/SupportDeskHero';
+import { MobileSideDrawer } from '../../components/canvas/MobileSideDrawer';
 
 export const HelpView: React.FC = () => {
   const supportService = SupportTicketService.getInstance();
@@ -39,6 +40,7 @@ export const HelpView: React.FC = () => {
 
   const isTrainingAdmin = user?.role === 'TRAINING_ADMIN' || user?.role === 'SYSTEM_ADMIN';
   const isSystemAdmin = Boolean(user?.isSystemAdmin?.() || user?.role === 'SYSTEM_ADMIN');
+  const isTutor = Boolean(user?.isTutor?.() || user?.role === 'TUTOR');
 
   const [tickets, setTickets] = useState<HelpTicketDTO[]>([]);
   const [announcements, setAnnouncements] = useState<SupportAnnouncementDTO[]>([]);
@@ -47,9 +49,12 @@ export const HelpView: React.FC = () => {
   const [showNewTicketForm, setShowNewTicketForm] = useState(true);
   const [selectedTicket, setSelectedTicket] = useState<HelpTicketDTO | null>(null);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED' | 'REOPENED'>('ALL');
+  const [mobileAnnouncementsOpen, setMobileAnnouncementsOpen] = useState(false);
 
   // New Ticket Form State
-  const [recipientRole, setRecipientRole] = useState<'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN' | 'FINANCE_TEAM'>('TUTOR');
+  const [recipientRole, setRecipientRole] = useState<'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN' | 'FINANCE_TEAM'>(
+    isTutor ? 'TRAINING_ADMIN' : 'TUTOR'
+  );
   const [category, setCategory] = useState<'CONTENT_INQUIRY' | 'TECHNICAL_ISSUE' | 'EXAM_DISPUTE' | 'ACCOUNT_BILLING' | 'ADMINISTRATIVE' | 'OTHER'>('CONTENT_INQUIRY');
   const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('MEDIUM');
   const [subject, setSubject] = useState('');
@@ -865,13 +870,22 @@ export const HelpView: React.FC = () => {
                 gap: '12px',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#0F172A', fontFamily: "'Outfit', sans-serif", margin: 0 }}>
                   {isTrainingAdmin ? (t('canvasHelp.allCollectedTickets') || 'Collected Student Tickets') : (t('canvasHelp.myTickets') || 'My Support Tickets')}
                 </h2>
                 <span style={{ fontSize: '0.74rem', color: '#475569', fontWeight: 700, backgroundColor: '#E2E8F0', padding: '2px 8px', borderRadius: '12px', fontFamily: "'Outfit', sans-serif" }}>
                   {filteredTickets.length}
                 </span>
+                <button
+                  type="button"
+                  className="mobile-drawer-trigger"
+                  onClick={() => setMobileAnnouncementsOpen(true)}
+                  aria-label={t('canvasHelp.systemBulletins') || 'Announcements'}
+                >
+                  <Shield size={14} />
+                  <span>{t('canvasHelp.systemBulletins') || 'Announcements'}</span>
+                </button>
               </div>
 
               {/* Status Filters */}
@@ -972,7 +986,14 @@ export const HelpView: React.FC = () => {
                               )}
                             </div>
                             <div style={{ fontSize: '0.7rem', color: '#9CA3AF' }}>
-                              Role: {tkt.recipient_role === 'TUTOR' ? 'Tutor' : 'Tech Support'}
+                              Role:{' '}
+                              {tkt.recipient_role === 'TUTOR'
+                                ? 'Tutor'
+                                : tkt.recipient_role === 'FINANCE_TEAM'
+                                  ? 'Finance'
+                                  : tkt.recipient_role === 'TRAINING_ADMIN'
+                                    ? 'Training Admin'
+                                    : 'Tech Support'}
                             </div>
                           </td>
 
@@ -1051,27 +1072,29 @@ export const HelpView: React.FC = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   {getStatusBadge(selectedTicket.status)}
 
-                  {/* Training Admin Action Buttons */}
-                  {isTrainingAdmin && (
+                  {/* Admin or Assigned Tutor Action Buttons */}
+                  {(isTrainingAdmin || (isTutor && selectedTicket.assigned_to && String(selectedTicket.assigned_to) === String(user?.id))) && (
                     <div style={{ display: 'flex', gap: '6px' }}>
-                      <button
-                        onClick={() => setShowForwardModal(true)}
-                        className="canvas-btn"
-                        style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', padding: '6px 10px', backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', color: '#1D4ED8' }}
-                        title="Forward this ticket to a tutor or instructor"
-                      >
-                        <Forward size={14} />
-                        <span>{t('canvasHelp.forwardTicket') || 'Forward'}</span>
-                      </button>
+                      {isTrainingAdmin && (
+                        <button
+                          onClick={() => setShowForwardModal(true)}
+                          className="canvas-btn"
+                          style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', padding: '6px 10px', backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', color: '#1D4ED8' }}
+                          title="Forward this ticket to a tutor or instructor"
+                        >
+                          <Forward size={14} />
+                          <span>{t('canvasHelp.forwardTicket') || 'Forward'}</span>
+                        </button>
+                      )}
 
                       <button
                         onClick={() => setShowStatusModal(true)}
                         className="canvas-btn canvas-btn-primary"
                         style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', padding: '6px 10px' }}
-                        title="Update status and send response to student"
+                        title="Update status and send response"
                       >
                         <MessageSquare size={14} />
-                        <span>Update Status & Reply</span>
+                        <span>Reply & Update</span>
                       </button>
                     </div>
                   )}
@@ -1261,7 +1284,7 @@ export const HelpView: React.FC = () => {
                         </div>
                       )}
                     </div>
-                  ) : !isTrainingAdmin ? (
+                  ) : !isTrainingAdmin && String(selectedTicket.user) === String(user?.id) ? (
                     /* Interactive Feedback Form Triggered for the Student */
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                       <p style={{ fontSize: '0.83rem', color: '#1E40AF', margin: 0, lineHeight: 1.4 }}>
@@ -1433,152 +1456,169 @@ export const HelpView: React.FC = () => {
           )}
         </div>
 
-        {/* Right Column: Training Admin & Support Bulletins */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {/* Quick Help Guidelines / Announcements */}
-          <div
-            style={{
-              backgroundColor: '#FFFFFF',
-              borderRadius: '12px',
-              border: '1px solid #E2E8F0',
-              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                padding: '14px 18px',
-                borderBottom: '1px solid #E2E8F0',
-                backgroundColor: '#F8FAFC',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '8px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Shield size={16} color="#0055A5" />
-                <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A', fontFamily: "'Outfit', sans-serif" }}>
-                  {t('canvasHelp.systemBulletins') || 'Announcements'}
-                </span>
-              </div>
-              {isSystemAdmin && (
-                <Link
-                  to="/admin/tickets"
+        {/* Right Column: Training Admin & Support Bulletins (Desktop inline + Mobile Drawer) */}
+        {(() => {
+          const bulletinsPanelContent = (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              {/* Quick Help Guidelines / Announcements */}
+              <div
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: '12px',
+                  border: '1px solid #E2E8F0',
+                  boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+                  overflow: 'hidden',
+                }}
+              >
+                <div
                   style={{
-                    fontSize: '0.74rem',
-                    fontWeight: 600,
-                    color: '#7C3AED',
+                    padding: '14px 18px',
+                    borderBottom: '1px solid #E2E8F0',
+                    backgroundColor: '#F8FAFC',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '4px',
-                    textDecoration: 'none',
-                    fontFamily: "'Outfit', sans-serif",
+                    justifyContent: 'space-between',
+                    gap: '8px',
                   }}
-                  title="Broadcast or manage bulletins in Super Admin console"
                 >
-                  <span>Broadcast Console</span>
-                  <ExternalLink size={12} />
-                </Link>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {announcements.length === 0 ? (
-                <div style={{ padding: '24px', textAlign: 'center', color: '#9CA3AF', fontSize: '0.82rem' }}>
-                  No announcements or platform updates at this time.
-                </div>
-              ) : (
-                announcements.map((ann) => {
-                  const badge = getAnnouncementBadge(ann.category);
-                  return (
-                    <div
-                      key={ann.id}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Shield size={16} color="#0055A5" />
+                    <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A', fontFamily: "'Outfit', sans-serif" }}>
+                      {t('canvasHelp.systemBulletins') || 'Announcements'}
+                    </span>
+                  </div>
+                  {isSystemAdmin && (
+                    <Link
+                      to="/admin/tickets"
                       style={{
-                        padding: '14px 16px',
-                        borderBottom: '1px solid #F0F0F0',
-                        backgroundColor: ann.is_pinned ? '#FFFDF0' : '#FFFFFF',
+                        fontSize: '0.74rem',
+                        fontWeight: 600,
+                        color: '#7C3AED',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        textDecoration: 'none',
+                        fontFamily: "'Outfit', sans-serif",
                       }}
+                      title="Broadcast or manage bulletins in Super Admin console"
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px', gap: '8px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                          <span
-                            style={{
-                              fontSize: '0.62rem',
-                              fontWeight: 700,
-                              textTransform: 'uppercase',
-                              padding: '1px 6px',
-                              borderRadius: '4px',
-                              backgroundColor: badge.bg,
-                              color: badge.color,
-                              border: `1px solid ${badge.border}`,
-                              letterSpacing: '0.02em',
-                            }}
-                          >
-                            {badge.label}
-                          </span>
-                          {ann.is_pinned && (
-                            <span className="canvas-badge canvas-badge-progress" style={{ fontSize: '0.62rem' }}>
-                              {t('canvasHelp.pinnedBadge') || 'Important'}
-                            </span>
-                          )}
-                        </div>
-                        {isSystemAdmin && (
-                          <button
-                            onClick={() => handleDeleteAnnouncement(ann.id)}
-                            style={{
-                              border: 'none',
-                              background: 'transparent',
-                              color: '#9CA3AF',
-                              cursor: 'pointer',
-                              padding: '2px',
-                              borderRadius: '4px',
-                              display: 'flex',
-                              alignItems: 'center',
-                            }}
-                            title="Delete bulletin (System Admin only)"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        )}
-                      </div>
-                      <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1F2937', margin: '0 0 4px 0', lineHeight: 1.3 }}>
-                        {ann.title}
-                      </h4>
-                      <div style={{ fontSize: '0.72rem', color: '#6B7280', marginBottom: '6px' }}>
-                        {t('canvasHelp.postedBy', { author: ann.author_name || ann.author, date: ann.date }) || `Posted by ${ann.author_name || ann.author} • ${ann.date}`}
-                      </div>
-                      <p style={{ fontSize: '0.8rem', color: '#4B5563', lineHeight: 1.4, margin: 0, whiteSpace: 'pre-line' }}>
-                        {ann.content}
-                      </p>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
+                      <span>Broadcast Console</span>
+                      <ExternalLink size={12} />
+                    </Link>
+                  )}
+                </div>
 
-          {/* Quick FAQ & Response Policy */}
-          <div
-            style={{
-              backgroundColor: '#FFFFFF',
-              borderRadius: '12px',
-              border: '1px solid #E2E8F0',
-              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
-              padding: '18px 20px',
-            }}
-          >
-            <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0F172A', margin: '0 0 10px 0', display: 'flex', alignItems: 'center', gap: '8px', fontFamily: "'Outfit', sans-serif" }}>
-              <HelpCircle size={16} color="#0055A5" />
-              {t('studentPortal.support.protocolTitle')}
-            </h4>
-            <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.78rem', color: '#64748B', lineHeight: 1.6 }}>
-              <li><strong style={{ color: '#334155' }}>{t('studentPortal.support.protocolUrgentLabel')}</strong> {t('studentPortal.support.protocolUrgentDesc')}</li>
-              <li><strong style={{ color: '#334155' }}>{t('studentPortal.support.protocolContentLabel')}</strong> {t('studentPortal.support.protocolContentDesc')}</li>
-              <li><strong style={{ color: '#334155' }}>{t('studentPortal.support.protocolFeedbackLabel')}</strong> {t('studentPortal.support.protocolFeedbackDesc')}</li>
-            </ul>
-          </div>
-        </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {announcements.length === 0 ? (
+                    <div style={{ padding: '24px', textAlign: 'center', color: '#9CA3AF', fontSize: '0.82rem' }}>
+                      No announcements or platform updates at this time.
+                    </div>
+                  ) : (
+                    announcements.map((ann) => {
+                      const badge = getAnnouncementBadge(ann.category);
+                      return (
+                        <div
+                          key={ann.id}
+                          style={{
+                            padding: '14px 16px',
+                            borderBottom: '1px solid #F0F0F0',
+                            backgroundColor: ann.is_pinned ? '#FFFDF0' : '#FFFFFF',
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px', gap: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <span
+                                style={{
+                                  fontSize: '0.62rem',
+                                  fontWeight: 700,
+                                  textTransform: 'uppercase',
+                                  padding: '1px 6px',
+                                  borderRadius: '4px',
+                                  backgroundColor: badge.bg,
+                                  color: badge.color,
+                                  border: `1px solid ${badge.border}`,
+                                  letterSpacing: '0.02em',
+                                }}
+                              >
+                                {badge.label}
+                              </span>
+                              {ann.is_pinned && (
+                                <span className="canvas-badge canvas-badge-progress" style={{ fontSize: '0.62rem' }}>
+                                  {t('canvasHelp.pinnedBadge') || 'Important'}
+                                </span>
+                              )}
+                            </div>
+                            {isSystemAdmin && (
+                              <button
+                                onClick={() => handleDeleteAnnouncement(ann.id)}
+                                style={{
+                                  border: 'none',
+                                  background: 'transparent',
+                                  color: '#9CA3AF',
+                                  cursor: 'pointer',
+                                  padding: '2px',
+                                  borderRadius: '4px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                }}
+                                title="Delete bulletin (System Admin only)"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            )}
+                          </div>
+                          <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1F2937', margin: '0 0 4px 0', lineHeight: 1.3 }}>
+                            {ann.title}
+                          </h4>
+                          <div style={{ fontSize: '0.72rem', color: '#6B7280', marginBottom: '6px' }}>
+                            {t('canvasHelp.postedBy', { author: ann.author_name || ann.author, date: ann.date }) || `Posted by ${ann.author_name || ann.author} • ${ann.date}`}
+                          </div>
+                          <p style={{ fontSize: '0.8rem', color: '#4B5563', lineHeight: 1.4, margin: 0, whiteSpace: 'pre-line' }}>
+                            {ann.content}
+                          </p>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              {/* Quick FAQ & Response Policy */}
+              <div
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: '12px',
+                  border: '1px solid #E2E8F0',
+                  boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+                  padding: '18px 20px',
+                }}
+              >
+                <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0F172A', margin: '0 0 10px 0', display: 'flex', alignItems: 'center', gap: '8px', fontFamily: "'Outfit', sans-serif" }}>
+                  <HelpCircle size={16} color="#0055A5" />
+                  {t('studentPortal.support.protocolTitle')}
+                </h4>
+                <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.78rem', color: '#64748B', lineHeight: 1.6 }}>
+                  <li><strong style={{ color: '#334155' }}>{t('studentPortal.support.protocolUrgentLabel')}</strong> {t('studentPortal.support.protocolUrgentDesc')}</li>
+                  <li><strong style={{ color: '#334155' }}>{t('studentPortal.support.protocolContentLabel')}</strong> {t('studentPortal.support.protocolContentDesc')}</li>
+                  <li><strong style={{ color: '#334155' }}>{t('studentPortal.support.protocolFeedbackLabel')}</strong> {t('studentPortal.support.protocolFeedbackDesc')}</li>
+                </ul>
+              </div>
+            </div>
+          );
+
+          return (
+            <>
+              <div className="desktop-sidebar-panel">{bulletinsPanelContent}</div>
+              <MobileSideDrawer
+                isOpen={mobileAnnouncementsOpen}
+                onClose={() => setMobileAnnouncementsOpen(false)}
+                title={t('canvasHelp.systemBulletins') || 'Announcements'}
+              >
+                {bulletinsPanelContent}
+              </MobileSideDrawer>
+            </>
+          );
+        })()}
       </div>
 
       {/* MODAL 1: Admin Forward Ticket */}

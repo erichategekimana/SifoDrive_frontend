@@ -22,6 +22,7 @@ import { CohortModuleReleasePanel } from './CohortModuleReleasePanel';
 import { CohortQuizSchedulePanel } from './CohortQuizSchedulePanel';
 import { CohortActivitiesPanel } from './CohortActivitiesPanel';
 import { Spinner } from '../../../../components/common/Spinner';
+import { useTranslation } from '../../../../context/I18nContext';
 
 const CourseAttendanceTab = React.lazy(() => import('../course/attendance/CourseAttendanceTab'));
 const CoursePeopleTab = React.lazy(() => import('../course/people/CoursePeopleTab'));
@@ -29,6 +30,7 @@ const CoursePeopleTab = React.lazy(() => import('../course/people/CoursePeopleTa
 type TutorLmsTab = 'modules' | 'quizzes' | 'activities' | 'attendance' | 'people';
 
 export const TutorLmsStudio: React.FC = () => {
+  const { t } = useTranslation();
   const [cohorts, setCohorts] = useState<CohortSelectorItem[]>([]);
   const [selectedCohortId, setSelectedCohortId] = useState<string>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -148,7 +150,7 @@ export const TutorLmsStudio: React.FC = () => {
   }, [loadTabData]);
 
   if (isLoadingCohorts) {
-    return <Spinner message="Loading your assigned cohorts..." />;
+    return <Spinner message={t('dashboard.tutor.studio.loadingCohorts')} />;
   }
 
   if (cohorts.length === 0) {
@@ -164,8 +166,8 @@ export const TutorLmsStudio: React.FC = () => {
         }}
       >
         <Users size={36} color="var(--text-muted)" style={{ margin: '0 auto 16px' }} />
-        <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#ffffff' }}>
-          No Cohorts Assigned Yet
+        <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+          {t('dashboard.tutor.studio.noCohorts')}
         </h3>
         <p style={{ margin: '8px auto 0', maxWidth: '520px', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
           You have not been assigned to any student cohorts by the Training Administrator yet. Once assigned, you will manage course modules, quiz deadlines, and activities for your learners here.
@@ -206,7 +208,7 @@ export const TutorLmsStudio: React.FC = () => {
                 marginBottom: '6px',
               }}
             >
-              Select Active Cohort
+              {t('dashboard.tutor.studio.selectCohort')}
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <GraduationCap size={18} color="#0055A5" />
@@ -218,7 +220,7 @@ export const TutorLmsStudio: React.FC = () => {
                   borderRadius: 'var(--radius-md)',
                   border: '1px solid var(--border-subtle)',
                   background: 'var(--bg-surface-elevated)',
-                  color: '#ffffff',
+                  color: 'var(--text-primary)',
                   fontSize: '0.9rem',
                   fontWeight: 700,
                   minWidth: '220px',
@@ -226,7 +228,7 @@ export const TutorLmsStudio: React.FC = () => {
               >
                 {cohorts.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} ({c.code}) - {c.student_count} Students
+                    {c.name}{c.code ? ` (${c.code})` : ''} - {c.student_count} Students
                   </option>
                 ))}
               </select>
@@ -244,7 +246,7 @@ export const TutorLmsStudio: React.FC = () => {
                 marginBottom: '6px',
               }}
             >
-              Assigned Course
+              {t('dashboard.tutor.studio.assignedCourse')}
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <BookOpen size={18} color="#058728" />
@@ -257,7 +259,7 @@ export const TutorLmsStudio: React.FC = () => {
                   borderRadius: 'var(--radius-md)',
                   border: '1px solid var(--border-subtle)',
                   background: 'var(--bg-surface-elevated)',
-                  color: '#ffffff',
+                  color: 'var(--text-primary)',
                   fontSize: '0.9rem',
                   fontWeight: 700,
                   minWidth: '240px',
@@ -283,7 +285,7 @@ export const TutorLmsStudio: React.FC = () => {
           style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
         >
           <RefreshCw size={14} className={isLoadingData ? 'spin' : ''} />
-          <span>Refresh</span>
+          <span>{t('dashboard.tutor.studio.refresh')}</span>
         </button>
       </div>
 
@@ -298,8 +300,8 @@ export const TutorLmsStudio: React.FC = () => {
           }}
         >
           <AlertCircle size={32} color="#f59e0b" style={{ margin: '0 auto 12px' }} />
-          <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#ffffff' }}>
-            No Assigned Courses in {selectedCohort?.name}
+          <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+            {t('dashboard.tutor.studio.noCourses', { cohort: selectedCohort?.name || '' })}
           </h4>
           <p style={{ margin: '6px auto 0', maxWidth: '480px', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
             The Training Administrator has not assigned any courses from your accredited curricula to you for this cohort yet.
@@ -310,11 +312,12 @@ export const TutorLmsStudio: React.FC = () => {
           {/* Subtabs Bar */}
           <div
             style={{
-              padding: '14px 24px',
+              padding: '14px 20px',
               borderBottom: '1px solid var(--border-subtle)',
               display: 'flex',
               alignItems: 'center',
-              gap: '12px',
+              flexWrap: 'wrap',
+              gap: '8px',
               background: 'var(--bg-surface-elevated)',
             }}
           >
@@ -324,7 +327,7 @@ export const TutorLmsStudio: React.FC = () => {
               style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <Layers size={14} />
-              <span>Module Releases & Locks</span>
+              <span>{t('dashboard.tutor.studio.tabModules')}</span>
             </button>
 
             <button
@@ -333,7 +336,7 @@ export const TutorLmsStudio: React.FC = () => {
               style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <HelpCircle size={14} />
-              <span>Quiz Scheduling & Deadlines</span>
+              <span>{t('dashboard.tutor.studio.tabQuizzes')}</span>
             </button>
 
             <button
@@ -342,7 +345,7 @@ export const TutorLmsStudio: React.FC = () => {
               style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <FileText size={14} />
-              <span>Cohort Activities & Drills</span>
+              <span>{t('dashboard.tutor.studio.tabActivities')}</span>
             </button>
 
             <button
@@ -351,7 +354,7 @@ export const TutorLmsStudio: React.FC = () => {
               style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <UserCheck size={14} />
-              <span>Student Attendance & Roll Call</span>
+              <span>{t('dashboard.tutor.studio.tabAttendance')}</span>
             </button>
 
             <button
@@ -360,7 +363,7 @@ export const TutorLmsStudio: React.FC = () => {
               style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <Users size={14} />
-              <span>People & Study Groups</span>
+              <span>{t('dashboard.tutor.studio.tabPeople')}</span>
             </button>
           </div>
 

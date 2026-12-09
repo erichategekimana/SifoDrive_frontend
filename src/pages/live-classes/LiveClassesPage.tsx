@@ -40,7 +40,6 @@ export const LiveClassesPage: React.FC = () => {
 
   useEffect(() => {
     const fetchClasses = async () => {
-      const isRw = language === 'rw';
       try {
         const liveService = LiveClassService.getInstance();
         const [classList, scheduleList, attSummary] = await Promise.all([
@@ -49,35 +48,13 @@ export const LiveClassesPage: React.FC = () => {
           liveService.getAttendanceSummary(),
         ]);
 
-        if (classList.length === 0 && scheduleList.length === 0) {
-          // Demo fallback
-          setClasses([
-            new LiveClass({
-              id: 'cls-demo-1',
-              title: isRw
-                ? 'Gusubiramo Ibibazo By’Ingenzi by’Ikizamini cy’Agateganyo'
-                : 'Intensive Provisional Exam Q&A & Scenario Simulation',
-              topic: isRw
-                ? 'Gusesengura ibimenyetso by’abapolisi, amategeko yo gutanga inzira muri Karitsiye (Roundabout) no kwirinda amande.'
-                : 'Deep dive into police hand signals, complex roundabout priority, and pedestrian right of way.',
-              cohort_name: isRw ? 'Itsinda rya Mutarama — Kigali' : 'Cohort A — Kigali Central',
-              tutor_name: 'Jean-Paul Mugisha (Senior Instructor)',
-              scheduled_date: '2026-09-12',
-              start_time: '18:00',
-              end_time: '19:30',
-              google_meet_url: 'https://meet.google.com/abc-sifo-drive',
-              status: 'SCHEDULED',
-            }),
-          ]);
-        } else {
-          setClasses(classList);
-          setSchedules(scheduleList);
-        }
+        setClasses(classList || []);
+        setSchedules(scheduleList || []);
         setAttendance(attSummary);
       } catch {
-        // Fallback demo classes
         setClasses([]);
-        setAttendance({ attendance_rate: 80, total_sessions: 5, attended: 4 });
+        setSchedules([]);
+        setAttendance(null);
       } finally {
         setIsLoading(false);
       }

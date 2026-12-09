@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Clock,
   Award,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { CourseAssignmentItem } from '../../types/courseWorkspace.types';
 import { PdfViewer } from '../../../common/PdfViewer';
+import { useTranslation } from '../../../../../../context/I18nContext';
 
 export interface TutorStudentGradingModalProps {
   isOpen: boolean;
@@ -44,16 +46,24 @@ export const TutorStudentGradingModal: React.FC<TutorStudentGradingModalProps> =
   currentTutorName: _currentTutorName,
   onSaveGrade,
 }) => {
-  if (!isOpen || !student) return null;
-
-  const currentPointsValue = student.score
+  const { t } = useTranslation();
+  const currentPointsValue = student?.score
     ? student.score.split('/')[0].trim()
     : '';
 
   const [pointsInput, setPointsInput] = useState(currentPointsValue);
-  const [feedbackInput, setFeedbackInput] = useState(student.feedback || '');
+  const [feedbackInput, setFeedbackInput] = useState(student?.feedback || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showProctoringViolationsLog, setShowProctoringViolationsLog] = useState(false);
+
+  useEffect(() => {
+    if (!student) return;
+    setPointsInput(student.score ? student.score.split('/')[0].trim() : '');
+    setFeedbackInput(student.feedback || '');
+    setShowProctoringViolationsLog(false);
+  }, [student?.studentId, student?.submissionId, student?.score, student?.feedback]);
+
+  if (!isOpen || !student) return null;
 
   const rawSub = student.rawSubmission;
   const breakdown: any[] = rawSub?.question_breakdown || [];
@@ -119,7 +129,7 @@ export const TutorStudentGradingModal: React.FC<TutorStudentGradingModalProps> =
   };
 
   if (!student.completed) {
-    return (
+    return createPortal(
       <div
         style={{
           position: 'fixed',
@@ -162,8 +172,8 @@ export const TutorStudentGradingModal: React.FC<TutorStudentGradingModalProps> =
                   width: '38px',
                   height: '38px',
                   borderRadius: '10px',
-                  backgroundColor: '#FEF3C7',
-                  color: '#D97706',
+                  backgroundColor: '#F1F5F9',
+                  color: '#475569',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -175,25 +185,25 @@ export const TutorStudentGradingModal: React.FC<TutorStudentGradingModalProps> =
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-                    Pending Submission
+                    {t('dashboard.tutor.studio.modals.pendingSubmission')}
                   </h3>
                   <span
                     style={{
                       fontSize: '0.68rem',
-                      fontWeight: 800,
+                      fontWeight: 700,
                       textTransform: 'uppercase',
-                      letterSpacing: '0.05em',
+                      letterSpacing: '0.04em',
                       padding: '2px 8px',
                       borderRadius: '4px',
-                      backgroundColor: '#FEF3C7',
-                      color: '#B45309',
+                      backgroundColor: '#F1F5F9',
+                      color: '#475569',
                     }}
                   >
-                    Pending
+                    {t('dashboard.tutor.studio.modals.pendingBadge')}
                   </span>
                 </div>
                 <div style={{ fontSize: '0.8rem', color: '#64748B', marginTop: '4px' }}>
-                  Assessment: <strong style={{ color: '#1E293B' }}>{assignment?.title || rawSub?.quiz_title || 'Quiz'}</strong> • Student:{' '}
+                  <strong style={{ color: '#1E293B' }}>{assignment?.title || rawSub?.quiz_title || 'Quiz'}</strong> •{' '}
                   <strong style={{ color: '#1E293B' }}>{student.name}</strong> ({student.studentRollNo})
                 </div>
               </div>
@@ -217,11 +227,12 @@ export const TutorStudentGradingModal: React.FC<TutorStudentGradingModalProps> =
             </button>
           </div>
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 
-  return (
+  return createPortal(
     <div
       style={{
         position: 'fixed',
@@ -281,25 +292,29 @@ export const TutorStudentGradingModal: React.FC<TutorStudentGradingModalProps> =
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-                  {isLiveTimed ? 'Review Submission' : 'Grade Work Submission'}
+                  {isLiveTimed
+                    ? t('dashboard.tutor.studio.modals.reviewSubmission')
+                    : t('dashboard.tutor.studio.modals.gradeSubmission')}
                 </h3>
                 <span
                   style={{
                     fontSize: '0.68rem',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
+                    letterSpacing: '0.04em',
                     padding: '2px 8px',
                     borderRadius: '4px',
-                    backgroundColor: isLiveTimed ? '#DBEAFE' : '#EDE9FE',
-                    color: isLiveTimed ? '#1E40AF' : '#6D28D9',
+                    backgroundColor: '#F1F5F9',
+                    color: '#475569',
                   }}
                 >
-                  {isLiveTimed ? 'Live Timed' : 'Work Submission'}
+                  {isLiveTimed
+                    ? t('dashboard.tutor.studio.modals.liveTimedBadge')
+                    : t('dashboard.tutor.studio.modals.workBadge')}
                 </span>
               </div>
               <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '2px' }}>
-                Assessment: <strong style={{ color: '#1E293B' }}>{assignment?.title || rawSub?.quiz_title || 'Quiz'}</strong> • Student:{' '}
+                <strong style={{ color: '#1E293B' }}>{assignment?.title || rawSub?.quiz_title || 'Quiz'}</strong> •{' '}
                 <strong style={{ color: '#1E293B' }}>{student.name}</strong> ({student.studentRollNo})
               </div>
             </div>
@@ -959,11 +974,8 @@ export const TutorStudentGradingModal: React.FC<TutorStudentGradingModalProps> =
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <Download size={18} color="#0284C7" />
                         <div>
-                          <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0369A1' }}>
-                            Attachment Uploaded
-                          </div>
-                          <div style={{ fontSize: '0.74rem', color: '#0284C7' }}>
-                            Student attached file for manual grading evaluation
+                          <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0F172A' }}>
+                            {t('dashboard.tutor.studio.modals.attachmentUploaded')}
                           </div>
                         </div>
                       </div>
@@ -980,13 +992,13 @@ export const TutorStudentGradingModal: React.FC<TutorStudentGradingModalProps> =
                           padding: '7px 14px',
                           fontSize: '0.78rem',
                           fontWeight: 700,
-                          backgroundColor: '#0284C7',
+                          backgroundColor: '#0055A5',
                           color: '#FFFFFF',
                           borderRadius: '4px',
                           textDecoration: 'none',
                         }}
                       >
-                        <span>View / Download File</span>
+                        <span>{t('dashboard.tutor.studio.modals.viewDownloadFile')}</span>
                         <ExternalLink size={13} />
                       </a>
                     </div>
@@ -994,7 +1006,7 @@ export const TutorStudentGradingModal: React.FC<TutorStudentGradingModalProps> =
                 })()
               ) : (
                 <div style={{ fontSize: '0.8rem', color: '#94A3B8', fontStyle: 'italic' }}>
-                  No file attachment was uploaded for this submission.
+                  {t('dashboard.tutor.studio.modals.noAttachment')}
                 </div>
               )}
             </div>
@@ -1032,7 +1044,11 @@ export const TutorStudentGradingModal: React.FC<TutorStudentGradingModalProps> =
           >
             <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Award size={16} color="#0055A5" />
-              <span>{isWorkSubmission ? 'Manual Grading & Score Award' : 'Tutor Manual Grade Override & Evaluation'}</span>
+              <span>
+                {isWorkSubmission
+                  ? t('dashboard.tutor.studio.modals.gradingTitle')
+                  : t('dashboard.tutor.studio.modals.overrideTitle')}
+              </span>
             </div>
             {isLiveTimed && (
               <div style={{ fontSize: '0.76rem', color: '#64748B' }}>
@@ -1045,11 +1061,12 @@ export const TutorStudentGradingModal: React.FC<TutorStudentGradingModalProps> =
 
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
-                Awarded Points (Max: {maxPoints} pts)
+                {t('dashboard.tutor.studio.modals.awardedPoints', { max: String(maxPoints) })}
               </label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <input
                   type="number"
+                  step="any"
                   min="0"
                   max={maxPoints}
                   value={pointsInput}
@@ -1072,13 +1089,13 @@ export const TutorStudentGradingModal: React.FC<TutorStudentGradingModalProps> =
 
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
-                Tutor Feedback & Evaluation Remarks (Visible to Student)
+                {t('dashboard.tutor.studio.modals.feedbackLabel')}
               </label>
               <textarea
                 rows={3}
                 value={feedbackInput}
                 onChange={(e) => setFeedbackInput(e.target.value)}
-                placeholder="Write constructive evaluation notes, rubric commentary, or improvement feedback..."
+                placeholder={t('dashboard.tutor.studio.modals.feedbackPlaceholder')}
                 style={{
                   width: '100%',
                   padding: '9px 12px',
@@ -1122,7 +1139,7 @@ export const TutorStudentGradingModal: React.FC<TutorStudentGradingModalProps> =
               cursor: 'pointer',
             }}
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             form="tutor-grading-form"
@@ -1145,11 +1162,16 @@ export const TutorStudentGradingModal: React.FC<TutorStudentGradingModalProps> =
             }}
           >
             {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
-            <span>{isSubmitting ? 'Saving to Database...' : 'Save & Update Grade'}</span>
+            <span>
+              {isSubmitting
+                ? t('dashboard.tutor.studio.modals.savingGrade')
+                : t('dashboard.tutor.studio.modals.saveGrade')}
+            </span>
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

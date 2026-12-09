@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, AlertCircle, Clock } from 'lucide-react';
 import { TutorLmsService, type CohortQuizItem } from '../../../../core/services/TutorLmsService';
 import { Spinner } from '../../../../components/common/Spinner';
 import { useToast } from '../../../../context/ToastContext';
+import { useTranslation } from '../../../../context/I18nContext';
 
 interface ExtendDeadlineModalProps {
   isOpen: boolean;
@@ -23,6 +25,7 @@ export const ExtendDeadlineModal: React.FC<ExtendDeadlineModalProps> = ({
   const [reason, setReason] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const { success, error: toastError } = useToast();
+  const { t } = useTranslation();
 
   if (!isOpen || !quiz) return null;
 
@@ -31,11 +34,11 @@ export const ExtendDeadlineModal: React.FC<ExtendDeadlineModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!extendedDeadline) {
-      toastError('Please select a new extended deadline.');
+      toastError(t('dashboard.tutor.studio.modals.deadlineRequired'));
       return;
     }
     if (!reason.trim()) {
-      toastError('Please provide a reason for the deadline extension.');
+      toastError(t('dashboard.tutor.studio.modals.reasonRequired'));
       return;
     }
 
@@ -45,7 +48,7 @@ export const ExtendDeadlineModal: React.FC<ExtendDeadlineModalProps> = ({
         extended_deadline: extendedDeadline,
         extension_reason: reason.trim(),
       });
-      success(`Quiz deadline extended for cohort successfully.`);
+      success(t('dashboard.tutor.studio.modals.deadlineExtendedToast', { title: quiz.title }));
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -56,18 +59,21 @@ export const ExtendDeadlineModal: React.FC<ExtendDeadlineModalProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <div
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 1000,
+        zIndex: 1100,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(0, 0, 0, 0.75)',
-        backdropFilter: 'blur(8px)',
+        background: 'rgba(15, 23, 42, 0.65)',
+        backdropFilter: 'blur(4px)',
         padding: '16px',
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
       <div
@@ -92,10 +98,10 @@ export const ExtendDeadlineModal: React.FC<ExtendDeadlineModalProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Clock size={20} color="#f59e0b" />
+            <Clock size={18} color="var(--text-secondary)" />
             <div>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#ffffff' }}>
-                Extend Quiz Deadline
+              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                {t('dashboard.tutor.studio.modals.extendTitle')}
               </h3>
               <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                 {quiz.title}
@@ -122,23 +128,23 @@ export const ExtendDeadlineModal: React.FC<ExtendDeadlineModalProps> = ({
               style={{
                 padding: '10px 14px',
                 borderRadius: 'var(--radius-md)',
-                background: 'rgba(245, 158, 11, 0.08)',
-                border: '1px solid rgba(245, 158, 11, 0.25)',
+                background: 'var(--bg-surface-elevated)',
+                border: '1px solid var(--border-subtle)',
                 fontSize: '0.82rem',
-                color: '#f59e0b',
+                color: 'var(--text-secondary)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
               }}
             >
-              <AlertCircle size={15} />
-              <span>Current effective deadline: <strong>{new Date(currentDeadline).toLocaleString()}</strong></span>
+              <AlertCircle size={15} color="var(--text-muted)" />
+              <span>{t('dashboard.tutor.studio.modals.currentDeadline')} <strong style={{ color: 'var(--text-primary)' }}>{new Date(currentDeadline).toLocaleString()}</strong></span>
             </div>
           )}
 
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-              New Extended Deadline <span style={{ color: '#ef4444' }}>*</span>
+              {t('dashboard.tutor.studio.modals.newDeadline')} <span style={{ color: 'var(--danger, #ef4444)' }}>*</span>
             </label>
             <input
               type="datetime-local"
@@ -151,7 +157,7 @@ export const ExtendDeadlineModal: React.FC<ExtendDeadlineModalProps> = ({
                 borderRadius: 'var(--radius-md)',
                 border: '1px solid var(--border-subtle)',
                 background: 'var(--bg-surface-elevated)',
-                color: '#ffffff',
+                color: 'var(--text-primary)',
                 fontSize: '0.88rem',
               }}
             />
@@ -159,12 +165,12 @@ export const ExtendDeadlineModal: React.FC<ExtendDeadlineModalProps> = ({
 
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-              Reason for Extension <span style={{ color: '#ef4444' }}>*</span>
+              {t('dashboard.tutor.studio.modals.reason')} <span style={{ color: 'var(--danger, #ef4444)' }}>*</span>
             </label>
             <textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Additional review required for highway traffic rules before examination."
+              placeholder={t('dashboard.tutor.studio.modals.reasonPlaceholder')}
               rows={3}
               required
               style={{
@@ -173,28 +179,28 @@ export const ExtendDeadlineModal: React.FC<ExtendDeadlineModalProps> = ({
                 borderRadius: 'var(--radius-md)',
                 border: '1px solid var(--border-subtle)',
                 background: 'var(--bg-surface-elevated)',
-                color: '#ffffff',
+                color: 'var(--text-primary)',
                 fontSize: '0.88rem',
                 resize: 'vertical',
               }}
             />
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '10px' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '8px' }}>
             <button type="button" onClick={onClose} disabled={isSubmitting} className="btn btn-secondary btn-sm">
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
               className="btn btn-primary btn-sm"
-              style={{ background: '#f59e0b', borderColor: '#f59e0b', color: '#000000', fontWeight: 700 }}
             >
-              {isSubmitting ? <Spinner size={16} /> : 'Confirm Extension'}
+              {isSubmitting ? <Spinner size={16} /> : t('common.save')}
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

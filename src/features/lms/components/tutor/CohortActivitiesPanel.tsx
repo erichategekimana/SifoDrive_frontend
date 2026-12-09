@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Plus, FileText, Trash2, Edit2, Users, CheckCircle } from 'lucide-react';
 import { TutorLmsService, type CohortActivityItem } from '../../../../core/services/TutorLmsService';
-import { Badge } from '../../../../components/common/Badge';
 import { CreateActivityModal } from './CreateActivityModal';
 import { ReviewSubmissionsModal } from './ReviewSubmissionsModal';
 import { useToast } from '../../../../context/ToastContext';
+import { useTranslation } from '../../../../context/I18nContext';
 
 interface CohortActivitiesPanelProps {
   cohortId: string;
@@ -27,6 +27,7 @@ export const CohortActivitiesPanel: React.FC<CohortActivitiesPanelProps> = ({
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
 
   const { success, error: toastError } = useToast();
+  const { t } = useTranslation();
 
   const handleDeleteActivity = async (activity: CohortActivityItem) => {
     if (!window.confirm(`Are you sure you want to delete activity "${activity.title}"?`)) {
@@ -38,24 +39,9 @@ export const CohortActivitiesPanel: React.FC<CohortActivitiesPanelProps> = ({
       success(`Activity "${activity.title}" deleted.`);
       await onRefresh();
     } catch (err: any) {
-      toastError(err?.message || 'Failed to delete activity.');
+      toastError(err?.message || t('common.errorOccurred'));
     } finally {
       setIsDeleting(null);
-    }
-  };
-
-  const getActivityTypeLabel = (type: string) => {
-    switch (type) {
-      case 'PRACTICAL_DRILL':
-        return 'Practical Driving Drill';
-      case 'ASSIGNMENT':
-        return 'Assignment';
-      case 'CASE_STUDY':
-        return 'Case Study';
-      case 'OBSERVATION':
-        return 'Observation';
-      default:
-        return type;
     }
   };
 
@@ -68,23 +54,18 @@ export const CohortActivitiesPanel: React.FC<CohortActivitiesPanelProps> = ({
           activity={activityForSubmissions}
           onClose={() => setActivityForSubmissions(null)}
           onSuccess={onRefresh}
-          backLabel="Back to Activities"
+          backLabel={t('dashboard.tutor.studio.backToActivities')}
         />
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-        <div>
-          <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#ffffff' }}>
-            Cohort Activities & Practical Tasks ({activities.length})
-          </h4>
-          <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-            Assign hands-on driving assignments, traffic case studies, and evaluate student submissions
-          </p>
-        </div>
+        <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+          {t('dashboard.tutor.studio.activitiesTitle', { count: String(activities.length) })}
+        </h4>
 
         <button
           onClick={() => {
@@ -95,12 +76,14 @@ export const CohortActivitiesPanel: React.FC<CohortActivitiesPanelProps> = ({
           style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
         >
           <Plus size={15} />
-          <span>Create Activity</span>
+          <span>{t('dashboard.tutor.studio.createActivity')}</span>
         </button>
       </div>
 
       {isLoading ? (
-        <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>Loading activities...</div>
+        <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+          {t('dashboard.tutor.studio.loadingActivities')}
+        </div>
       ) : activities.length === 0 ? (
         <div
           style={{
@@ -112,10 +95,9 @@ export const CohortActivitiesPanel: React.FC<CohortActivitiesPanelProps> = ({
           }}
         >
           <FileText size={32} color="var(--text-muted)" style={{ margin: '0 auto 12px' }} />
-          <h5 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#ffffff' }}>No activities created yet</h5>
-          <p style={{ margin: '4px 0 16px', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-            Create driving drills, practical checklist assignments, or case studies for learners in this cohort.
-          </p>
+          <h5 style={{ margin: '0 0 14px', fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+            {t('dashboard.tutor.studio.noActivities')}
+          </h5>
           <button
             onClick={() => {
               setActivityToEdit(null);
@@ -123,7 +105,7 @@ export const CohortActivitiesPanel: React.FC<CohortActivitiesPanelProps> = ({
             }}
             className="btn btn-primary btn-sm"
           >
-            Create First Activity
+            {t('dashboard.tutor.studio.createActivity')}
           </button>
         </div>
       ) : (
@@ -131,20 +113,32 @@ export const CohortActivitiesPanel: React.FC<CohortActivitiesPanelProps> = ({
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
             <thead>
               <tr style={{ background: 'var(--bg-surface-elevated)', textAlign: 'left' }}>
-                <th style={{ padding: '14px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>Activity Title</th>
-                <th style={{ padding: '14px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>Type</th>
-                <th style={{ padding: '14px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>Points</th>
-                <th style={{ padding: '14px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>Due Date</th>
-                <th style={{ padding: '14px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>Submissions</th>
-                <th style={{ padding: '14px 16px', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'right' }}>Actions</th>
+                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                  {t('dashboard.tutor.studio.colActivity')}
+                </th>
+                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                  {t('dashboard.tutor.studio.colPoints')}
+                </th>
+                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                  {t('dashboard.tutor.studio.colDueDate')}
+                </th>
+                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                  {t('dashboard.tutor.studio.colSubmissions')}
+                </th>
+                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'right' }}>
+                  {t('dashboard.tutor.studio.colAction')}
+                </th>
               </tr>
             </thead>
             <tbody>
               {activities.map((act) => {
+                const maxPoints = (act as any).total_points ?? act.max_score;
+                const passPoints = (act as any).passing_points ?? act.pass_score;
+
                 return (
                   <tr key={act.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                     <td style={{ padding: '14px 16px' }}>
-                      <div style={{ fontWeight: 700, color: '#ffffff' }}>{act.title}</div>
+                      <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{act.title}</div>
                       {act.description && (
                         <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
                           {act.description}
@@ -152,50 +146,55 @@ export const CohortActivitiesPanel: React.FC<CohortActivitiesPanelProps> = ({
                       )}
                     </td>
 
-                    <td style={{ padding: '14px 16px' }}>
-                      <Badge variant="neutral">
-                        {getActivityTypeLabel(act.activity_type)}
-                      </Badge>
-                    </td>
-
-                    <td style={{ padding: '14px 16px' }}>
-                      <span style={{ fontWeight: 700, color: '#38bdf8' }}>
-                        {act.max_score} pts
-                      </span>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                        Pass: {act.pass_score}
+                    <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
+                      <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.84rem' }}>
+                        {maxPoints !== undefined && maxPoints !== null
+                          ? t('dashboard.tutor.studio.pointsValue', { points: String(maxPoints) })
+                          : '—'}
                       </div>
+                      {passPoints !== undefined && passPoints !== null && (
+                        <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                          {t('dashboard.tutor.studio.passPoints', { points: String(passPoints) })}
+                        </div>
+                      )}
                     </td>
 
-                    <td style={{ padding: '14px 16px' }}>
+                    <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
                       {act.due_date ? (
                         <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                           {new Date(act.due_date).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
                         </span>
                       ) : (
-                        <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>No Due Date</span>
+                        <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                          {t('dashboard.tutor.studio.noDueDate')}
+                        </span>
                       )}
                     </td>
 
-                    <td style={{ padding: '14px 16px' }}>
+                    <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
                       <button
                         onClick={() => setActivityForSubmissions(act)}
                         style={{
-                          background: 'rgba(0, 85, 165, 0.12)',
-                          border: '1px solid rgba(0, 85, 165, 0.25)',
+                          background: 'var(--bg-surface-elevated)',
+                          border: '1px solid var(--border-subtle)',
                           borderRadius: 'var(--radius-full)',
                           padding: '4px 10px',
-                          display: 'flex',
+                          display: 'inline-flex',
                           alignItems: 'center',
                           gap: '6px',
                           cursor: 'pointer',
-                          color: '#38bdf8',
+                          color: 'var(--text-secondary)',
                           fontSize: '0.76rem',
-                          fontWeight: 700,
+                          fontWeight: 600,
                         }}
                       >
                         <Users size={12} />
-                        <span>{act.submission_count} Submissions ({act.graded_count} Graded)</span>
+                        <span>
+                          {t('dashboard.tutor.studio.submissionsCount', {
+                            total: String(act.submission_count ?? 0),
+                            graded: String(act.graded_count ?? 0),
+                          })}
+                        </span>
                       </button>
                     </td>
 
@@ -204,10 +203,10 @@ export const CohortActivitiesPanel: React.FC<CohortActivitiesPanelProps> = ({
                         <button
                           onClick={() => setActivityForSubmissions(act)}
                           className="btn btn-secondary btn-sm"
-                          style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem' }}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem' }}
                         >
-                          <CheckCircle size={13} color="#4ade80" />
-                          <span>Grade</span>
+                          <CheckCircle size={13} />
+                          <span>{t('dashboard.tutor.studio.btnGrade')}</span>
                         </button>
 
                         <button
@@ -226,7 +225,7 @@ export const CohortActivitiesPanel: React.FC<CohortActivitiesPanelProps> = ({
                           onClick={() => handleDeleteActivity(act)}
                           disabled={isDeleting === act.id}
                           className="btn btn-secondary btn-sm"
-                          style={{ fontSize: '0.76rem', padding: '6px', color: '#f87171' }}
+                          style={{ fontSize: '0.76rem', padding: '6px', color: 'var(--text-secondary)' }}
                           title="Delete Activity"
                         >
                           <Trash2 size={13} />
@@ -252,8 +251,6 @@ export const CohortActivitiesPanel: React.FC<CohortActivitiesPanelProps> = ({
         }}
         onSuccess={onRefresh}
       />
-
-
     </div>
   );
 };

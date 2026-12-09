@@ -11,6 +11,7 @@ import { lazyLoad } from './lazyLoad';
 // ── Core Public Navbar & Auth Pages (Eagerly loaded for 0ms instant tab switching) ──
 import { LandingPage } from '../pages/public/LandingPage';
 import { LoginPage } from '../pages/public/LoginPage';
+import { ForgotPasswordPage } from '../pages/public/ForgotPasswordPage';
 import { RegisterPage } from '../pages/public/RegisterPage';
 import { ServiceConciergePage } from '../pages/public/ServiceConciergePage';
 import { SchoolProgramPage } from '../pages/public/SchoolProgramPage';
@@ -172,6 +173,7 @@ export const AppRoutes: React.FC = () => {
           }
         />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/pricing" element={<PricingPage />} />
         <Route path="/buy-exams" element={<PricingPage />} />

@@ -1240,13 +1240,8 @@ export class AdminService {
   }
 
   public async publishQuizGrades(quizId: string, cohortId?: string): Promise<any> {
-    try {
-      const url = `${ApiEndpoints.LMS.QUIZZES}${quizId}/publish-grades/`;
-      return await this.http.post(url, { cohort_id: cohortId });
-    } catch (e) {
-      logger.warn('Backend publish quiz grades failed, setting local state', e);
-      localStorage.setItem(`sifo_quiz_grades_published_${quizId}`, 'true');
-    }
+    const url = `${ApiEndpoints.LMS.QUIZZES}${quizId}/publish-grades/`;
+    return await this.http.post(url, { cohort_id: cohortId });
   }
 
   public async getQuizSubmissions(quizId: string, isFlagged?: boolean, cohortId?: string): Promise<QuizSubmissionItem[]> {
@@ -1280,14 +1275,9 @@ export class AdminService {
     submissionId: string,
     payload: { score: number; feedback?: string; reason?: string }
   ): Promise<QuizSubmissionItem> {
-    try {
-      const url = ApiEndpoints.LMS.QUIZ_GRADE_SUBMISSION(quizId, submissionId);
-      const res = await this.http.post<any>(url, payload);
-      return res?.data || res;
-    } catch (err) {
-      logger.warn('Failed to submit manual grade to backend:', err);
-      return {} as any;
-    }
+    const url = ApiEndpoints.LMS.QUIZ_GRADE_SUBMISSION(quizId, submissionId);
+    const res = await this.http.post<any>(url, payload);
+    return res?.data || res;
   }
 
 

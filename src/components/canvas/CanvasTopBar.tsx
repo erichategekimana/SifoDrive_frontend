@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Bell, Globe, ChevronRight } from 'lucide-react';
 
 import { useAuth } from '../../context/AuthContext';
@@ -23,23 +24,8 @@ export const CanvasTopBar: React.FC<CanvasTopBarProps> = ({ breadcrumbs = [] }) 
     setAvatarError(false);
   }, [user?.profilePhoto]);
 
-  // Mock notifications for demonstration
-  const notifications = [
-    {
-      id: 1,
-      title: "Ikizamini cy'Igerageza giteganyijwe",
-      desc: "Quiz 3 (Ibimenyetso by'Umuhanda) irashaje kuri uyu wa gatanu.",
-      time: 'Minota 15 ishize',
-      unread: true,
-    },
-    {
-      id: 2,
-      title: 'Ubutumwa bwa Mwarimu Kamanzi',
-      desc: 'Yashubije ikibazo cyawe cyo muri ticket #TKT-001.',
-      time: 'Amasaha 2 ashize',
-      unread: true,
-    },
-  ];
+  const notifications: Array<{ id: string | number; title: string; desc: string; time: string; unread: boolean }> = [];
+  const hasUnread = notifications.some((n) => n.unread);
 
   return (
     <header className="canvas-top-bar" style={{ position: 'relative' }}>
@@ -51,7 +37,7 @@ export const CanvasTopBar: React.FC<CanvasTopBarProps> = ({ breadcrumbs = [] }) 
             return (
               <React.Fragment key={idx}>
                 {crumb.href && !isLast ? (
-                  <a href={crumb.href}>{crumb.label}</a>
+                  <Link to={crumb.href}>{crumb.label}</Link>
                 ) : (
                   <span className={isLast ? 'current' : ''}>{crumb.label}</span>
                 )}
@@ -86,18 +72,20 @@ export const CanvasTopBar: React.FC<CanvasTopBarProps> = ({ breadcrumbs = [] }) 
             aria-label="Notifications"
           >
             <Bell size={18} color="#FFFFFF" />
-            <span
-              style={{
-                position: 'absolute',
-                top: '-3px',
-                right: '-3px',
-                width: '9px',
-                height: '9px',
-                backgroundColor: '#D9381E',
-                borderRadius: '50%',
-                border: '1px solid #0055A5',
-              }}
-            />
+            {hasUnread && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '-3px',
+                  right: '-3px',
+                  width: '9px',
+                  height: '9px',
+                  backgroundColor: '#D9381E',
+                  borderRadius: '50%',
+                  border: '1px solid #0055A5',
+                }}
+              />
+            )}
           </button>
 
           {/* Notifications Dropdown Panel (Clean White Modal with Dark Text) */}
@@ -129,27 +117,33 @@ export const CanvasTopBar: React.FC<CanvasTopBarProps> = ({ breadcrumbs = [] }) 
                 }}
               >
                 <span style={{ color: '#0055A5' }}>{t('canvas.notifications')}</span>
-                <span className="canvas-badge canvas-badge-open">{t('canvas.newNotifications')}</span>
+                {hasUnread && <span className="canvas-badge canvas-badge-open">{t('canvas.newNotifications')}</span>}
               </div>
               <div style={{ maxHeight: '280px', overflowY: 'auto' }}>
-                {notifications.map((n) => (
-                  <div
-                    key={n.id}
-                    style={{
-                      padding: '10px 14px',
-                      borderBottom: '1px solid #F0F0F0',
-                      backgroundColor: n.unread ? '#F8FAFC' : '#FFFFFF',
-                    }}
-                  >
-                    <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#0055A5', marginBottom: '3px' }}>
-                      {n.title}
-                    </div>
-                    <div style={{ fontSize: '0.76rem', color: '#555555', marginBottom: '4px', lineHeight: 1.35 }}>
-                      {n.desc}
-                    </div>
-                    <div style={{ fontSize: '0.7rem', color: '#888888' }}>{n.time}</div>
+                {notifications.length === 0 ? (
+                  <div style={{ padding: '24px 16px', textAlign: 'center', fontSize: '0.82rem', color: '#6B7280' }}>
+                    {language === 'rw' ? 'Nta menyesha mashya ahari.' : 'No new notifications.'}
                   </div>
-                ))}
+                ) : (
+                  notifications.map((n) => (
+                    <div
+                      key={n.id}
+                      style={{
+                        padding: '10px 14px',
+                        borderBottom: '1px solid #F0F0F0',
+                        backgroundColor: n.unread ? '#F8FAFC' : '#FFFFFF',
+                      }}
+                    >
+                      <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#0055A5', marginBottom: '3px' }}>
+                        {n.title}
+                      </div>
+                      <div style={{ fontSize: '0.76rem', color: '#555555', marginBottom: '4px', lineHeight: 1.35 }}>
+                        {n.desc}
+                      </div>
+                      <div style={{ fontSize: '0.7rem', color: '#888888' }}>{n.time}</div>
+                    </div>
+                  ))
+                )}
               </div>
               <div style={{ padding: '8px 14px', borderTop: '1px solid #EAEAEA', textAlign: 'center', backgroundColor: '#FAFAFA' }}>
                 <button

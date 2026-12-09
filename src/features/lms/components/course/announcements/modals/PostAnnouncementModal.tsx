@@ -1,6 +1,8 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Loader2 } from 'lucide-react';
 import type { CohortSelectorItem } from '../../../../../../core/services/TutorLmsService';
+import { useTranslation } from '../../../../../../context/I18nContext';
 
 interface PostAnnouncementModalProps {
   isOpen: boolean;
@@ -35,9 +37,10 @@ export const PostAnnouncementModal: React.FC<PostAnnouncementModalProps> = ({
   activeCohortId,
   tutorCohorts,
 }) => {
+  const { t } = useTranslation();
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div
       style={{
         position: 'fixed',
@@ -64,14 +67,9 @@ export const PostAnnouncementModal: React.FC<PostAnnouncementModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-          <div>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#1E293B', margin: 0 }}>
-              Post Course Announcement
-            </h3>
-            <p style={{ fontSize: '0.8rem', color: '#64748B', margin: '4px 0 0 0' }}>
-              Send timely notices and briefings directly to your students' course feeds.
-            </p>
-          </div>
+          <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#1E293B', margin: 0 }}>
+            {t('dashboard.tutor.studio.modals.postAnnouncementTitle')}
+          </h3>
           <button
             type="button"
             onClick={() => !submitting && onClose()}
@@ -85,12 +83,12 @@ export const PostAnnouncementModal: React.FC<PostAnnouncementModalProps> = ({
         <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#374151', marginBottom: '4px' }}>
-              Announcement Title *
+              {t('dashboard.tutor.studio.modals.announcementTitleLabel')} *
             </label>
             <input
               type="text"
               required
-              placeholder="e.g. Schedule Change: Friday Q&A Review Session"
+              placeholder={t('dashboard.tutor.studio.modals.announcementTitlePlaceholder')}
               value={announcementTitle}
               onChange={(e) => setAnnouncementTitle(e.target.value)}
               disabled={submitting}
@@ -106,13 +104,13 @@ export const PostAnnouncementModal: React.FC<PostAnnouncementModalProps> = ({
 
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#374151', marginBottom: '6px' }}>
-              Audience & Visibility *
+              {t('dashboard.tutor.studio.modals.audienceLabel')} *
             </label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
               <label
                 style={{
                   display: 'flex',
-                  alignItems: 'flex-start',
+                  alignItems: 'center',
                   gap: '10px',
                   padding: '10px 12px',
                   borderRadius: '6px',
@@ -127,22 +125,16 @@ export const PostAnnouncementModal: React.FC<PostAnnouncementModalProps> = ({
                   checked={announcementTargetType === 'ALL_ASSIGNED_COHORTS'}
                   onChange={() => setAnnouncementTargetType('ALL_ASSIGNED_COHORTS')}
                   disabled={submitting}
-                  style={{ marginTop: '3px' }}
                 />
-                <div>
-                  <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#1E293B' }}>
-                    All Cohorts Assigned to Me
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>
-                    Broadcast to learners across all {tutorCohorts.length > 0 ? `${tutorCohorts.length} cohorts` : 'cohorts'} assigned to you for this course.
-                  </div>
-                </div>
+                <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#1E293B' }}>
+                  {t('dashboard.tutor.studio.modals.allMyCohorts')}
+                </span>
               </label>
 
               <label
                 style={{
                   display: 'flex',
-                  alignItems: 'flex-start',
+                  alignItems: 'center',
                   gap: '10px',
                   padding: '10px 12px',
                   borderRadius: '6px',
@@ -157,23 +149,17 @@ export const PostAnnouncementModal: React.FC<PostAnnouncementModalProps> = ({
                   checked={announcementTargetType === 'SINGLE_COHORT'}
                   onChange={() => setAnnouncementTargetType('SINGLE_COHORT')}
                   disabled={submitting}
-                  style={{ marginTop: '3px' }}
                 />
-                <div>
-                  <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#1E293B' }}>
-                    One Specific Cohort
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>
-                    Visible exclusively to students in the selected learning group.
-                  </div>
-                </div>
+                <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#1E293B' }}>
+                  {t('dashboard.tutor.studio.modals.oneCohort')}
+                </span>
               </label>
             </div>
 
             {announcementTargetType === 'SINGLE_COHORT' && (
-              <div style={{ marginTop: '10px', paddingLeft: '4px' }}>
+              <div style={{ marginTop: '10px' }}>
                 <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
-                  Select Target Cohort *
+                  {t('dashboard.tutor.studio.modals.selectCohort')} *
                 </label>
                 <select
                   value={announcementCohortId || activeCohortId || (tutorCohorts[0]?.id ?? '')}
@@ -190,7 +176,7 @@ export const PostAnnouncementModal: React.FC<PostAnnouncementModalProps> = ({
                 >
                   {tutorCohorts.map((cohort) => (
                     <option key={cohort.id} value={cohort.id}>
-                      {cohort.name} ({cohort.code})
+                      {cohort.name}{cohort.code ? ` (${cohort.code})` : ''}
                     </option>
                   ))}
                 </select>
@@ -200,12 +186,12 @@ export const PostAnnouncementModal: React.FC<PostAnnouncementModalProps> = ({
 
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#374151', marginBottom: '4px' }}>
-              Content *
+              {t('dashboard.tutor.studio.modals.messageLabel')} *
             </label>
             <textarea
               rows={4}
               required
-              placeholder="Provide instructions, timetable adjustments, or exam preparation guidance..."
+              placeholder={t('dashboard.tutor.studio.modals.messagePlaceholder')}
               value={announcementContent}
               onChange={(e) => setAnnouncementContent(e.target.value)}
               disabled={submitting}
@@ -228,7 +214,7 @@ export const PostAnnouncementModal: React.FC<PostAnnouncementModalProps> = ({
               className="canvas-btn"
               style={{ fontSize: '0.84rem' }}
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -239,16 +225,17 @@ export const PostAnnouncementModal: React.FC<PostAnnouncementModalProps> = ({
               {submitting ? (
                 <>
                   <Loader2 size={14} className="animate-spin" />
-                  <span>Publishing...</span>
+                  <span>{t('dashboard.tutor.studio.modals.posting')}</span>
                 </>
               ) : (
-                <span>Publish Announcement</span>
+                <span>{t('dashboard.tutor.studio.modals.btnPost')}</span>
               )}
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

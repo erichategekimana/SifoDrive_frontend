@@ -36,6 +36,7 @@ import { LmsService } from '../../core/services/LmsService';
 import { type Course } from '../../core/models/Course';
 import { Spinner } from '../../components/common/Spinner';
 import { AddGroupMemberModal } from '../../features/lms/components/course/people/AddGroupMemberModal';
+import { MobileSideDrawer } from '../../components/canvas/MobileSideDrawer';
 
 export const GroupsView: React.FC = () => {
   const { id: routeGroupId } = useParams<{ id?: string }>();
@@ -74,6 +75,7 @@ export const GroupsView: React.FC = () => {
   const [joiningGroupId, setJoiningGroupId] = useState<string | null>(null);
   const [isUpdatingPermission, setIsUpdatingPermission] = useState<boolean>(false);
   const [showRightSidebar, setShowRightSidebar] = useState<boolean>(true);
+  const [mobileMembersOpen, setMobileMembersOpen] = useState<boolean>(false);
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -697,8 +699,19 @@ export const GroupsView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Header Action Menu (Three Dots) */}
-              <div ref={menuRef} style={{ position: 'relative' }}>
+              {/* Header Action Controls: Mobile Members Button + Three Dots Menu */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <button
+                  type="button"
+                  className="mobile-drawer-trigger"
+                  onClick={() => setMobileMembersOpen(true)}
+                  aria-label={t('studentPortal.groups.members')}
+                >
+                  <Users size={15} />
+                  <span>{t('studentPortal.groups.members')}</span>
+                </button>
+
+                <div ref={menuRef} style={{ position: 'relative' }}>
                 <button
                   type="button"
                   onClick={() => setIsMenuOpen((prev) => !prev)}
@@ -769,7 +782,11 @@ export const GroupsView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        setShowRightSidebar((prev) => !prev);
+                        if (window.innerWidth <= 960) {
+                          setMobileMembersOpen(true);
+                        } else {
+                          setShowRightSidebar((prev) => !prev);
+                        }
                         setIsMenuOpen(false);
                       }}
                       style={{
@@ -964,6 +981,7 @@ export const GroupsView: React.FC = () => {
                     </button>
                   </div>
                 )}
+              </div>
               </div>
             </div>
 
@@ -1443,176 +1461,193 @@ export const GroupsView: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Column: Group Members & Course Info */}
-          {showRightSidebar && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {/* Members Roster Card */}
-            <div
-              className="canvas-card"
-              style={{
-                padding: '16px',
-                border: isDark ? '1px solid #334155' : '1px solid #E2E8F0',
-                backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-                flex: 1,
-                display: 'flex',
-                flexDirection: 'column',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingBottom: '12px',
-                  borderBottom: isDark ? '1px solid #334155' : '1px solid #F1F5F9',
-                  marginBottom: '10px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Users size={15} color="#0055A5" />
-                  <span style={{ fontSize: '0.88rem', fontWeight: 700, color: isDark ? '#F8FAFC' : '#0F172A' }}>
-                    {t('studentPortal.groups.members')}
-                  </span>
-                </div>
-                <span
+          {/* Right Column: Group Members & Course Info (Desktop inline + Mobile Drawer) */}
+          {(() => {
+            const membersPanelContent = (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {/* Members Roster Card */}
+                <div
+                  className="canvas-card"
                   style={{
-                    padding: '2px 8px',
-                    borderRadius: '10px',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    backgroundColor: isDark ? '#334155' : '#E2E8F0',
-                    color: isDark ? '#CBD5E1' : '#475569',
+                    padding: '16px',
+                    border: isDark ? '1px solid #334155' : '1px solid #E2E8F0',
+                    backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
                   }}
                 >
-                  {activeGroupDetail.members?.length || 0}
-                </span>
-              </div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingBottom: '12px',
+                      borderBottom: isDark ? '1px solid #334155' : '1px solid #F1F5F9',
+                      marginBottom: '10px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Users size={15} color="#0055A5" />
+                      <span style={{ fontSize: '0.88rem', fontWeight: 700, color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                        {t('studentPortal.groups.members')}
+                      </span>
+                    </div>
+                    <span
+                      style={{
+                        padding: '2px 8px',
+                        borderRadius: '10px',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        backgroundColor: isDark ? '#334155' : '#E2E8F0',
+                        color: isDark ? '#CBD5E1' : '#475569',
+                      }}
+                    >
+                      {activeGroupDetail.members?.length || 0}
+                    </span>
+                  </div>
 
-              <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {!activeGroupDetail.members || activeGroupDetail.members.length === 0 ? (
-                  <p style={{ fontSize: '0.8rem', color: isDark ? '#94A3B8' : '#94A3B8' }}>{t('studentPortal.groups.noMembers')}</p>
-                ) : (
-                  activeGroupDetail.members.map((m) => {
-                    const isMemberCreator = m.is_creator || String(m.id) === String(activeGroupDetail.creator_id);
-                    const canRemove =
-                      activeGroupDetail.can_manage_group &&
-                      !isMemberCreator &&
-                      String(m.id) !== String(user?.id);
+                  <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {!activeGroupDetail.members || activeGroupDetail.members.length === 0 ? (
+                      <p style={{ fontSize: '0.8rem', color: isDark ? '#94A3B8' : '#94A3B8' }}>{t('studentPortal.groups.noMembers')}</p>
+                    ) : (
+                      activeGroupDetail.members.map((m) => {
+                        const isMemberCreator = m.is_creator || String(m.id) === String(activeGroupDetail.creator_id);
+                        const canRemove =
+                          activeGroupDetail.can_manage_group &&
+                          !isMemberCreator &&
+                          String(m.id) !== String(user?.id);
 
-                    return (
-                      <div
-                        key={m.id}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '6px 8px',
-                          borderRadius: '6px',
-                          backgroundColor: isDark ? '#0F172A' : '#F8FAFC',
-                          border: isDark ? '1px solid #334155' : '1px solid #F1F5F9',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', overflow: 'hidden' }}>
+                        return (
                           <div
+                            key={m.id}
                             style={{
-                              width: '28px',
-                              height: '28px',
-                              borderRadius: '50%',
-                              backgroundColor: m.avatar_color || '#0055A5',
-                              color: '#FFFFFF',
                               display: 'flex',
                               alignItems: 'center',
-                              justifyContent: 'center',
-                              fontWeight: 700,
-                              fontSize: '0.75rem',
-                              flexShrink: 0,
-                              overflow: 'hidden',
+                              justifyContent: 'space-between',
+                              padding: '6px 8px',
+                              borderRadius: '6px',
+                              backgroundColor: isDark ? '#0F172A' : '#F8FAFC',
+                              border: isDark ? '1px solid #334155' : '1px solid #F1F5F9',
                             }}
                           >
-                            {m.profile_photo ? (
-                              <img
-                                src={m.profile_photo}
-                                alt={m.name}
-                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                              />
-                            ) : (
-                              m.name?.slice(0, 2).toUpperCase() || 'M'
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', overflow: 'hidden' }}>
+                              <div
+                                style={{
+                                  width: '28px',
+                                  height: '28px',
+                                  borderRadius: '50%',
+                                  backgroundColor: m.avatar_color || '#0055A5',
+                                  color: '#FFFFFF',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontWeight: 700,
+                                  fontSize: '0.75rem',
+                                  flexShrink: 0,
+                                  overflow: 'hidden',
+                                }}
+                              >
+                                {m.profile_photo ? (
+                                  <img
+                                    src={m.profile_photo}
+                                    alt={m.name}
+                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                  />
+                                ) : (
+                                  m.name?.slice(0, 2).toUpperCase() || 'M'
+                                )}
+                              </div>
+                              <div style={{ flex: 1, overflow: 'hidden' }}>
+                                <div
+                                  style={{
+                                    fontSize: '0.8rem',
+                                    fontWeight: 600,
+                                    color: isDark ? '#F8FAFC' : '#1E293B',
+                                    whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                  }}
+                                >
+                                  <span>{m.name}</span>
+                                  {isMemberCreator && (
+                                    <span title="Group Creator" style={{ display: 'inline-flex' }}>
+                                      <Crown size={12} color="#D97706" />
+                                    </span>
+                                  )}
+                                </div>
+                                <div style={{ fontSize: '0.7rem', color: isDark ? '#94A3B8' : '#64748B' }}>
+                                  {m.role}
+                                  {m.student_id ? ` • ${m.student_id}` : ''}
+                                </div>
+                              </div>
+                            </div>
+
+                            {canRemove && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveMember(m.id)}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  color: isDark ? '#94A3B8' : '#94A3B8',
+                                  cursor: 'pointer',
+                                  padding: '4px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                }}
+                                title="Remove member"
+                              >
+                                <UserMinus size={13} />
+                              </button>
                             )}
                           </div>
-                          <div style={{ flex: 1, overflow: 'hidden' }}>
-                            <div
-                              style={{
-                                fontSize: '0.8rem',
-                                fontWeight: 600,
-                                color: isDark ? '#F8FAFC' : '#1E293B',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                              }}
-                            >
-                              <span>{m.name}</span>
-                              {isMemberCreator && (
-                                <span title="Group Creator" style={{ display: 'inline-flex' }}>
-                                  <Crown size={12} color="#D97706" />
-                                </span>
-                              )}
-                            </div>
-                            <div style={{ fontSize: '0.7rem', color: isDark ? '#94A3B8' : '#64748B' }}>
-                              {m.role}
-                              {m.student_id ? ` • ${m.student_id}` : ''}
-                            </div>
-                          </div>
-                        </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
 
-                        {canRemove && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveMember(m.id)}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              color: isDark ? '#94A3B8' : '#94A3B8',
-                              cursor: 'pointer',
-                              padding: '4px',
-                              display: 'flex',
-                              alignItems: 'center',
-                            }}
-                            title="Remove member"
-                          >
-                            <UserMinus size={13} />
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })
+                {/* Circle Etiquette Card */}
+                <div
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: '8px',
+                    backgroundColor: isDark ? 'rgba(0, 85, 165, 0.12)' : '#EFF6FF',
+                    border: isDark ? '1px solid rgba(0, 85, 165, 0.28)' : '1px solid rgba(0, 85, 165, 0.2)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '5px' }}>
+                    <Award size={14} color="#0055A5" />
+                    <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0055A5' }}>
+                      {t('studentPortal.groups.etiquetteTitle')}
+                    </span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.74rem', color: isDark ? '#94A3B8' : '#475569', lineHeight: 1.45 }}>
+                    {t('studentPortal.groups.etiquetteDesc')}
+                  </p>
+                </div>
+              </div>
+            );
+
+            return (
+              <>
+                {showRightSidebar && (
+                  <div className="desktop-sidebar-panel">{membersPanelContent}</div>
                 )}
-              </div>
-            </div>
-
-            {/* Circle Etiquette Card */}
-            <div
-              style={{
-                padding: '12px 14px',
-                borderRadius: '8px',
-                backgroundColor: isDark ? 'rgba(0, 85, 165, 0.12)' : '#EFF6FF',
-                border: isDark ? '1px solid rgba(0, 85, 165, 0.28)' : '1px solid rgba(0, 85, 165, 0.2)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '5px' }}>
-                <Award size={14} color="#0055A5" />
-                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0055A5' }}>
-                  {t('studentPortal.groups.etiquetteTitle')}
-                </span>
-              </div>
-              <p style={{ margin: 0, fontSize: '0.74rem', color: isDark ? '#94A3B8' : '#475569', lineHeight: 1.45 }}>
-                {t('studentPortal.groups.etiquetteDesc')}
-              </p>
-            </div>
-          </div>
-        )}
+                <MobileSideDrawer
+                  isOpen={mobileMembersOpen}
+                  onClose={() => setMobileMembersOpen(false)}
+                  title={t('studentPortal.groups.members')}
+                >
+                  {membersPanelContent}
+                </MobileSideDrawer>
+              </>
+            );
+          })()}
       </div>
       ) : (
         /* ─── DIRECTORY VIEW: ALL GROUPS ACROSS ALL COURSES ─── */

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Calendar, Clock, CheckCircle, Lock, Unlock, Eye, EyeOff } from 'lucide-react';
+import { Calendar, Clock, Lock, Unlock } from 'lucide-react';
 import { TutorLmsService, type CohortQuizItem } from '../../../../core/services/TutorLmsService';
 import { ExtendDeadlineModal } from './ExtendDeadlineModal';
 import { useToast } from '../../../../context/ToastContext';
+import { useTranslation } from '../../../../context/I18nContext';
 
 interface CohortQuizSchedulePanelProps {
   cohortId: string;
@@ -24,7 +25,9 @@ export const CohortQuizSchedulePanel: React.FC<CohortQuizSchedulePanelProps> = (
   const [openDateInput, setOpenDateInput] = useState<string>('');
   const [deadlineInput, setDeadlineInput] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [updatingLockId, setUpdatingLockId] = useState<string | null>(null);
   const { success, error: toastError } = useToast();
+  const { t } = useTranslation();
 
   const handleStartEditSchedule = (q: CohortQuizItem) => {
     setEditingScheduleQuizId(q.id);
@@ -39,48 +42,53 @@ export const CohortQuizSchedulePanel: React.FC<CohortQuizSchedulePanelProps> = (
         open_date: openDateInput || null,
         deadline: deadlineInput || null,
       });
-      success('Cohort quiz schedule updated.');
+      success(t('dashboard.tutor.studio.quizScheduleUpdated'));
       setEditingScheduleQuizId(null);
       await onRefresh();
     } catch (err: any) {
-      toastError(err?.message || 'Failed to update quiz schedule.');
+      toastError(err?.message || t('common.errorOccurred'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleToggleLock = async (q: CohortQuizItem) => {
+    setUpdatingLockId(q.id);
     try {
+      const isCurrentlyLocked = q.is_locked || !q.is_published;
+      const nextLocked = !isCurrentlyLocked;
       await TutorLmsService.getInstance().scheduleCohortQuiz(cohortId, q.id, {
-        is_locked: !q.is_locked,
+        is_locked: nextLocked,
+        is_published: !nextLocked,
       });
-      success(`Quiz ${!q.is_locked ? 'locked' : 'unlocked'} for cohort.`);
+      success(
+        t(
+          nextLocked
+            ? 'dashboard.tutor.studio.quizLockedToast'
+            : 'dashboard.tutor.studio.quizUnlockedToast',
+          { title: q.title }
+        )
+      );
       await onRefresh();
     } catch (err: any) {
-      toastError(err?.message || 'Failed to toggle quiz lock.');
-    }
-  };
-
-  const handleTogglePublish = async (q: CohortQuizItem) => {
-    try {
-      await TutorLmsService.getInstance().scheduleCohortQuiz(cohortId, q.id, {
-        is_published: !q.is_published,
-      });
-      success(`Quiz ${!q.is_published ? 'published' : 'hidden'} for cohort.`);
-      await onRefresh();
-    } catch (err: any) {
-      toastError(err?.message || 'Failed to toggle quiz publication.');
+      toastError(err?.message || t('common.errorOccurred'));
+    } finally {
+      setUpdatingLockId(null);
     }
   };
 
   if (isLoading) {
-    return <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>Loading quizzes...</div>;
+    return (
+      <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+        {t('dashboard.tutor.studio.loadingQuizzes')}
+      </div>
+    );
   }
 
   if (quizzes.length === 0) {
     return (
       <div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-        No quizzes found in this course. Quizzes are authored in the Training Admin Studio.
+        {t('dashboard.tutor.studio.noPublishedQuizzes')}
       </div>
     );
   }
@@ -91,41 +99,43 @@ export const CohortQuizSchedulePanel: React.FC<CohortQuizSchedulePanelProps> = (
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
           <thead>
             <tr style={{ background: 'var(--bg-surface-elevated)', textAlign: 'left' }}>
-              <th style={{ padding: '14px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>Quiz Title</th>
-              <th style={{ padding: '14px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>Scheduling Permission</th>
-              <th style={{ padding: '14px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>Open Date</th>
-              <th style={{ padding: '14px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>Deadline</th>
-              <th style={{ padding: '14px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>Status</th>
-              <th style={{ padding: '14px 16px', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'right' }}>Actions</th>
+              <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                {t('dashboard.tutor.studio.colQuiz')}
+              </th>
+              <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                {t('dashboard.tutor.studio.colOpen')}
+              </th>
+              <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                {t('dashboard.tutor.studio.colDeadline')}
+              </th>
+              <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                {t('dashboard.tutor.studio.colAccess')}
+              </th>
+              <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'right' }}>
+                {t('dashboard.tutor.studio.colAction')}
+              </th>
             </tr>
           </thead>
           <tbody>
             {quizzes.map((q) => {
               const isEditing = editingScheduleQuizId === q.id;
+              const isBusy = updatingLockId === q.id;
               const hasExtension = !!q.extended_deadline;
+              const isLocked = q.is_locked || !q.is_published;
+              const passScore = (q as any).passing_score ?? q.pass_score;
 
               return (
                 <tr key={q.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                   <td style={{ padding: '14px 16px' }}>
-                    <div style={{ fontWeight: 700, color: '#ffffff' }}>{q.title}</div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                      Pass Score: {q.pass_score}%
-                    </div>
-                  </td>
-
-                  <td style={{ padding: '14px 16px' }}>
-                    {q.allow_tutor_scheduling ? (
-                      <span style={{ color: '#4ade80', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: 600 }}>
-                        <CheckCircle size={14} /> Tutor Managed
-                      </span>
-                    ) : (
-                      <span style={{ color: '#f59e0b', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: 600 }}>
-                        <Lock size={14} /> Training Admin Controlled
-                      </span>
+                    <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{q.title}</div>
+                    {passScore !== undefined && passScore !== null && (
+                      <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                        {t('dashboard.tutor.studio.passScore', { score: String(passScore) })}
+                      </div>
                     )}
                   </td>
 
-                  <td style={{ padding: '14px 16px' }}>
+                  <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
                     {isEditing ? (
                       <input
                         type="datetime-local"
@@ -136,18 +146,18 @@ export const CohortQuizSchedulePanel: React.FC<CohortQuizSchedulePanelProps> = (
                           borderRadius: 'var(--radius-sm)',
                           border: '1px solid var(--border-subtle)',
                           background: 'var(--bg-surface-elevated)',
-                          color: '#ffffff',
+                          color: 'var(--text-primary)',
                           fontSize: '0.78rem',
                         }}
                       />
                     ) : (
                       <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                        {q.open_date ? new Date(q.open_date).toLocaleString() : 'Open Immediately'}
+                        {q.open_date ? new Date(q.open_date).toLocaleString() : t('dashboard.tutor.studio.openImmediately')}
                       </span>
                     )}
                   </td>
 
-                  <td style={{ padding: '14px 16px' }}>
+                  <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
                     {isEditing ? (
                       <input
                         type="datetime-local"
@@ -158,7 +168,7 @@ export const CohortQuizSchedulePanel: React.FC<CohortQuizSchedulePanelProps> = (
                           borderRadius: 'var(--radius-sm)',
                           border: '1px solid var(--border-subtle)',
                           background: 'var(--bg-surface-elevated)',
-                          color: '#ffffff',
+                          color: 'var(--text-primary)',
                           fontSize: '0.78rem',
                         }}
                       />
@@ -166,55 +176,44 @@ export const CohortQuizSchedulePanel: React.FC<CohortQuizSchedulePanelProps> = (
                       <div>
                         {hasExtension ? (
                           <div>
-                            <span style={{ color: '#f59e0b', fontWeight: 700, fontSize: '0.82rem' }}>
+                            <span style={{ color: '#b45309', fontWeight: 700, fontSize: '0.82rem' }}>
                               {new Date(q.extended_deadline!).toLocaleString()}
                             </span>
-                            <div style={{ fontSize: '0.72rem', color: '#f59e0b', marginTop: '2px' }}>
-                              Extension Reason: {q.extension_reason}
-                            </div>
+                            {q.extension_reason && (
+                              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px', whiteSpace: 'normal' }}>
+                                {t('dashboard.tutor.studio.extendedReason', { reason: q.extension_reason })}
+                              </div>
+                            )}
                           </div>
                         ) : q.deadline ? (
                           <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                             {new Date(q.deadline).toLocaleString()}
                           </span>
                         ) : (
-                          <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>No Deadline</span>
+                          <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                            {t('dashboard.tutor.studio.noDeadline')}
+                          </span>
                         )}
                       </div>
                     )}
                   </td>
 
                   <td style={{ padding: '14px 16px' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      <span
-                        style={{
-                          padding: '2px 8px',
-                          borderRadius: 'var(--radius-full)',
-                          fontSize: '0.72rem',
-                          fontWeight: 700,
-                          width: 'fit-content',
-                          background: q.is_published ? 'rgba(5, 135, 40, 0.12)' : 'rgba(209, 56, 56, 0.12)',
-                          color: q.is_published ? '#058728' : '#d13838',
-                        }}
-                      >
-                        {q.is_published ? 'Published' : 'Unpublished'}
-                      </span>
-                      {q.is_locked && (
-                        <span
-                          style={{
-                            padding: '2px 8px',
-                            borderRadius: 'var(--radius-full)',
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                            width: 'fit-content',
-                            background: 'rgba(245, 158, 11, 0.12)',
-                            color: '#f59e0b',
-                          }}
-                        >
-                          Locked
-                        </span>
-                      )}
-                    </div>
+                    <span
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: 'var(--radius-full)',
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        background: isLocked ? 'rgba(245, 158, 11, 0.12)' : 'rgba(5, 135, 40, 0.12)',
+                        color: isLocked ? '#b45309' : '#058728',
+                        border: `1px solid ${isLocked ? 'rgba(245, 158, 11, 0.3)' : 'rgba(5, 135, 40, 0.3)'}`,
+                      }}
+                    >
+                      {isLocked
+                        ? t('dashboard.tutor.studio.statusLocked')
+                        : t('dashboard.tutor.studio.statusUnlocked')}
+                    </span>
                   </td>
 
                   <td style={{ padding: '14px 16px', textAlign: 'right' }}>
@@ -225,16 +224,16 @@ export const CohortQuizSchedulePanel: React.FC<CohortQuizSchedulePanelProps> = (
                             onClick={() => handleSaveSchedule(q.id)}
                             disabled={isSubmitting}
                             className="btn btn-primary btn-sm"
-                            style={{ fontSize: '0.76rem', padding: '4px 8px' }}
+                            style={{ fontSize: '0.76rem', padding: '5px 10px' }}
                           >
-                            Save
+                            {t('common.save')}
                           </button>
                           <button
                             onClick={() => setEditingScheduleQuizId(null)}
                             className="btn btn-secondary btn-sm"
-                            style={{ fontSize: '0.76rem', padding: '4px 8px' }}
+                            style={{ fontSize: '0.76rem', padding: '5px 10px' }}
                           >
-                            Cancel
+                            {t('common.cancel')}
                           </button>
                         </>
                       ) : (
@@ -243,38 +242,34 @@ export const CohortQuizSchedulePanel: React.FC<CohortQuizSchedulePanelProps> = (
                             <button
                               onClick={() => handleStartEditSchedule(q)}
                               className="btn btn-secondary btn-sm"
-                              style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem' }}
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem' }}
                             >
                               <Calendar size={13} />
-                              <span>Schedule</span>
+                              <span>{t('dashboard.tutor.studio.btnSchedule')}</span>
                             </button>
                           )}
 
                           <button
                             onClick={() => setSelectedQuizForExtension(q)}
                             className="btn btn-secondary btn-sm"
-                            style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem', color: '#f59e0b' }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem' }}
                           >
                             <Clock size={13} />
-                            <span>Extend</span>
+                            <span>{t('dashboard.tutor.studio.btnExtend')}</span>
                           </button>
 
                           <button
                             onClick={() => handleToggleLock(q)}
-                            className="btn btn-secondary btn-sm"
-                            style={{ fontSize: '0.76rem', padding: '6px' }}
-                            title={q.is_locked ? 'Unlock for cohort' : 'Lock for cohort'}
+                            disabled={isBusy}
+                            className={`btn btn-sm ${isLocked ? 'btn-primary' : 'btn-secondary'}`}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem' }}
                           >
-                            {q.is_locked ? <Unlock size={13} color="#38bdf8" /> : <Lock size={13} color="#f59e0b" />}
-                          </button>
-
-                          <button
-                            onClick={() => handleTogglePublish(q)}
-                            className="btn btn-secondary btn-sm"
-                            style={{ fontSize: '0.76rem', padding: '6px' }}
-                            title={q.is_published ? 'Hide from cohort' : 'Publish to cohort'}
-                          >
-                            {q.is_published ? <EyeOff size={13} /> : <Eye size={13} />}
+                            {isLocked ? <Unlock size={13} /> : <Lock size={13} />}
+                            <span>
+                              {isLocked
+                                ? t('dashboard.tutor.studio.btnUnlock')
+                                : t('dashboard.tutor.studio.btnLock')}
+                            </span>
                           </button>
                         </>
                       )}

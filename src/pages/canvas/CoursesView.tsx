@@ -117,8 +117,19 @@ export const CoursesView: React.FC = () => {
     };
   }, [courseIdParam]);
 
+  const isTutorRole = Boolean(user?.isTutor?.() || user?.role === 'TUTOR');
+
+  // Auto-open the first course when deep-linked with ?tab=... or ?cohort=... (e.g. Attendance button from Tutor Dashboard)
+  useEffect(() => {
+    if (!courseIdParam && !loading && courses.length > 0 && (searchParams.get('tab') || searchParams.get('cohort'))) {
+      const qs = searchParams.toString();
+      navigate(`/courses/${courses[0].id}${qs ? `?${qs}` : ''}`, { replace: true });
+    }
+  }, [courseIdParam, loading, courses, searchParams, navigate]);
+
   const handleSelectCourse = (course: Course) => {
-    navigate(`/courses/${course.id}`);
+    const qs = searchParams.toString();
+    navigate(`/courses/${course.id}${qs ? `?${qs}` : ''}`);
   };
 
   const handleBackToCourses = () => {
@@ -234,7 +245,7 @@ export const CoursesView: React.FC = () => {
           <Search size={16} color="#888888" />
           <input
             type="text"
-            placeholder="Search published courses by code or title..."
+            placeholder={t('studentPortal.common.searchCourses')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{
@@ -322,7 +333,7 @@ export const CoursesView: React.FC = () => {
             style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
           >
             <Compass size={16} />
-            <span>Explore Rwanda Road Signs</span>
+            <span>{t('studentPortal.common.roadSigns')}</span>
           </button>
         </div>
       ) : (
@@ -361,24 +372,26 @@ export const CoursesView: React.FC = () => {
               </div>
 
               <div>
-                {/* Progress Bar */}
-                <div style={{ marginBottom: '14px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#666666', marginBottom: '4px' }}>
-                    <span>{t('canvasCourses.progress')}</span>
-                    <span style={{ fontWeight: 700, color: course.progressPercentage >= 80 ? '#058728' : '#0055A5' }}>
-                      {course.progressPercentage}%
-                    </span>
+                {/* Progress Bar (Learners only) */}
+                {!isTutorRole && (
+                  <div style={{ marginBottom: '14px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#666666', marginBottom: '4px' }}>
+                      <span>{t('canvasCourses.progress')}</span>
+                      <span style={{ fontWeight: 700, color: course.progressPercentage >= 80 ? '#058728' : '#0055A5' }}>
+                        {course.progressPercentage}%
+                      </span>
+                    </div>
+                    <div style={{ height: '6px', backgroundColor: '#E5E7EB', borderRadius: '2px', overflow: 'hidden' }}>
+                      <div
+                        style={{
+                          height: '100%',
+                          width: `${course.progressPercentage}%`,
+                          backgroundColor: course.progressPercentage >= 80 ? '#058728' : '#0055A5',
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div style={{ height: '6px', backgroundColor: '#E5E7EB', borderRadius: '2px', overflow: 'hidden' }}>
-                    <div
-                      style={{
-                        height: '100%',
-                        width: `${course.progressPercentage}%`,
-                        backgroundColor: course.progressPercentage >= 80 ? '#058728' : '#0055A5',
-                      }}
-                    />
-                  </div>
-                </div>
+                )}
 
                 <div
                   style={{

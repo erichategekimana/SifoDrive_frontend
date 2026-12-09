@@ -48,6 +48,7 @@ interface CourseRightSidebarProps {
   courseId?: string;
   cohortId?: string | null;
   groups?: CourseGroupDTO[];
+  inDrawer?: boolean;
 }
 
 const formatDueDateLabel = (dateStr?: string | null, defaultLabel = 'Upcoming'): string => {
@@ -75,6 +76,7 @@ export const CourseRightSidebar: React.FC<CourseRightSidebarProps> = ({
   courseId,
   cohortId,
   groups,
+  inDrawer = false,
 }) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -90,8 +92,14 @@ export const CourseRightSidebar: React.FC<CourseRightSidebarProps> = ({
       try {
         const [clsRes, actRes, qzRes, grpRes] = await Promise.allSettled([
           LiveClassService.getInstance().getClasses(cohortId ? { cohort: cohortId } : undefined),
-          TutorLmsService.getInstance().getStudentCohortActivities(),
-          AdminService.getInstance().getQuizzes(),
+          isTutor
+            ? cohortId
+              ? TutorLmsService.getInstance().getCohortActivities(cohortId, courseId)
+              : Promise.resolve([])
+            : TutorLmsService.getInstance().getStudentCohortActivities(),
+          isTutor
+            ? Promise.resolve([])
+            : AdminService.getInstance().getQuizzes(),
           courseId ? CourseGroupService.getInstance().getGroups(courseId) : Promise.resolve([]),
         ]);
 
@@ -293,13 +301,13 @@ export const CourseRightSidebar: React.FC<CourseRightSidebarProps> = ({
     <aside
       aria-label="Course actions and sidebar"
       style={{
-        width: '300px',
+        width: inDrawer ? '100%' : '300px',
         flexShrink: 0,
         display: 'flex',
         flexDirection: 'column',
         gap: '24px',
-        paddingLeft: '20px',
-        borderLeft: '1px solid #E5E7EB',
+        paddingLeft: inDrawer ? 0 : '20px',
+        borderLeft: inDrawer ? 'none' : '1px solid #E5E7EB',
       }}
     >
       {/* 1. Quick Action Buttons (matching Canvas LMS) */}

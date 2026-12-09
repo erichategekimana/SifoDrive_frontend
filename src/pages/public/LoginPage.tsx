@@ -140,7 +140,6 @@ export const LoginPage: React.FC = () => {
               onChange={(e) => setPhoneNumber(e.target.value)}
               icon={<Phone size={18} />}
               required
-              hint={t('auth.phoneHint')}
               autoFocus
             />
 
@@ -174,6 +173,20 @@ export const LoginPage: React.FC = () => {
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '-6px', marginBottom: '12px' }}>
+              <Link
+                to="/forgot-password"
+                style={{
+                  fontSize: '0.83rem',
+                  fontWeight: 600,
+                  color: 'var(--primary-light)',
+                  textDecoration: 'none',
+                }}
+              >
+                {t('auth.forgotPasswordLink')}
+              </Link>
             </div>
 
             <Button
