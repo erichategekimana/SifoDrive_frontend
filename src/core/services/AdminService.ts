@@ -393,6 +393,8 @@ export interface CandidateSessionItem {
   total_questions: number;
   answered_count?: number;
   violation_count?: number;
+  integrity_score?: number;
+  results_available?: boolean;
   score?: number | null;
   passing_score?: number;
   passed?: boolean | null;
@@ -1797,7 +1799,8 @@ export class AdminService {
       '';
     if (candidatePhone) params.set('phone', candidatePhone);
     const qs = params.toString() ? `?${params.toString()}` : '';
-    const res = await this.http.get<any>(`${ApiEndpoints.ADMIN.CANDIDATE_SESSION_DETAIL(sessionId)}${qs}`, false);
+    const hasJwt = Boolean(localStorage.getItem('sifo_tokens') || sessionStorage.getItem('sifo_tokens'));
+    const res = await this.http.get<any>(`${ApiEndpoints.ADMIN.CANDIDATE_SESSION_DETAIL(sessionId)}${qs}`, hasJwt);
     return res?.data || res;
   }
 
@@ -1815,6 +1818,7 @@ export class AdminService {
       new URLSearchParams(window.location.search).get('phone') ||
       localStorage.getItem('sifo_last_candidate_phone') ||
       '';
+    const hasJwt = Boolean(localStorage.getItem('sifo_tokens') || sessionStorage.getItem('sifo_tokens'));
     const res = await this.http.post<any>(
       ApiEndpoints.ADMIN.CANDIDATE_SESSION_ANSWER(sessionId),
       {
@@ -1823,7 +1827,7 @@ export class AdminService {
         session_token: sessionToken,
         phone_number: candidatePhone,
       },
-      false
+      hasJwt
     );
     return res?.data || res;
   }
@@ -1840,6 +1844,7 @@ export class AdminService {
       sessionStorage.getItem('sifo_active_exam_token') ||
       sessionStorage.getItem('sifo_exam_session_token') ||
       '';
+    const hasJwt = Boolean(localStorage.getItem('sifo_tokens') || sessionStorage.getItem('sifo_tokens'));
     const res = await this.http.post<any>(
       ApiEndpoints.ADMIN.CANDIDATE_SESSION_PROCTOR(sessionId),
       {
@@ -1849,7 +1854,7 @@ export class AdminService {
         is_violation: isViolation,
         session_token: sessionToken,
       },
-      false
+      hasJwt
     );
     return res?.data || res;
   }
@@ -1864,13 +1869,14 @@ export class AdminService {
       new URLSearchParams(window.location.search).get('phone') ||
       localStorage.getItem('sifo_last_candidate_phone') ||
       '';
+    const hasJwt = Boolean(localStorage.getItem('sifo_tokens') || sessionStorage.getItem('sifo_tokens'));
     const res = await this.http.post<any>(
       ApiEndpoints.ADMIN.CANDIDATE_SESSION_SUBMIT(sessionId),
       {
         session_token: sessionToken,
         phone_number: candidatePhone,
       },
-      false
+      hasJwt
     );
     return res?.data || res;
   }
@@ -1889,7 +1895,8 @@ export class AdminService {
     if (sessionToken) params.set('session_token', sessionToken);
     if (candidatePhone) params.set('phone', candidatePhone);
     const qs = params.toString() ? `?${params.toString()}` : '';
-    const res = await this.http.get<any>(`${ApiEndpoints.ADMIN.CANDIDATE_SESSION_RESULTS(sessionId)}${qs}`, false);
+    const hasJwt = Boolean(localStorage.getItem('sifo_tokens') || sessionStorage.getItem('sifo_tokens'));
+    const res = await this.http.get<any>(`${ApiEndpoints.ADMIN.CANDIDATE_SESSION_RESULTS(sessionId)}${qs}`, hasJwt);
     return res?.data || res;
   }
 

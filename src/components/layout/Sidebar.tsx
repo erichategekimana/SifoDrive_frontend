@@ -43,7 +43,7 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside
-      className="glass-panel"
+      className="glass-panel app-shell-sidebar"
       style={{
         width: '260px',
         minHeight: 'calc(100vh - 65px)',
@@ -104,17 +104,6 @@ export const Sidebar: React.FC = () => {
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
             {user.studentId ? `ID: ${user.studentId}` : user.getRoleDisplay()}
-          </div>
-          <div
-            style={{
-              marginTop: '10px',
-              height: '4px',
-              background: 'var(--border-subtle)',
-              borderRadius: 'var(--radius-full)',
-              overflow: 'hidden',
-            }}
-          >
-            <div style={{ width: '45%', height: '100%', background: 'var(--primary)' }} />
           </div>
         </div>
       )}

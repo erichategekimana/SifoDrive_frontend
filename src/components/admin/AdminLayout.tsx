@@ -57,7 +57,7 @@ export const AdminLayout: React.FC = () => {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <Link to="/admin" style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none' }} title="Sifo Drive - Sifo Group Ltd">
+          <Link to={user?.isBoardReviewer() ? '/dashboard' : '/admin'} style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none' }} title="Sifo Drive - Sifo Group Ltd">
             <div
               style={{
                 background: '#ffffff',
@@ -131,26 +131,28 @@ export const AdminLayout: React.FC = () => {
             <span>{timeStr || 'Loading...'} CAT</span>
           </div>
 
-          {/* Backend API Status Indicator */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 12px',
-              borderRadius: 'var(--radius-full)',
-              background: 'var(--bg-surface-elevated)',
-              border: '1px solid var(--border-subtle)',
-              fontSize: '0.78rem',
-              color: 'var(--text-secondary)',
-            }}
-          >
-            <Activity size={14} color="var(--success)" />
-            <span>Backend: <strong style={{ color: 'var(--text-primary)' }}>/api/v1</strong></span>
-          </div>
+          {/* Backend API Status Indicator (hidden for Board Reviewer) */}
+          {!user?.isBoardReviewer() && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 12px',
+                borderRadius: 'var(--radius-full)',
+                background: 'var(--bg-surface-elevated)',
+                border: '1px solid var(--border-subtle)',
+                fontSize: '0.78rem',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <Activity size={14} color="var(--success)" />
+              <span>Backend: <strong style={{ color: 'var(--text-primary)' }}>/api/v1</strong></span>
+            </div>
+          )}
 
-          {/* Language Toggle: Visible ONLY for Training Admin (System Admin has NO toggle) */}
-          {user?.isTrainingAdmin() && (
+          {/* Language Toggle: Training Admin and Board Reviewer */}
+          {(user?.isTrainingAdmin() || user?.isBoardReviewer()) && (
             <button
               onClick={() => setLanguage(language === 'rw' ? 'en' : 'rw')}
               style={{
@@ -257,9 +259,9 @@ export const AdminLayout: React.FC = () => {
       </header>
 
       {/* Main Body */}
-      <div style={{ display: 'flex', flex: 1, minHeight: 'calc(100vh - 64px)' }}>
+      <div className="app-shell-body" style={{ display: 'flex', flex: 1, minHeight: 'calc(100vh - 64px)' }}>
         <AdminSidebar />
-        <main style={{ flex: 1, padding: '32px 36px', overflowY: 'auto', background: 'var(--bg-base)' }}>
+        <main className="app-shell-main" style={{ flex: 1, padding: '32px 36px', overflowY: 'auto', background: 'var(--bg-base)', minWidth: 0 }}>
           <Outlet />
         </main>
       </div>

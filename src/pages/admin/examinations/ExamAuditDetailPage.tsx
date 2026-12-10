@@ -157,7 +157,7 @@ export const ExamAuditDetailPage: React.FC = () => {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: '16px' }}>
         <Spinner size={36} />
-        <span style={{ color: 'rgba(255, 255, 255, 0.7)', fontSize: '0.9rem' }}>Loading examination audit dossier...</span>
+        <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Loading examination audit dossier...</span>
       </div>
     );
   }
@@ -183,9 +183,8 @@ export const ExamAuditDetailPage: React.FC = () => {
           gap: '14px',
           padding: '16px 20px',
           borderRadius: '16px',
-          background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.85) 100%)',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          backdropFilter: 'blur(10px)',
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-subtle)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
@@ -259,31 +258,33 @@ export const ExamAuditDetailPage: React.FC = () => {
             <span>Refresh</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleTogglePublish}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '9px 20px',
-              borderRadius: '9999px',
-              background: isPublished
-                ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(185, 28, 28, 0.3) 100%)'
-                : 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
-              border: isPublished
-                ? '1px solid rgba(239, 68, 68, 0.5)'
-                : '1px solid rgba(16, 185, 129, 0.5)',
-              color: '#FFFFFF',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              boxShadow: isPublished ? 'none' : '0 4px 14px rgba(16, 185, 129, 0.35)',
-            }}
-          >
-            <Power size={14} />
-            <span>{isPublished ? 'Unpublish Exam' : 'Publish Exam'}</span>
-          </button>
+          {isSystemAdmin && (
+            <button
+              type="button"
+              onClick={handleTogglePublish}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '9px 20px',
+                borderRadius: '9999px',
+                background: isPublished
+                  ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(185, 28, 28, 0.3) 100%)'
+                  : 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+                border: isPublished
+                  ? '1px solid rgba(239, 68, 68, 0.5)'
+                  : '1px solid rgba(16, 185, 129, 0.5)',
+                color: '#FFFFFF',
+                fontSize: '0.84rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                boxShadow: isPublished ? 'none' : '0 4px 14px rgba(16, 185, 129, 0.35)',
+              }}
+            >
+              <Power size={14} />
+              <span>{isPublished ? 'Unpublish Exam' : 'Publish Exam'}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -998,7 +999,7 @@ export const ExamAuditDetailPage: React.FC = () => {
                 </div>
                 <div style={{ padding: '8px 12px', borderRadius: '8px', background: 'rgba(255, 255, 255, 0.05)' }}>
                   <div style={{ fontWeight: 700, color: '#38BDF8', marginBottom: '2px' }}>Sequential 3-Stage Governance</div>
-                  <div style={{ color: 'rgba(255, 255, 255, 0.75)' }}>Board Reviewer $\rightarrow$ Training Admin $\rightarrow$ System Admin Certificate release.</div>
+                  <div style={{ color: 'var(--text-secondary)' }}>Board Reviewer → Training Admin → System Admin Certificate release.</div>
                 </div>
               </div>
             ) : (

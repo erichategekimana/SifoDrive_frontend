@@ -68,7 +68,10 @@ export const AdminSidebar: React.FC = () => {
   ];
 
   const boardReviewerNavItems: NavItem[] = [
+    { to: '/dashboard', label: t('dashboard.reviewer.navReview'), icon: <ShieldCheck size={18} />, end: true },
     { to: '/admin/examinations', label: t('admin.sidebar.examinations'), icon: <Award size={18} /> },
+    { to: '/help', label: t('dashboard.reviewer.navSupport'), icon: <LifeBuoy size={18} /> },
+    { to: '/profile', label: t('dashboard.reviewer.navProfile'), icon: <UserCheck size={18} /> },
   ];
 
   const navItems: NavItem[] = isBoardReviewer
@@ -79,6 +82,7 @@ export const AdminSidebar: React.FC = () => {
 
   return (
     <aside
+      className="app-shell-sidebar"
       style={{
         width: '260px',
         minHeight: 'calc(100vh - 64px)',
@@ -119,10 +123,10 @@ export const AdminSidebar: React.FC = () => {
           </div>
           <div>
             <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {isBoardReviewer ? 'Board Reviewer' : isTrainingAdmin ? t('admin.roles.trainingAdminBadge') : t('admin.roles.systemAdminBadge')}
+              {isBoardReviewer ? t('dashboard.reviewer.shortBadge') : isTrainingAdmin ? t('admin.roles.trainingAdminBadge') : t('admin.roles.systemAdminBadge')}
             </div>
             <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
-              {isBoardReviewer ? 'Stage 1 Evaluation' : isTrainingAdmin ? t('admin.roles.trainingAdminSub') : t('admin.roles.systemAdminSub')}
+              {isBoardReviewer ? t('dashboard.reviewer.stageOne') : isTrainingAdmin ? t('admin.roles.trainingAdminSub') : t('admin.roles.systemAdminSub')}
             </div>
           </div>
         </div>
@@ -159,33 +163,35 @@ export const AdminSidebar: React.FC = () => {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <Link
-          to="/dashboard"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '8px 12px',
-            borderRadius: 'var(--radius-md)',
-            background: 'var(--bg-surface-elevated)',
-            border: '1px solid var(--border-subtle)',
-            textDecoration: 'none',
-            color: 'var(--text-secondary)',
-            fontSize: '0.82rem',
-            fontWeight: 600,
-          }}
-        >
-          <span>{isTrainingAdmin ? "Ahabanza h'Umunyeshuri" : 'Learner Portal'}</span>
-          <ExternalLink size={14} color="#0284c7" />
-        </Link>
+        {!isBoardReviewer && (
+          <Link
+            to="/dashboard"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '8px 12px',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--bg-surface-elevated)',
+              border: '1px solid var(--border-subtle)',
+              textDecoration: 'none',
+              color: 'var(--text-secondary)',
+              fontSize: '0.82rem',
+              fontWeight: 600,
+            }}
+          >
+            <span>{isTrainingAdmin ? "Ahabanza h'Umunyeshuri" : 'Learner Portal'}</span>
+            <ExternalLink size={14} color="#0284c7" />
+          </Link>
+        )}
 
         {user && (
           <div
             style={{
               padding: '10px 12px',
               borderRadius: 'var(--radius-md)',
-              background: isTrainingAdmin ? 'rgba(2, 132, 199, 0.08)' : 'rgba(239, 68, 68, 0.08)',
-              border: isTrainingAdmin ? '1px solid rgba(2, 132, 199, 0.2)' : '1px solid rgba(239, 68, 68, 0.2)',
+              background: isTrainingAdmin || isBoardReviewer ? 'rgba(2, 132, 199, 0.08)' : 'rgba(239, 68, 68, 0.08)',
+              border: isTrainingAdmin || isBoardReviewer ? '1px solid rgba(2, 132, 199, 0.2)' : '1px solid rgba(239, 68, 68, 0.2)',
               fontSize: '0.75rem',
               color: 'var(--text-secondary)',
             }}
@@ -196,12 +202,16 @@ export const AdminSidebar: React.FC = () => {
                   width: '7px',
                   height: '7px',
                   borderRadius: '50%',
-                  background: isTrainingAdmin ? '#0284c7' : '#ef4444',
+                  background: isTrainingAdmin || isBoardReviewer ? '#0284c7' : '#ef4444',
                   display: 'inline-block',
                 }}
               />
               <strong style={{ color: 'var(--text-primary)' }}>
-                {isTrainingAdmin ? t('admin.sidebar.footerBadge') : 'System Admin Mode'}
+                {isTrainingAdmin
+                  ? t('admin.sidebar.footerBadge')
+                  : isBoardReviewer
+                  ? t('dashboard.reviewer.shortBadge')
+                  : 'System Admin Mode'}
               </strong>
             </div>
             <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{user.fullName}</div>

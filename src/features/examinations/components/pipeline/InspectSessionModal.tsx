@@ -37,6 +37,7 @@ export const InspectSessionModal: React.FC<InspectSessionModalProps> = ({
   const [isInspectLoading, setIsInspectLoading] = useState<boolean>(false);
   const [actionNotes, setActionNotes] = useState<string>('');
   const [isExecutingAction, setIsExecutingAction] = useState<boolean>(false);
+  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen && sessionId) {
@@ -166,7 +167,7 @@ export const InspectSessionModal: React.FC<InspectSessionModalProps> = ({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(3, 1fr)',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
                 gap: '12px',
               }}
             >
@@ -343,67 +344,132 @@ export const InspectSessionModal: React.FC<InspectSessionModalProps> = ({
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: (inspectDetail as any).identity_image ? '130px 1fr' : '1fr', gap: '14px', alignItems: 'center' }}>
-                {(inspectDetail as any).identity_image && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <div
-                      style={{
-                        width: '130px',
-                        height: '98px',
-                        borderRadius: '8px',
-                        overflow: 'hidden',
-                        border: '1px solid var(--border-subtle)',
-                        background: '#000',
-                      }}
-                    >
-                      <img
-                        src={(inspectDetail as any).identity_image}
-                        alt="Candidate Identity"
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    </div>
-                    <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-                      Pre-flight Selfie
-                    </span>
+              <div style={{ display: 'grid', gridTemplateColumns: ((inspectDetail as any).identity_image || (inspectDetail as any).student_profile_photo) ? 'auto 1fr' : '1fr', gap: '14px', alignItems: 'center' }}>
+                {((inspectDetail as any).identity_image || (inspectDetail as any).student_profile_photo) && (
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    {(inspectDetail as any).student_profile_photo && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <button
+                          type="button"
+                          onClick={() => setLightboxImage((inspectDetail as any).student_profile_photo)}
+                          style={{
+                            width: '100px',
+                            height: '84px',
+                            borderRadius: '8px',
+                            overflow: 'hidden',
+                            border: '1px solid var(--border-subtle)',
+                            background: '#000',
+                            padding: 0,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <img
+                            src={(inspectDetail as any).student_profile_photo}
+                            alt="Profile Photo"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        </button>
+                        <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+                          Profile Photo
+                        </span>
+                      </div>
+                    )}
+                    {(inspectDetail as any).identity_image && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <button
+                          type="button"
+                          onClick={() => setLightboxImage((inspectDetail as any).identity_image)}
+                          style={{
+                            width: '100px',
+                            height: '84px',
+                            borderRadius: '8px',
+                            overflow: 'hidden',
+                            border: '2px solid #0055A5',
+                            background: '#000',
+                            padding: 0,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <img
+                            src={(inspectDetail as any).identity_image}
+                            alt="Candidate Identity"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        </button>
+                        <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+                          Pre-flight Selfie
+                        </span>
+                      </div>
+                    )}
                   </div>
                 )}
 
-                {/* Telemetry stream logs */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                {/* Telemetry stream logs + Captured Evidence Gallery */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {(() => {
                     const events = (inspectDetail as any).proctoring_events || [];
-                    if (events.length === 0) {
-                      return (
-                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                          No proctoring violations recorded. Clean session telemetry.
-                        </div>
-                      );
-                    }
+                    const snapshots = events.filter((e: any) => Boolean(e.snapshot_image));
                     return (
-                      <div style={{ maxHeight: '100px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        {events.map((evt: any, eIdx: number) => (
-                          <div
-                            key={evt.id || eIdx}
-                            style={{
-                              background: evt.is_violation ? 'rgba(209, 56, 56, 0.08)' : 'rgba(0, 85, 165, 0.05)',
-                              borderLeft: evt.is_violation ? '3px solid #d13838' : '3px solid #0055A5',
-                              padding: '4px 8px',
-                              borderRadius: '4px',
-                              fontSize: '0.74rem',
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                            }}
-                          >
-                            <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                              {evt.event_type} {evt.is_violation ? '(Violation Flag)' : ''}
-                            </span>
-                            <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>
-                              {evt.created_at ? new Date(evt.created_at).toLocaleTimeString() : ''}
-                            </span>
+                      <>
+                        {snapshots.length > 0 && (
+                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                            {snapshots.slice(0, 8).map((snap: any, sIdx: number) => (
+                              <button
+                                key={snap.id || sIdx}
+                                type="button"
+                                onClick={() => setLightboxImage(snap.snapshot_image)}
+                                style={{
+                                  padding: 0,
+                                  border: snap.is_violation ? '2px solid #dc2626' : '1px solid var(--border-subtle)',
+                                  borderRadius: '6px',
+                                  overflow: 'hidden',
+                                  width: '76px',
+                                  height: '56px',
+                                  cursor: 'pointer',
+                                  background: '#000',
+                                }}
+                                title={`${snap.event_type} • ${snap.created_at ? new Date(snap.created_at).toLocaleTimeString() : ''}`}
+                              >
+                                <img
+                                  src={snap.snapshot_image}
+                                  alt={snap.event_type}
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                />
+                              </button>
+                            ))}
                           </div>
-                        ))}
-                      </div>
+                        )}
+                        {events.length === 0 ? (
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                            No proctoring violations recorded. Clean session telemetry.
+                          </div>
+                        ) : (
+                          <div style={{ maxHeight: '110px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            {events.map((evt: any, eIdx: number) => (
+                              <div
+                                key={evt.id || eIdx}
+                                style={{
+                                  background: evt.is_violation ? 'rgba(209, 56, 56, 0.08)' : 'rgba(0, 85, 165, 0.05)',
+                                  borderLeft: evt.is_violation ? '3px solid #d13838' : '3px solid #0055A5',
+                                  padding: '4px 8px',
+                                  borderRadius: '4px',
+                                  fontSize: '0.74rem',
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                }}
+                              >
+                                <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                                  {String(evt.event_type || '').replace(/_/g, ' ')} {evt.is_violation ? '(Flag)' : ''}
+                                </span>
+                                <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>
+                                  {evt.created_at ? new Date(evt.created_at).toLocaleTimeString() : ''}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
                     );
                   })()}
                 </div>
@@ -510,7 +576,7 @@ export const InspectSessionModal: React.FC<InspectSessionModalProps> = ({
                       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
                         <button
                           onClick={() => handleStageAction('BOARD_DECISION', 'REJECT')}
-                          disabled={isExecutingAction}
+                          disabled={isExecutingAction || !actionNotes.trim()}
                           className="btn btn-secondary btn-sm"
                         >
                           Reject
@@ -700,6 +766,27 @@ export const InspectSessionModal: React.FC<InspectSessionModalProps> = ({
           </div>
         )}
       </div>
+      {lightboxImage && (
+        <div
+          onClick={() => setLightboxImage(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0,0,0,0.82)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 10050,
+            padding: '20px',
+          }}
+        >
+          <img
+            src={lightboxImage}
+            alt="Proctoring Evidence"
+            style={{ maxWidth: '90vw', maxHeight: '85vh', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.2)' }}
+          />
+        </div>
+      )}
     </div>
   );
 };

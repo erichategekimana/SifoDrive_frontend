@@ -17,6 +17,8 @@ import {
   ChevronRight,
   RefreshCw,
   ShieldAlert,
+  Monitor,
+  Lock,
 } from 'lucide-react';
 import {
   AdminService,
@@ -231,30 +233,71 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
   const [netStatus, setNetStatus] = useState<'PENDING' | 'PASS' | 'FAIL'>('PENDING');
   const [camStatus, setCamStatus] = useState<'PENDING' | 'PASS' | 'FAIL'>('PENDING');
   const [micStatus, setMicStatus] = useState<'PENDING' | 'PASS' | 'FAIL'>('PENDING');
+  const [screenStatus, setScreenStatus] = useState<'PENDING' | 'PASS' | 'FAIL'>(() =>
+    typeof navigator !== 'undefined' && navigator.mediaDevices && 'getDisplayMedia' in navigator.mediaDevices
+      ? 'PENDING'
+      : 'PASS'
+  );
+  const [micLevel, setMicLevel] = useState<number>(0);
+  const [screenShareLost, setScreenShareLost] = useState<boolean>(false);
   const [selfieSnapshot, setSelfieSnapshot] = useState<string>('');
   const [integrityAccepted, setIntegrityAccepted] = useState<boolean>(false);
   const [preflightError, setPreflightError] = useState<string>('');
 
-  // Media references
+  // Media references (kept alive across PREFLIGHT -> RUNNING; stopped on unmount or RESULTS)
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const screenVideoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const screenStreamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
   const timerIntervalRef = useRef<any>(null);
   const proctorIntervalRef = useRef<any>(null);
+  const stepRef = useRef<RunnerStep>(step);
+  stepRef.current = step;
+  const lastAudioAlertRef = useRef<number>(0);
+  const audioSpikeCountRef = useRef<number>(0);
+  const lastCopyAlertRef = useRef<number>(0);
+
+  const stopAllMedia = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (screenStreamRef.current) {
+      screenStreamRef.current.getTracks().forEach((track) => track.stop());
+      screenStreamRef.current = null;
+    }
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      audioContextRef.current.close().catch(() => {});
+      audioContextRef.current = null;
+    }
+    analyserRef.current = null;
+  }, []);
 
   // ────────────────────────────────────────────────────────────────────────────
-  // Step 1: Initialize Camera & Diagnostics
+  // Step 1: Initialize Camera, Mic & Network Diagnostics
   // ────────────────────────────────────────────────────────────────────────────
   const startCameraAndSensors = useCallback(async () => {
     try {
-      // 1. Network test
+      // 1. Real Network reachability + latency check
       setNetStatus('PENDING');
       const start = performance.now();
-      await fetch('/api/v1/examinations/public/packages/', { method: 'HEAD' }).catch(() => null);
+      const netRes = await fetch('/api/v1/examinations/public/packages/', { method: 'HEAD' }).catch(() => null);
       const ping = Math.round(performance.now() - start);
-      setNetStatus(ping < 2000 ? 'PASS' : 'PASS'); // pass even if simulated local
+      setNetStatus(netRes && netRes.ok && ping < 5000 ? 'PASS' : 'FAIL');
 
-      // 2. Camera & Mic request
+      // 2. Camera & Mic request (reuse existing live stream if already granted)
+      if (streamRef.current && streamRef.current.getTracks().some((t) => t.readyState === 'live')) {
+        if (videoRef.current) {
+          videoRef.current.srcObject = streamRef.current;
+          videoRef.current.play().catch(() => {});
+        }
+        setCamStatus('PASS');
+        setMicStatus('PASS');
+        return;
+      }
+
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { width: { ideal: 640 }, height: { ideal: 480 } },
@@ -268,7 +311,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
         setCamStatus('PASS');
         setMicStatus('PASS');
 
-        // Setup audio meter
+        // Setup audio analyser for live meter & anomaly detection
         try {
           const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
           if (AudioContextClass) {
@@ -276,7 +319,9 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
             audioContextRef.current = audioCtx;
             const source = audioCtx.createMediaStreamSource(stream);
             const analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 256;
             source.connect(analyser);
+            analyserRef.current = analyser;
           }
         } catch {}
       } else {
@@ -292,20 +337,96 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
     }
   }, []);
 
+  const startScreenShare = useCallback(async () => {
+    if (!navigator.mediaDevices || !('getDisplayMedia' in navigator.mediaDevices)) {
+      setScreenStatus('PASS');
+      return;
+    }
+    try {
+      const displayStream = await navigator.mediaDevices.getDisplayMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      if (screenStreamRef.current) {
+        screenStreamRef.current.getTracks().forEach((t) => t.stop());
+      }
+      screenStreamRef.current = displayStream;
+      if (screenVideoRef.current) {
+        screenVideoRef.current.srcObject = displayStream;
+        screenVideoRef.current.play().catch(() => {});
+      }
+      const videoTrack = displayStream.getVideoTracks()[0];
+      if (videoTrack) {
+        videoTrack.onended = () => {
+          setScreenStatus('FAIL');
+          if (stepRef.current === 'RUNNING') {
+            setScreenShareLost(true);
+            warning('Screen sharing stopped! Re-share your screen to continue.');
+            captureProctorViolation('SCREEN_SHARE_STOPPED', { reason: 'track_ended' });
+          }
+        };
+      }
+      setScreenStatus('PASS');
+      setScreenShareLost(false);
+    } catch {
+      setScreenStatus('FAIL');
+      toastError('Screen sharing permission is required to proceed.');
+    }
+  }, [warning, toastError]);
+
   useEffect(() => {
     if (isStudentProctored && step === 'PREFLIGHT') {
       startCameraAndSensors();
     }
-    return () => {
-      // Clean up media streams on unmount
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-      }
-      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close().catch(() => {});
-      }
-    };
   }, [isStudentProctored, step, startCameraAndSensors]);
+
+  // Stop all media streams only on unmount or when exam enters RESULTS
+  useEffect(() => {
+    if (step === 'RESULTS') {
+      stopAllMedia();
+    }
+  }, [step, stopAllMedia]);
+
+  useEffect(() => {
+    return () => {
+      stopAllMedia();
+    };
+  }, [stopAllMedia]);
+
+  // Attach live streams whenever video elements mount across PREFLIGHT <-> RUNNING
+  useEffect(() => {
+    if (videoRef.current && streamRef.current) {
+      if (videoRef.current.srcObject !== streamRef.current) {
+        videoRef.current.srcObject = streamRef.current;
+      }
+      videoRef.current.play().catch(() => {});
+    }
+    if (screenVideoRef.current && screenStreamRef.current) {
+      if (screenVideoRef.current.srcObject !== screenStreamRef.current) {
+        screenVideoRef.current.srcObject = screenStreamRef.current;
+      }
+      screenVideoRef.current.play().catch(() => {});
+    }
+  }, [step, selfieSnapshot, screenStatus]);
+
+  // Live microphone level bar during PREFLIGHT
+  useEffect(() => {
+    if (!isStudentProctored || step !== 'PREFLIGHT') return;
+    const id = window.setInterval(() => {
+      const analyser = analyserRef.current;
+      if (!analyser) return;
+      const buf = new Uint8Array(analyser.fftSize);
+      analyser.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) {
+        const v = (buf[i] - 128) / 128;
+        sum += v * v;
+      }
+      const rms = Math.sqrt(sum / buf.length);
+      setMicLevel(Math.min(100, Math.round(rms * 300)));
+    }, 150);
+    return () => window.clearInterval(id);
+  }, [isStudentProctored, step]);
 
   // Capture selfie snapshot
   const handleCaptureSelfie = () => {
@@ -351,6 +472,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
             network: netStatus === 'PASS',
             camera: camStatus === 'PASS',
             microphone: micStatus === 'PASS',
+            screen_share: screenStatus === 'PASS',
           },
         });
       } else {
@@ -379,7 +501,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
       });
       setSelectedAnswers(preSelected);
 
-      if (activeSession.status in ['BOARD_REVIEW', 'TRAINING_REVIEW', 'SYSTEM_REVIEW', 'APPROVED', 'PUBLISHED']) {
+      if (['BOARD_REVIEW', 'TRAINING_REVIEW', 'SYSTEM_REVIEW', 'APPROVED', 'PUBLISHED', 'FLAGGED', 'REJECTED'].includes(activeSession.status)) {
         setStep('RESULTS');
       } else {
         setStep('RUNNING');
@@ -397,9 +519,9 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
     }
   };
 
-  // Automatic load for direct session runner
+  // Automatic load for direct session runner (always load first so completed sessions skip preflight)
   useEffect(() => {
-    if (initialSessionId && step !== 'PREFLIGHT') {
+    if (initialSessionId) {
       adminService
         .getCandidateSession(initialSessionId)
         .then((s) => {
@@ -419,8 +541,10 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
             if (q.selected_option) preSelected[q.sequence_number] = q.selected_option;
           });
           setSelectedAnswers(preSelected);
-          if (['BOARD_REVIEW', 'TRAINING_REVIEW', 'SYSTEM_REVIEW', 'APPROVED', 'PUBLISHED'].includes(s.status)) {
+          if (['BOARD_REVIEW', 'TRAINING_REVIEW', 'SYSTEM_REVIEW', 'APPROVED', 'PUBLISHED', 'FLAGGED', 'REJECTED'].includes(s.status)) {
             setStep('RESULTS');
+          } else if (isStudentProctored && s.track === 'STUDENT') {
+            setStep('PREFLIGHT');
           } else {
             setStep('RUNNING');
           }
@@ -481,8 +605,51 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
     await performSubmit();
   };
 
+  const captureFrame = (videoEl: HTMLVideoElement | null, width: number, height: number, quality = 0.6): string => {
+    if (!videoEl || videoEl.readyState < 2) return '';
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return '';
+      ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', quality);
+    } catch {
+      return '';
+    }
+  };
+
+  const captureProctorViolation = (eventType: string, metadata: any, isViolation = true) => {
+    const activeId = sessionRef.current?.id || session?.id;
+    if (!activeId) return;
+    const isScreen = eventType === 'SCREEN_CAPTURE';
+    const snapshotBase64 = isScreen
+      ? captureFrame(screenVideoRef.current, 640, 360, 0.55)
+      : captureFrame(videoRef.current, 320, 240, 0.6);
+
+    adminService
+      .recordCandidateProctorEvent(activeId, eventType, snapshotBase64, metadata, isViolation)
+      .then((res) => {
+        if (res && typeof res.violation_count === 'number') {
+          setSession((prev) => (prev ? { ...prev, violation_count: res.violation_count, integrity_score: res.integrity_score } : prev));
+        }
+      })
+      .catch(() => {});
+
+    // On violations, also capture a screen frame if screen sharing is active
+    if (isViolation && !isScreen && eventType !== 'SCREEN_SHARE_STOPPED' && screenVideoRef.current && screenStreamRef.current) {
+      const screenBase64 = captureFrame(screenVideoRef.current, 640, 360, 0.55);
+      if (screenBase64) {
+        adminService
+          .recordCandidateProctorEvent(activeId, 'SCREEN_CAPTURE', screenBase64, { trigger: eventType }, false)
+          .catch(() => {});
+      }
+    }
+  };
+
   // ────────────────────────────────────────────────────────────────────────────
-  // Proctoring Telemetry Listeners (Tab Switch & Blur Tracking)
+  // Proctoring Telemetry Listeners (Focus, Fullscreen, Camera/Mic/Screen, Audio, Copy/Paste)
   // ────────────────────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!isStudentProctored || step !== 'RUNNING' || !session?.id) return;
@@ -502,47 +669,115 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
       const isFull = !!document.fullscreenElement;
       setIsFullscreen(isFull);
       if (!isFull) {
-        warning('Fullscreen exited! Please keep full-screen mode to prevent violation flags.');
+        warning('Fullscreen exited! Re-enter fullscreen immediately to continue.');
         captureProctorViolation('FULLSCREEN_EXIT', { fullscreen: false });
+      }
+    };
+
+    const logCopyOrDevtools = (type: 'COPY_PASTE' | 'DEVTOOLS_OPEN', detail: string) => {
+      const now = Date.now();
+      if (now - lastCopyAlertRef.current < 4000) return;
+      lastCopyAlertRef.current = now;
+      warning(type === 'DEVTOOLS_OPEN' ? 'Developer tools are disabled during the examination.' : 'Copy/paste is disabled during the examination.');
+      captureProctorViolation(type, { detail });
+    };
+
+    const handleBlockedClipboard = (e: Event) => {
+      e.preventDefault();
+      logCopyOrDevtools('COPY_PASTE', e.type);
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+      if (e.key === 'F12' || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(key))) {
+        e.preventDefault();
+        logCopyOrDevtools('DEVTOOLS_OPEN', e.key);
+      } else if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'u', 's', 'p'].includes(key)) {
+        e.preventDefault();
+        logCopyOrDevtools('COPY_PASTE', `shortcut_${key}`);
       }
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('blur', handleWindowBlur);
     document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('contextmenu', handleBlockedClipboard);
+    document.addEventListener('copy', handleBlockedClipboard);
+    document.addEventListener('cut', handleBlockedClipboard);
+    document.addEventListener('paste', handleBlockedClipboard);
+    document.addEventListener('dragstart', handleBlockedClipboard);
+    window.addEventListener('keydown', handleKeyDown);
 
-    // Periodic proctor heartbeat snapshot every 3 minutes
+    // Monitor webcam & mic track disconnect/mute during exam
+    const liveStream = streamRef.current;
+    const trackCleanups: Array<() => void> = [];
+    if (liveStream) {
+      liveStream.getVideoTracks().forEach((track) => {
+        const onEnded = () => captureProctorViolation('CAMERA_DISCONNECTED', { reason: 'track_ended' });
+        track.addEventListener('ended', onEnded);
+        trackCleanups.push(() => track.removeEventListener('ended', onEnded));
+      });
+      liveStream.getAudioTracks().forEach((track) => {
+        const onMute = () => captureProctorViolation('MIC_MUTED', { reason: 'track_muted_or_ended' });
+        track.addEventListener('ended', onMute);
+        track.addEventListener('mute', onMute);
+        trackCleanups.push(() => {
+          track.removeEventListener('ended', onMute);
+          track.removeEventListener('mute', onMute);
+        });
+      });
+    }
+
+    // Periodic webcam + screen capture + heartbeat every 90 seconds
     proctorIntervalRef.current = setInterval(() => {
-      captureProctorViolation('PERIODIC_HEARTBEAT', { interval: '3m' }, false);
-    }, 180000);
+      captureProctorViolation('SNAPSHOT', { interval: '90s' }, false);
+      if (screenVideoRef.current && screenStreamRef.current) {
+        captureProctorViolation('SCREEN_CAPTURE', { interval: '90s' }, false);
+      }
+      captureProctorViolation('HEARTBEAT', { interval: '90s' }, false);
+    }, 90000);
+
+    // Microphone ambient noise / speech spike monitoring every 1.5s
+    const audioInterval = window.setInterval(() => {
+      const analyser = analyserRef.current;
+      if (!analyser) return;
+      const buf = new Uint8Array(analyser.fftSize);
+      analyser.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) {
+        const v = (buf[i] - 128) / 128;
+        sum += v * v;
+      }
+      const rms = Math.sqrt(sum / buf.length);
+      if (rms > 0.16) {
+        audioSpikeCountRef.current += 1;
+        const now = Date.now();
+        if (audioSpikeCountRef.current >= 3 && now - lastAudioAlertRef.current > 30000) {
+          audioSpikeCountRef.current = 0;
+          lastAudioAlertRef.current = now;
+          warning('Sustained audio/speech detected. Please maintain a quiet environment.');
+          captureProctorViolation('AUDIO_ANOMALY', { rms: Number(rms.toFixed(3)) });
+        }
+      } else {
+        audioSpikeCountRef.current = 0;
+      }
+    }, 1500);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('blur', handleWindowBlur);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('contextmenu', handleBlockedClipboard);
+      document.removeEventListener('copy', handleBlockedClipboard);
+      document.removeEventListener('cut', handleBlockedClipboard);
+      document.removeEventListener('paste', handleBlockedClipboard);
+      document.removeEventListener('dragstart', handleBlockedClipboard);
+      window.removeEventListener('keydown', handleKeyDown);
+      trackCleanups.forEach((fn) => fn());
       if (proctorIntervalRef.current) clearInterval(proctorIntervalRef.current);
+      window.clearInterval(audioInterval);
     };
   }, [isStudentProctored, step, session?.id]);
-
-  const captureProctorViolation = (eventType: string, metadata: any, isViolation = true) => {
-    if (!session?.id) return;
-    let snapshotBase64 = '';
-    if (videoRef.current) {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = 320;
-        canvas.height = 240;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-          snapshotBase64 = canvas.toDataURL('image/jpeg', 0.6);
-        }
-      } catch {}
-    }
-    adminService
-      .recordCandidateProctorEvent(session.id, eventType, snapshotBase64, metadata, isViolation)
-      .catch(() => {});
-  };
 
   // ────────────────────────────────────────────────────────────────────────────
   // Answer Selection & Auto-Save
@@ -712,6 +947,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
       netStatus === 'PASS' &&
       camStatus === 'PASS' &&
       micStatus === 'PASS' &&
+      screenStatus === 'PASS' &&
       Boolean(selfieSnapshot) &&
       integrityAccepted;
 
@@ -956,21 +1192,62 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                   padding: '12px 14px',
                   borderRadius: '12px',
                   display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <Mic size={18} color="#38bdf8" />
+                    <div>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>Microphone Audio Sensor</div>
+                      <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Ambient noise and anomaly monitoring</div>
+                    </div>
+                  </div>
+                  {micStatus === 'PASS' ? (
+                    <CheckCircle2 size={18} color="#10b981" />
+                  ) : (
+                    <XCircle size={18} color="#ef4444" />
+                  )}
+                </div>
+                {micStatus === 'PASS' && (
+                  <div style={{ width: '100%', height: '4px', background: 'rgba(255,255,255,0.08)', borderRadius: '99px', overflow: 'hidden' }}>
+                    <div style={{ width: `${micLevel}%`, height: '100%', background: '#10b981', transition: 'width 0.12s ease' }} />
+                  </div>
+                )}
+              </div>
+
+              {/* Screen Sharing */}
+              <div
+                style={{
+                  background: 'rgba(255, 255, 255, 0.03)',
+                  border: '1px solid rgba(255, 255, 255, 0.06)',
+                  padding: '12px 14px',
+                  borderRadius: '12px',
+                  display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
+                  gap: '10px',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <Mic size={18} color="#38bdf8" />
+                  <Monitor size={18} color="#38bdf8" />
                   <div>
-                    <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>Microphone Audio Sensor</div>
-                    <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Ambient noise and anomaly monitoring</div>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>{t('examLifecycle.proctoring.screenShareTitle')}</div>
+                    <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{t('examLifecycle.proctoring.screenShareDesc')}</div>
                   </div>
                 </div>
-                {micStatus === 'PASS' ? (
+                {screenStatus === 'PASS' ? (
                   <CheckCircle2 size={18} color="#10b981" />
                 ) : (
-                  <XCircle size={18} color="#ef4444" />
+                  <button
+                    type="button"
+                    onClick={startScreenShare}
+                    className="btn btn-secondary btn-sm"
+                    style={{ fontSize: '0.75rem', padding: '5px 10px' }}
+                  >
+                    {t('examLifecycle.proctoring.shareScreenBtn')}
+                  </button>
                 )}
               </div>
 
@@ -1185,33 +1462,35 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                 <option value="FR">Français</option>
               </select>
 
-              {/* Fullscreen Toggle */}
-              <button
-                type="button"
-                onClick={() => {
-                  if (!document.fullscreenElement) {
-                    document.documentElement.requestFullscreen().catch(() => {});
-                    setIsFullscreen(true);
-                  } else {
-                    document.exitFullscreen().catch(() => {});
-                    setIsFullscreen(false);
-                  }
-                }}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.15)',
-                  border: '1px solid rgba(255, 255, 255, 0.3)',
-                  borderRadius: '6px',
-                  padding: '6px',
-                  color: '#ffffff',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-                title="Toggle Fullscreen"
-              >
-                {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-              </button>
+              {/* Fullscreen Toggle (disabled exit during proctored student exam) */}
+              {(!isStudentProctored || !isFullscreen) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!document.fullscreenElement) {
+                      document.documentElement.requestFullscreen().catch(() => {});
+                      setIsFullscreen(true);
+                    } else if (!isStudentProctored) {
+                      document.exitFullscreen().catch(() => {});
+                      setIsFullscreen(false);
+                    }
+                  }}
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.15)',
+                    border: '1px solid rgba(255, 255, 255, 0.3)',
+                    borderRadius: '6px',
+                    padding: '6px',
+                    color: '#ffffff',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                  title="Fullscreen"
+                >
+                  {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                </button>
+              )}
             </div>
           </div>
         </header>
@@ -1559,37 +1838,142 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           })()}
         </main>
 
-        {/* Proctoring PIP Feed (for student exams only) */}
+        {/* Proctoring PIP Feed + Hidden Screen Capture Video (student proctored exams only) */}
         {isStudentProctored && (
-          <div
-            style={{
-              position: 'fixed',
-              bottom: '20px',
-              right: '20px',
-              width: '180px',
-              backgroundColor: '#ffffff',
-              border: '1px solid #e5e7eb',
-              borderRadius: '12px',
-              boxShadow: '0 4px 14px rgba(0,0,0,0.1)',
-              overflow: 'hidden',
-              zIndex: 50,
-              padding: '8px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-              <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981' }} />
-              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#374151' }}>
-                {language === 'RW' ? 'Ubugenzuzi burakora' : language === 'FR' ? 'Surveillance active' : 'Proctoring Active'}
-              </span>
+          <>
+            <video ref={screenVideoRef} autoPlay playsInline muted style={{ display: 'none' }} />
+            <div
+              style={{
+                position: 'fixed',
+                bottom: '20px',
+                right: '20px',
+                width: '180px',
+                backgroundColor: '#ffffff',
+                border: '1px solid #e5e7eb',
+                borderRadius: '12px',
+                boxShadow: '0 4px 14px rgba(0,0,0,0.1)',
+                overflow: 'hidden',
+                zIndex: 50,
+                padding: '8px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981' }} />
+                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#374151' }}>
+                    {language === 'RW' ? 'Ubugenzuzi burakora' : language === 'FR' ? 'Surveillance active' : 'Proctoring Active'}
+                  </span>
+                </div>
+                {typeof session?.violation_count === 'number' && session.violation_count > 0 && (
+                  <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#dc2626' }}>
+                    {session.violation_count}
+                  </span>
+                )}
+              </div>
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                style={{ width: '100%', height: '110px', objectFit: 'cover', borderRadius: '6px', backgroundColor: '#0f172a' }}
+              />
             </div>
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              style={{ width: '100%', height: '110px', objectFit: 'cover', borderRadius: '6px' }}
-            />
-          </div>
+
+            {/* Blocking Proctoring Lockdown Overlay (Fullscreen exit or Screen share stopped) */}
+            {(!isFullscreen || screenShareLost) && (
+              <div
+                style={{
+                  position: 'fixed',
+                  inset: 0,
+                  backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                  backdropFilter: 'blur(8px)',
+                  zIndex: 90,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '20px',
+                }}
+              >
+                <div
+                  style={{
+                    maxWidth: '440px',
+                    width: '100%',
+                    backgroundColor: '#ffffff',
+                    color: '#0f172a',
+                    borderRadius: '16px',
+                    padding: '28px',
+                    textAlign: 'center',
+                    boxShadow: '0 20px 40px rgba(0,0,0,0.35)',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '52px',
+                      height: '52px',
+                      borderRadius: '50%',
+                      backgroundColor: '#fef2f2',
+                      color: '#dc2626',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      margin: '0 auto 14px auto',
+                    }}
+                  >
+                    <Lock size={24} />
+                  </div>
+                  <h3 style={{ margin: '0 0 8px 0', fontSize: '1.15rem', fontWeight: 800 }}>
+                    {screenShareLost ? t('examLifecycle.proctoring.screenRequiredTitle') : t('examLifecycle.proctoring.fullscreenRequiredTitle')}
+                  </h3>
+                  <p style={{ margin: '0 0 20px 0', fontSize: '0.88rem', color: '#475569', lineHeight: 1.5 }}>
+                    {screenShareLost
+                      ? t('examLifecycle.proctoring.screenRequiredDesc')
+                      : t('examLifecycle.proctoring.fullscreenRequiredDesc')}
+                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {screenShareLost && (
+                      <button
+                        type="button"
+                        onClick={startScreenShare}
+                        style={{
+                          backgroundColor: '#0055a5',
+                          color: '#ffffff',
+                          border: 'none',
+                          borderRadius: '8px',
+                          padding: '11px 18px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {t('examLifecycle.proctoring.reenableScreenBtn')}
+                      </button>
+                    )}
+                    {!isFullscreen && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          document.documentElement
+                            .requestFullscreen()
+                            .then(() => setIsFullscreen(true))
+                            .catch(() => {});
+                        }}
+                        style={{
+                          backgroundColor: '#0f172a',
+                          color: '#ffffff',
+                          border: 'none',
+                          borderRadius: '8px',
+                          padding: '11px 18px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {t('examLifecycle.proctoring.returnFullscreenBtn')}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
         )}
 
         {/* Submit Confirmation Modal (White Mode) */}
@@ -1736,6 +2120,83 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
   // ────────────────────────────────────────────────────────────────────────────
   function renderScoreModal() {
     if (!showScoreModal || !session) return null;
+
+    if (session.results_available === false) {
+      return (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.65)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9990,
+            padding: '20px',
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '20px',
+              maxWidth: '460px',
+              width: '100%',
+              padding: '36px 28px',
+              textAlign: 'center',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+              position: 'relative',
+              zIndex: 10000,
+              border: '2px solid #0284c7',
+              color: '#111827',
+            }}
+          >
+            <div
+              style={{
+                width: '72px',
+                height: '72px',
+                borderRadius: '50%',
+                margin: '0 auto 18px auto',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: '#e0f2fe',
+                color: '#0284c7',
+              }}
+            >
+              <ShieldCheck size={38} />
+            </div>
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 800, margin: '0 0 10px 0', color: '#0f172a' }}>
+              {t('examLifecycle.proctoring.submittedReviewTitle')}
+            </h2>
+            <p style={{ margin: '0 0 24px 0', fontSize: '0.92rem', color: '#475569', lineHeight: 1.55 }}>
+              {t('examLifecycle.proctoring.submittedReviewDesc')}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setShowScoreModal(false);
+                if (onClose) onClose(session);
+                else window.location.href = '/dashboard';
+              }}
+              style={{
+                backgroundColor: '#0284c7',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '10px',
+                padding: '13px 20px',
+                fontSize: '0.95rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                width: '100%',
+              }}
+            >
+              {language === 'FR' ? 'Retourner à la page' : t('examLifecycle.scoreModal.returnToDashboard')}
+            </button>
+          </div>
+        </div>
+      );
+    }
 
     const score = session.score ?? 0;
     const totalQuestions = session.total_questions || session.questions?.length || 20;
@@ -1946,6 +2407,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
   // RENDER 3: GRADED RESULTS & COMPREHENSIVE THEORY RATIONALE REVIEW
   // ════════════════════════════════════════════════════════════════════════════
   if (step === 'RESULTS') {
+    const resultsPending = session?.results_available === false;
     const score = session?.score ?? 0;
     const passed = session?.passed ?? (score >= (session?.passing_score || 12));
     const totalQ = session?.total_questions || 20;
@@ -1982,42 +2444,71 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                 width: '64px',
                 height: '64px',
                 borderRadius: '50%',
-                background: passed ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)',
-                color: passed ? '#10b981' : '#ef4444',
+                background: resultsPending
+                  ? 'rgba(3, 116, 181, 0.2)'
+                  : passed
+                  ? 'rgba(16, 185, 129, 0.2)'
+                  : 'rgba(239, 68, 68, 0.2)',
+                color: resultsPending ? '#38bdf8' : passed ? '#10b981' : '#ef4444',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Award size={36} />
+              {resultsPending ? <ShieldCheck size={36} /> : <Award size={36} />}
             </div>
 
-            <div>
-              <div
-                style={{
-                  display: 'inline-block',
-                  background: passed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                  color: passed ? '#10b981' : '#ef4444',
-                  padding: '4px 14px',
-                  borderRadius: '999px',
-                  fontSize: '0.8rem',
-                  fontWeight: 800,
-                  marginBottom: '10px',
-                }}
-              >
-                {passed
-                  ? (language === 'FR' ? 'EXAMEN RÉUSSI' : t('examLifecycle.results.examPassedBadge'))
-                  : (language === 'FR' ? 'EXAMEN ÉCHOUÉ' : t('examLifecycle.results.examNotClearedBadge'))}
+            {resultsPending ? (
+              <div>
+                <div
+                  style={{
+                    display: 'inline-block',
+                    background: 'rgba(3, 116, 181, 0.15)',
+                    color: '#38bdf8',
+                    padding: '4px 14px',
+                    borderRadius: '999px',
+                    fontSize: '0.8rem',
+                    fontWeight: 800,
+                    marginBottom: '10px',
+                  }}
+                >
+                  {session?.status?.replace(/_/g, ' ') || 'UNDER REVIEW'}
+                </div>
+                <h1 style={{ fontSize: '1.85rem', fontWeight: 800, margin: '0 0 8px 0', color: '#ffffff' }}>
+                  {t('examLifecycle.proctoring.examSubmittedTitle')}
+                </h1>
+                <p style={{ color: '#94a3b8', fontSize: '0.92rem', margin: 0, maxWidth: '600px' }}>
+                  {t('examLifecycle.proctoring.submittedReviewDesc')}
+                </p>
               </div>
-              <h1 style={{ fontSize: '2rem', fontWeight: 800, margin: '0 0 8px 0', color: '#ffffff' }}>
-                {language === 'FR' ? 'Votre Note :' : `${t('examLifecycle.results.yourScore')}:`} {score} / {totalQ} ({Math.round((score / totalQ) * 100)}%)
-              </h1>
-              <p style={{ color: '#94a3b8', fontSize: '0.92rem', margin: 0, maxWidth: '600px' }}>
-                {language === 'FR'
-                  ? `Note de passage : ${session?.passing_score || 12} / 20 points. Noté automatiquement.`
-                  : t('examLifecycle.results.passingThreshold', { threshold: session?.passing_score || 12 })}
-              </p>
-            </div>
+            ) : (
+              <div>
+                <div
+                  style={{
+                    display: 'inline-block',
+                    background: passed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                    color: passed ? '#10b981' : '#ef4444',
+                    padding: '4px 14px',
+                    borderRadius: '999px',
+                    fontSize: '0.8rem',
+                    fontWeight: 800,
+                    marginBottom: '10px',
+                  }}
+                >
+                  {passed
+                    ? (language === 'FR' ? 'EXAMEN RÉUSSI' : t('examLifecycle.results.examPassedBadge'))
+                    : (language === 'FR' ? 'EXAMEN ÉCHOUÉ' : t('examLifecycle.results.examNotClearedBadge'))}
+                </div>
+                <h1 style={{ fontSize: '2rem', fontWeight: 800, margin: '0 0 8px 0', color: '#ffffff' }}>
+                  {language === 'FR' ? 'Votre Note :' : `${t('examLifecycle.results.yourScore')}:`} {score} / {totalQ} ({Math.round((score / totalQ) * 100)}%)
+                </h1>
+                <p style={{ color: '#94a3b8', fontSize: '0.92rem', margin: 0, maxWidth: '600px' }}>
+                  {language === 'FR'
+                    ? `Note de passage : ${session?.passing_score || 12} / 20 points. Noté automatiquement.`
+                    : t('examLifecycle.results.passingThreshold', { threshold: session?.passing_score || 12 })}
+                </p>
+              </div>
+            )}
 
             {/* Student Stage Banner */}
             {session?.track === 'STUDENT' ? (

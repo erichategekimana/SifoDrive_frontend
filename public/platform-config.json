@@ -1187,5 +1187,5 @@
   "adminConcurrentSessionLimit": 2,
   "defaultLanguage": "rw",
   "smsGatewayEnabled": true,
-  "publicExamDisplayMode": "LIST"
+  "publicExamDisplayMode": "ONE_BY_ONE"
 }
