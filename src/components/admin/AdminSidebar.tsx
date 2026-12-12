@@ -69,7 +69,7 @@ export const AdminSidebar: React.FC = () => {
 
   const boardReviewerNavItems: NavItem[] = [
     { to: '/dashboard', label: t('dashboard.reviewer.navReview'), icon: <ShieldCheck size={18} />, end: true },
-    { to: '/admin/examinations', label: t('admin.sidebar.examinations'), icon: <Award size={18} /> },
+    { to: '/admin/exam-analytics', label: t('dashboard.reviewer.navAnalytics'), icon: <TrendingUp size={18} /> },
     { to: '/help', label: t('dashboard.reviewer.navSupport'), icon: <LifeBuoy size={18} /> },
     { to: '/profile', label: t('dashboard.reviewer.navProfile'), icon: <UserCheck size={18} /> },
   ];

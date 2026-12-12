@@ -41,6 +41,7 @@ export const HelpView: React.FC = () => {
   const isTrainingAdmin = user?.role === 'TRAINING_ADMIN' || user?.role === 'SYSTEM_ADMIN';
   const isSystemAdmin = Boolean(user?.isSystemAdmin?.() || user?.role === 'SYSTEM_ADMIN');
   const isTutor = Boolean(user?.isTutor?.() || user?.role === 'TUTOR');
+  const isBoardReviewer = user?.role === 'BOARD_REVIEWER';
 
   const [tickets, setTickets] = useState<HelpTicketDTO[]>([]);
   const [announcements, setAnnouncements] = useState<SupportAnnouncementDTO[]>([]);
@@ -53,7 +54,7 @@ export const HelpView: React.FC = () => {
 
   // New Ticket Form State
   const [recipientRole, setRecipientRole] = useState<'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN' | 'FINANCE_TEAM'>(
-    isTutor ? 'TRAINING_ADMIN' : 'TUTOR'
+    (isTutor || isBoardReviewer) ? 'TRAINING_ADMIN' : 'TUTOR'
   );
   const [category, setCategory] = useState<'CONTENT_INQUIRY' | 'TECHNICAL_ISSUE' | 'EXAM_DISPUTE' | 'ACCOUNT_BILLING' | 'ADMINISTRATIVE' | 'OTHER'>('CONTENT_INQUIRY');
   const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('MEDIUM');
@@ -392,16 +393,16 @@ export const HelpView: React.FC = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: '#0055A5', margin: 0 }}>
+            <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--primary)', margin: 0 }}>
               {isTrainingAdmin ? (t('canvasHelp.adminDesk') || 'Training Admin Support Desk') : (t('canvasHelp.title') || 'Help & Support Desk')}
             </h1>
             {isTrainingAdmin && (
-              <span style={{ fontSize: '0.72rem', backgroundColor: '#0055A5', color: '#FFF', fontWeight: 700, padding: '2px 8px', borderRadius: '12px' }}>
+              <span style={{ fontSize: '0.72rem', backgroundColor: 'var(--primary)', color: '#FFF', fontWeight: 700, padding: '2px 8px', borderRadius: '12px' }}>
                 ADMIN CONSOLE
               </span>
             )}
           </div>
-          <p style={{ color: '#666666', fontSize: '0.9rem', marginTop: '4px' }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '4px' }}>
             {isTrainingAdmin
               ? 'Centralized student inquiries desk. Review, forward to tutors/instructors, update resolution statuses, and track satisfaction feedback.'
               : (t('canvasHelp.subtitle') || 'Need help with course content, schedules, or technical issues? Submit a ticket and track resolutions below.')}
@@ -459,24 +460,24 @@ export const HelpView: React.FC = () => {
             marginBottom: '24px',
           }}
         >
-          <div style={{ padding: '14px 18px', backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '10px', borderLeft: '4px solid #0055A5', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
-            <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 600, letterSpacing: '0.02em', fontFamily: "'Outfit', sans-serif" }}>COLLECTED TICKETS</div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0F172A', marginTop: '3px', fontFamily: "'Outfit', sans-serif" }}>{totalCount}</div>
+          <div style={{ padding: '14px 18px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: '10px', borderLeft: '4px solid var(--primary)', boxShadow: 'var(--shadow-sm)' }}>
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: '0.02em', fontFamily: "'Outfit', sans-serif" }}>COLLECTED TICKETS</div>
+            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '3px', fontFamily: "'Outfit', sans-serif" }}>{totalCount}</div>
           </div>
-          <div style={{ padding: '14px 18px', backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '10px', borderLeft: '4px solid #F59E0B', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
-            <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 600, letterSpacing: '0.02em', fontFamily: "'Outfit', sans-serif" }}>OPEN & IN PROGRESS</div>
+          <div style={{ padding: '14px 18px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: '10px', borderLeft: '4px solid #F59E0B', boxShadow: 'var(--shadow-sm)' }}>
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: '0.02em', fontFamily: "'Outfit', sans-serif" }}>OPEN & IN PROGRESS</div>
             <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#D97706', marginTop: '3px', fontFamily: "'Outfit', sans-serif" }}>{openCount}</div>
           </div>
-          <div style={{ padding: '14px 18px', backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '10px', borderLeft: '4px solid #10B981', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
-            <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 600, letterSpacing: '0.02em', fontFamily: "'Outfit', sans-serif" }}>RESOLVED / CLOSED</div>
+          <div style={{ padding: '14px 18px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: '10px', borderLeft: '4px solid #10B981', boxShadow: 'var(--shadow-sm)' }}>
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: '0.02em', fontFamily: "'Outfit', sans-serif" }}>RESOLVED / CLOSED</div>
             <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#059669', marginTop: '3px', fontFamily: "'Outfit', sans-serif" }}>{resolvedCount}</div>
           </div>
-          <div style={{ padding: '14px 18px', backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '10px', borderLeft: '4px solid #EF4444', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
-            <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 600, letterSpacing: '0.02em', fontFamily: "'Outfit', sans-serif" }}>REOPENED / UNSOLVED</div>
+          <div style={{ padding: '14px 18px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: '10px', borderLeft: '4px solid #EF4444', boxShadow: 'var(--shadow-sm)' }}>
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: '0.02em', fontFamily: "'Outfit', sans-serif" }}>REOPENED / UNSOLVED</div>
             <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#DC2626', marginTop: '3px', fontFamily: "'Outfit', sans-serif" }}>{reopenedCount}</div>
           </div>
-          <div style={{ padding: '14px 18px', backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '10px', borderLeft: '4px solid #8B5CF6', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
-            <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 600, letterSpacing: '0.02em', fontFamily: "'Outfit', sans-serif" }}>POSITIVE FEEDBACK</div>
+          <div style={{ padding: '14px 18px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: '10px', borderLeft: '4px solid #8B5CF6', boxShadow: 'var(--shadow-sm)' }}>
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: '0.02em', fontFamily: "'Outfit', sans-serif" }}>POSITIVE FEEDBACK</div>
             <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#7C3AED', marginTop: '3px', fontFamily: "'Outfit', sans-serif" }}>
               {feedbackLikesCount} 👍
             </div>
@@ -494,16 +495,16 @@ export const HelpView: React.FC = () => {
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <h2 style={{ fontSize: '1.2rem', fontWeight: 700, margin: 0, color: '#0F172A', fontFamily: "'Outfit', sans-serif" }}>
+                <h2 style={{ fontSize: '1.2rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)', fontFamily: "'Outfit', sans-serif" }}>
                   {t('canvasHelp.submitHeader') || 'Support Ticket'}
                 </h2>
                 {selectedCategoryCardId && (
                   <span
                     style={{
                       fontSize: '0.74rem',
-                      backgroundColor: '#E0EDFE',
-                      color: '#0055A5',
-                      border: '1px solid #BFDBFE',
+                      backgroundColor: 'var(--bg-surface-elevated)',
+                      color: 'var(--primary)',
+                      border: '1px solid var(--border-medium)',
                       fontWeight: 700,
                       padding: '3px 10px',
                       borderRadius: '8px',
@@ -514,7 +515,7 @@ export const HelpView: React.FC = () => {
                   </span>
                 )}
               </div>
-              <span style={{ fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: '0.8rem', color: '#64748B' }}>
+              <span style={{ fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                 Tickets will be reviewed and routed by Support Team
               </span>
             </div>
@@ -560,7 +561,7 @@ export const HelpView: React.FC = () => {
             <form onSubmit={handleSubmitTicket} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', alignItems: 'flex-start' }}>
                 <div>
-                  <label style={{ display: 'block', fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: '0.86rem', fontWeight: 600, color: '#1E293B', marginBottom: '6px' }}>
+                  <label style={{ display: 'block', fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: '0.86rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
                     {t('canvasHelp.recipient') || 'Whom do you want to contact?'}
                   </label>
                   <select
@@ -571,22 +572,22 @@ export const HelpView: React.FC = () => {
                       minWidth: '240px',
                       fontSize: '0.86rem',
                       fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-                      backgroundColor: '#F8FAFC',
-                      border: '1px solid #CBD5E1',
+                      backgroundColor: 'var(--bg-surface-elevated)',
+                      border: '1px solid var(--border-medium)',
                       borderRadius: '8px',
                       padding: '9px 12px',
-                      color: '#0F172A',
+                      color: 'var(--text-primary)',
                       outline: 'none',
                       transition: 'all 0.15s ease',
                     }}
                     onFocus={(e) => {
-                      e.target.style.backgroundColor = '#FFFFFF';
-                      e.target.style.borderColor = '#0055A5';
-                      e.target.style.boxShadow = '0 0 0 3px rgba(0, 85, 165, 0.12)';
+                      e.target.style.backgroundColor = 'var(--bg-surface)';
+                      e.target.style.borderColor = 'var(--primary)';
+                      e.target.style.boxShadow = '0 0 0 3px var(--primary-glow)';
                     }}
                     onBlur={(e) => {
-                      e.target.style.backgroundColor = '#F8FAFC';
-                      e.target.style.borderColor = '#CBD5E1';
+                      e.target.style.backgroundColor = 'var(--bg-surface-elevated)';
+                      e.target.style.borderColor = 'var(--border-medium)';
                       e.target.style.boxShadow = 'none';
                     }}
                   >
@@ -598,7 +599,7 @@ export const HelpView: React.FC = () => {
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: '0.86rem', fontWeight: 600, color: '#1E293B', marginBottom: '6px' }}>
+                  <label style={{ display: 'block', fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: '0.86rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
                     {t('canvasHelp.priority') || 'Priority Level'}
                   </label>
                   <select
@@ -609,22 +610,22 @@ export const HelpView: React.FC = () => {
                       minWidth: '130px',
                       fontSize: '0.86rem',
                       fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-                      backgroundColor: '#F8FAFC',
-                      border: '1px solid #CBD5E1',
+                      backgroundColor: 'var(--bg-surface-elevated)',
+                      border: '1px solid var(--border-medium)',
                       borderRadius: '8px',
                       padding: '9px 12px',
-                      color: '#0F172A',
+                      color: 'var(--text-primary)',
                       outline: 'none',
                       transition: 'all 0.15s ease',
                     }}
                     onFocus={(e) => {
-                      e.target.style.backgroundColor = '#FFFFFF';
-                      e.target.style.borderColor = '#0055A5';
-                      e.target.style.boxShadow = '0 0 0 3px rgba(0, 85, 165, 0.12)';
+                      e.target.style.backgroundColor = 'var(--bg-surface)';
+                      e.target.style.borderColor = 'var(--primary)';
+                      e.target.style.boxShadow = '0 0 0 3px var(--primary-glow)';
                     }}
                     onBlur={(e) => {
-                      e.target.style.backgroundColor = '#F8FAFC';
-                      e.target.style.borderColor = '#CBD5E1';
+                      e.target.style.backgroundColor = 'var(--bg-surface-elevated)';
+                      e.target.style.borderColor = 'var(--border-medium)';
                       e.target.style.boxShadow = 'none';
                     }}
                   >
@@ -637,7 +638,7 @@ export const HelpView: React.FC = () => {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: '0.86rem', fontWeight: 600, color: '#1E293B', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: '0.86rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
                   {t('canvasHelp.subject') || 'Subject / Topic'}
                 </label>
                 <input
@@ -650,29 +651,29 @@ export const HelpView: React.FC = () => {
                     boxSizing: 'border-box',
                     fontSize: '0.86rem',
                     fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-                    backgroundColor: '#F8FAFC',
-                    border: '1px solid #CBD5E1',
+                    backgroundColor: 'var(--bg-surface-elevated)',
+                    border: '1px solid var(--border-medium)',
                     borderRadius: '8px',
                     padding: '10px 14px',
-                    color: '#0F172A',
+                    color: 'var(--text-primary)',
                     outline: 'none',
                     transition: 'all 0.15s ease',
                   }}
                   onFocus={(e) => {
-                    e.target.style.backgroundColor = '#FFFFFF';
-                    e.target.style.borderColor = '#0055A5';
-                    e.target.style.boxShadow = '0 0 0 3px rgba(0, 85, 165, 0.12)';
+                    e.target.style.backgroundColor = 'var(--bg-surface)';
+                    e.target.style.borderColor = 'var(--primary)';
+                    e.target.style.boxShadow = '0 0 0 3px var(--primary-glow)';
                   }}
                   onBlur={(e) => {
-                    e.target.style.backgroundColor = '#F8FAFC';
-                    e.target.style.borderColor = '#CBD5E1';
+                    e.target.style.backgroundColor = 'var(--bg-surface-elevated)';
+                    e.target.style.borderColor = 'var(--border-medium)';
                     e.target.style.boxShadow = 'none';
                   }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: '0.86rem', fontWeight: 600, color: '#1E293B', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: '0.86rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
                   {t('canvasHelp.details') || 'Explain your issue or question in detail'}
                 </label>
                 <textarea
@@ -685,22 +686,22 @@ export const HelpView: React.FC = () => {
                     boxSizing: 'border-box',
                     fontSize: '0.86rem',
                     fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-                    backgroundColor: '#F8FAFC',
-                    border: '1px solid #CBD5E1',
+                    backgroundColor: 'var(--bg-surface-elevated)',
+                    border: '1px solid var(--border-medium)',
                     borderRadius: '8px',
                     padding: '10px 14px',
-                    color: '#0F172A',
+                    color: 'var(--text-primary)',
                     outline: 'none',
                     transition: 'all 0.15s ease',
                   }}
                   onFocus={(e) => {
-                    e.target.style.backgroundColor = '#FFFFFF';
-                    e.target.style.borderColor = '#0055A5';
-                    e.target.style.boxShadow = '0 0 0 3px rgba(0, 85, 165, 0.12)';
+                    e.target.style.backgroundColor = 'var(--bg-surface)';
+                    e.target.style.borderColor = 'var(--primary)';
+                    e.target.style.boxShadow = '0 0 0 3px var(--primary-glow)';
                   }}
                   onBlur={(e) => {
-                    e.target.style.backgroundColor = '#F8FAFC';
-                    e.target.style.borderColor = '#CBD5E1';
+                    e.target.style.backgroundColor = 'var(--bg-surface-elevated)';
+                    e.target.style.borderColor = 'var(--border-medium)';
                     e.target.style.boxShadow = 'none';
                   }}
                 />
@@ -708,7 +709,7 @@ export const HelpView: React.FC = () => {
 
               {/* Optional Document / Proof Attachment (PDF or Image) */}
               <div>
-                <label style={{ display: 'block', fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: '0.86rem', fontWeight: 600, color: '#1E293B', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: '0.86rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
                   {isRw ? 'Inyandiko cyangwa Ifoto y\'Ubuhamya (PDF / Ifoto)' : 'Attach Document or Receipt (PDF or Image)'}
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -737,9 +738,9 @@ export const HelpView: React.FC = () => {
                       gap: '7px',
                       padding: '8px 14px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
-                      backgroundColor: '#F8FAFC',
-                      color: '#0F172A',
+                      border: '1px solid var(--border-medium)',
+                      backgroundColor: 'var(--bg-surface-elevated)',
+                      color: 'var(--text-primary)',
                       fontSize: '0.84rem',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -756,10 +757,10 @@ export const HelpView: React.FC = () => {
                         gap: '8px',
                         padding: '6px 10px',
                         borderRadius: '8px',
-                        backgroundColor: '#F1F5F9',
-                        border: '1px solid #CBD5E1',
+                        backgroundColor: 'var(--bg-surface-elevated)',
+                        border: '1px solid var(--border-medium)',
                         fontSize: '0.82rem',
-                        color: '#0F172A',
+                        color: 'var(--text-primary)',
                       }}
                     >
                       <FileText size={14} />
@@ -772,7 +773,7 @@ export const HelpView: React.FC = () => {
                           setAttachmentFile(null);
                           if (attachmentInputRef.current) attachmentInputRef.current.value = '';
                         }}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B', padding: 0, display: 'flex' }}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', padding: 0, display: 'flex' }}
                         title={isRw ? 'Kuraho' : 'Remove'}
                       >
                         <X size={14} />
@@ -792,20 +793,20 @@ export const HelpView: React.FC = () => {
                     fontSize: '0.86rem',
                     padding: '8px 18px',
                     borderRadius: '8px',
-                    border: '1px solid #CBD5E1',
-                    backgroundColor: '#FFFFFF',
-                    color: '#475569',
+                    border: '1px solid var(--border-medium)',
+                    backgroundColor: 'var(--bg-surface-elevated)',
+                    color: 'var(--text-primary)',
                     cursor: 'pointer',
-                    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                    boxShadow: 'var(--shadow-sm)',
                     transition: 'all 0.15s ease',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = '#F1F5F9';
-                    e.currentTarget.style.borderColor = '#94A3B8';
+                    e.currentTarget.style.backgroundColor = 'var(--bg-surface)';
+                    e.currentTarget.style.borderColor = 'var(--primary)';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = '#FFFFFF';
-                    e.currentTarget.style.borderColor = '#CBD5E1';
+                    e.currentTarget.style.backgroundColor = 'var(--bg-surface-elevated)';
+                    e.currentTarget.style.borderColor = 'var(--border-medium)';
                   }}
                 >
                   {t('canvasHelp.cancel') || 'Cancel'}
@@ -850,10 +851,10 @@ export const HelpView: React.FC = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div
             style={{
-              backgroundColor: '#FFFFFF',
+              backgroundColor: 'var(--bg-surface)',
               borderRadius: '12px',
-              border: '1px solid #E2E8F0',
-              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 16px -4px rgba(15, 23, 42, 0.03)',
+              border: '1px solid var(--border-subtle)',
+              boxShadow: 'var(--shadow-sm)',
               overflow: 'hidden',
             }}
           >
@@ -861,8 +862,8 @@ export const HelpView: React.FC = () => {
             <div
               style={{
                 padding: '14px 20px',
-                borderBottom: '1px solid #E2E8F0',
-                backgroundColor: '#F8FAFC',
+                borderBottom: '1px solid var(--border-subtle)',
+                backgroundColor: 'var(--bg-surface-elevated)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
@@ -871,10 +872,10 @@ export const HelpView: React.FC = () => {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#0F172A', fontFamily: "'Outfit', sans-serif", margin: 0 }}>
+                <h2 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', fontFamily: "'Outfit', sans-serif", margin: 0 }}>
                   {isTrainingAdmin ? (t('canvasHelp.allCollectedTickets') || 'Collected Student Tickets') : (t('canvasHelp.myTickets') || 'My Support Tickets')}
                 </h2>
-                <span style={{ fontSize: '0.74rem', color: '#475569', fontWeight: 700, backgroundColor: '#E2E8F0', padding: '2px 8px', borderRadius: '12px', fontFamily: "'Outfit', sans-serif" }}>
+                <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 700, backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', padding: '2px 8px', borderRadius: '12px', fontFamily: "'Outfit', sans-serif" }}>
                   {filteredTickets.length}
                 </span>
                 <button
@@ -899,12 +900,12 @@ export const HelpView: React.FC = () => {
                       fontSize: '0.74rem',
                       fontWeight: 600,
                       borderRadius: '6px',
-                      border: statusFilter === st ? '1px solid #0055A5' : '1px solid #E2E8F0',
-                      backgroundColor: statusFilter === st ? '#0055A5' : '#FFFFFF',
-                      color: statusFilter === st ? '#FFFFFF' : '#475569',
+                      border: statusFilter === st ? '1px solid var(--primary)' : '1px solid var(--border-subtle)',
+                      backgroundColor: statusFilter === st ? 'var(--primary)' : 'var(--bg-surface)',
+                      color: statusFilter === st ? '#FFFFFF' : 'var(--text-secondary)',
                       cursor: 'pointer',
                       fontFamily: "'Outfit', sans-serif",
-                      boxShadow: statusFilter === st ? '0 1px 3px rgba(0, 85, 165, 0.2)' : '0 1px 2px rgba(15, 23, 42, 0.02)',
+                      boxShadow: statusFilter === st ? '0 1px 3px var(--primary-glow)' : 'none',
                       transition: 'all 0.15s ease',
                     }}
                   >
@@ -925,11 +926,11 @@ export const HelpView: React.FC = () => {
             </div>
 
             {isLoading ? (
-              <div style={{ padding: '36px', textAlign: 'center', color: '#666666', fontSize: '0.85rem' }}>
+              <div style={{ padding: '36px', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
                 {t('canvasHelp.loading') || 'Fetching tickets...'}
               </div>
             ) : filteredTickets.length === 0 ? (
-              <div style={{ padding: '36px', textAlign: 'center', color: '#888888', fontSize: '0.85rem' }}>
+              <div style={{ padding: '36px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
                 {t('canvasHelp.noTickets') || 'No support tickets found under this status filter.'}
               </div>
             ) : (
@@ -954,12 +955,12 @@ export const HelpView: React.FC = () => {
                           onClick={() => setSelectedTicket(isSelected ? null : tkt)}
                           style={{
                             cursor: 'pointer',
-                            backgroundColor: isSelected ? '#F0F7FA' : undefined,
+                            backgroundColor: isSelected ? 'var(--bg-surface-elevated)' : undefined,
                           }}
                         >
                           <td>
-                            <div style={{ fontWeight: 600, color: '#0055A5', fontSize: '0.86rem' }}>{tkt.subject}</div>
-                            <div style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <div style={{ fontWeight: 600, color: 'var(--primary)', fontSize: '0.86rem' }}>{tkt.subject}</div>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                               <span>{tkt.category}</span>
                               <span>•</span>
                               {getPriorityBadge(tkt.priority)}
@@ -968,24 +969,24 @@ export const HelpView: React.FC = () => {
 
                           {isTrainingAdmin && (
                             <td>
-                              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#111827' }}>
+                              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                                 {tkt.user_name || 'Student'}
                               </div>
-                              <div style={{ fontSize: '0.72rem', color: '#6B7280' }}>
+                              <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
                                 {tkt.user_phone || ''}
                               </div>
                             </td>
                           )}
 
                           <td>
-                            <div style={{ fontSize: '0.8rem', fontWeight: 500, color: '#374151' }}>
+                            <div style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-primary)' }}>
                               {tkt.assigned_to_name ? (
                                 <span style={{ color: '#047857', fontWeight: 600 }}>{tkt.assigned_to_name}</span>
                               ) : (
-                                <span style={{ color: '#9CA3AF', fontStyle: 'italic' }}>Pending Assignee</span>
+                                <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Pending Assignee</span>
                               )}
                             </div>
-                            <div style={{ fontSize: '0.7rem', color: '#9CA3AF' }}>
+                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                               Role:{' '}
                               {tkt.recipient_role === 'TUTOR'
                                 ? 'Tutor'
@@ -1026,7 +1027,7 @@ export const HelpView: React.FC = () => {
                             )}
                           </td>
 
-                          <td style={{ fontSize: '0.73rem', color: '#6B7280', whiteSpace: 'nowrap' }}>
+                          <td style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                             {new Date(tkt.created_at).toLocaleDateString(language === 'rw' ? 'rw-RW' : 'en-US')}
                           </td>
                         </tr>
@@ -1042,11 +1043,11 @@ export const HelpView: React.FC = () => {
           {selectedTicket && (
             <div
               style={{
-                backgroundColor: '#FFFFFF',
+                backgroundColor: 'var(--bg-surface)',
                 borderRadius: '12px',
-                border: '1px solid #E2E8F0',
-                borderLeft: '4px solid #0055A5',
-                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 16px -4px rgba(15, 23, 42, 0.03)',
+                border: '1px solid var(--border-subtle)',
+                borderLeft: '4px solid var(--primary)',
+                boxShadow: 'var(--shadow-sm)',
                 padding: '24px',
               }}
             >
@@ -1054,15 +1055,15 @@ export const HelpView: React.FC = () => {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0055A5', letterSpacing: '0.04em' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--primary)', letterSpacing: '0.04em' }}>
                       TICKET #{selectedTicket.id.slice(0, 8).toUpperCase()} • {selectedTicket.recipient_role}
                     </span>
                     {getPriorityBadge(selectedTicket.priority)}
                   </div>
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#1F2937', margin: '4px 0' }}>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', margin: '4px 0' }}>
                     {selectedTicket.subject}
                   </h3>
-                  <div style={{ fontSize: '0.76rem', color: '#6B7280', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                     <span>Student: <strong>{selectedTicket.user_name || 'Student'}</strong> ({selectedTicket.user_phone || 'N/A'})</span>
                     <span>Category: <strong>{selectedTicket.category}</strong></span>
                     <span>Created: <strong>{new Date(selectedTicket.created_at).toLocaleString()}</strong></span>
@@ -1072,8 +1073,8 @@ export const HelpView: React.FC = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   {getStatusBadge(selectedTicket.status)}
 
-                  {/* Admin or Assigned Tutor Action Buttons */}
-                  {(isTrainingAdmin || (isTutor && selectedTicket.assigned_to && String(selectedTicket.assigned_to) === String(user?.id))) && (
+                  {/* Admin or Assigned Staff Action Buttons */}
+                  {(isTrainingAdmin || ((isTutor || isBoardReviewer) && selectedTicket.assigned_to && String(selectedTicket.assigned_to) === String(user?.id))) && (
                     <div style={{ display: 'flex', gap: '6px' }}>
                       {isTrainingAdmin && (
                         <button
@@ -1105,8 +1106,8 @@ export const HelpView: React.FC = () => {
               <div
                 style={{
                   padding: '10px 14px',
-                  backgroundColor: '#F8FAFC',
-                  border: '1px solid #E2E8F0',
+                  backgroundColor: 'var(--bg-surface-elevated)',
+                  border: '1px solid var(--border-subtle)',
                   borderRadius: '3px',
                   fontSize: '0.78rem',
                   display: 'flex',
@@ -1117,17 +1118,17 @@ export const HelpView: React.FC = () => {
                 }}
               >
                 <div>
-                  <span style={{ color: '#6B7280' }}>Assigned To: </span>
-                  <strong style={{ color: selectedTicket.assigned_to_name ? '#047857' : '#9CA3AF' }}>
+                  <span style={{ color: 'var(--text-secondary)' }}>Assigned To: </span>
+                  <strong style={{ color: selectedTicket.assigned_to_name ? '#10B981' : 'var(--text-muted)' }}>
                     {selectedTicket.assigned_to_name || 'Not yet assigned (Training Admin Desk)'}
                   </strong>
                 </div>
                 {selectedTicket.forwarded_by_name && (
                   <div>
-                    <span style={{ color: '#6B7280' }}>Forwarded By: </span>
-                    <strong style={{ color: '#1D4ED8' }}>{selectedTicket.forwarded_by_name}</strong>
+                    <span style={{ color: 'var(--text-secondary)' }}>Forwarded By: </span>
+                    <strong style={{ color: 'var(--primary)' }}>{selectedTicket.forwarded_by_name}</strong>
                     {selectedTicket.forwarded_at && (
-                      <span style={{ color: '#9CA3AF', marginLeft: '4px' }}>
+                      <span style={{ color: 'var(--text-muted)', marginLeft: '4px' }}>
                         ({new Date(selectedTicket.forwarded_at).toLocaleDateString()})
                       </span>
                     )}
@@ -1137,26 +1138,26 @@ export const HelpView: React.FC = () => {
 
               {/* Internal Notes (Admin / Staff Only) */}
               {isTrainingAdmin && selectedTicket.internal_notes && (
-                <div style={{ padding: '10px 14px', backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '3px', marginBottom: '16px' }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#B45309', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '3px' }}>
+                <div style={{ padding: '10px 14px', backgroundColor: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.35)', borderRadius: '3px', marginBottom: '16px' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#D97706', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '3px' }}>
                     🔒 Internal Staff Notes
                   </div>
-                  <p style={{ fontSize: '0.82rem', color: '#92400E', margin: 0, lineHeight: 1.4 }}>
+                  <p style={{ fontSize: '0.82rem', color: 'var(--text-primary)', margin: 0, lineHeight: 1.4 }}>
                     {selectedTicket.internal_notes}
                   </p>
                 </div>
               )}
 
               {/* Original Inquiry Message */}
-              <div style={{ padding: '14px', backgroundColor: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '3px', marginBottom: '16px' }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4B5563', display: 'block', marginBottom: '6px' }}>
+              <div style={{ padding: '14px', backgroundColor: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)', borderRadius: '3px', marginBottom: '16px' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
                   {t('canvasHelp.yourRequest') || 'Inquiry Details from Student:'}
                 </span>
-                <p style={{ fontSize: '0.86rem', color: '#1F2937', lineHeight: 1.5, margin: 0, whiteSpace: 'pre-line' }}>
+                <p style={{ fontSize: '0.86rem', color: 'var(--text-primary)', lineHeight: 1.5, margin: 0, whiteSpace: 'pre-line' }}>
                   {selectedTicket.message}
                 </p>
                 {selectedTicket.attachment && (
-                  <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #E5E7EB' }}>
+                  <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
                     <a
                       href={selectedTicket.attachment}
                       target="_blank"
@@ -1167,9 +1168,9 @@ export const HelpView: React.FC = () => {
                         gap: '6px',
                         padding: '6px 12px',
                         borderRadius: '6px',
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#FFFFFF',
-                        color: '#0F172A',
+                        border: '1px solid var(--border-medium)',
+                        backgroundColor: 'var(--bg-surface)',
+                        color: 'var(--text-primary)',
                         fontSize: '0.8rem',
                         fontWeight: 600,
                         textDecoration: 'none',
@@ -1185,24 +1186,24 @@ export const HelpView: React.FC = () => {
 
               {/* Academy Staff Response */}
               {selectedTicket.response ? (
-                <div style={{ padding: '14px', backgroundColor: '#F0FFF4', border: '1px solid #C6F6D5', borderRadius: '3px', marginBottom: '16px' }}>
+                <div style={{ padding: '14px', backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '3px', marginBottom: '16px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                    <CheckCircle2 size={16} color="#058728" />
-                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#22543D' }}>
+                    <CheckCircle2 size={16} color="#10B981" />
+                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#10B981' }}>
                       {t('canvasHelp.responseFrom', { name: selectedTicket.assigned_to_name || 'Training Administration' }) || `Response from ${selectedTicket.assigned_to_name || 'Academy Staff'}:`}
                     </span>
                     {selectedTicket.resolved_at && (
-                      <span style={{ fontSize: '0.72rem', color: '#047857', marginLeft: 'auto' }}>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginLeft: 'auto' }}>
                         {new Date(selectedTicket.resolved_at).toLocaleString()}
                       </span>
                     )}
                   </div>
-                  <p style={{ fontSize: '0.86rem', color: '#166534', lineHeight: 1.5, margin: 0, whiteSpace: 'pre-line' }}>
+                  <p style={{ fontSize: '0.86rem', color: 'var(--text-primary)', lineHeight: 1.5, margin: 0, whiteSpace: 'pre-line' }}>
                     {selectedTicket.response}
                   </p>
                 </div>
               ) : (
-                <div style={{ padding: '12px', backgroundColor: '#F9FAFB', border: '1px dashed #D1D5DB', borderRadius: '3px', marginBottom: '16px', textAlign: 'center', color: '#6B7280', fontSize: '0.82rem' }}>
+                <div style={{ padding: '12px', backgroundColor: 'var(--bg-surface-elevated)', border: '1px dashed var(--border-medium)', borderRadius: '3px', marginBottom: '16px', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.82rem' }}>
                   {t('canvasHelp.pendingReview') || 'This ticket is currently queued with staff. A response will appear here once handled.'}
                 </div>
               )}
@@ -1214,14 +1215,14 @@ export const HelpView: React.FC = () => {
                     marginTop: '20px',
                     padding: '16px',
                     borderRadius: '4px',
-                    backgroundColor: selectedTicket.feedback_submitted_at ? '#F8FAFC' : '#EFF6FF',
-                    border: selectedTicket.feedback_submitted_at ? '1px solid #E2E8F0' : '2px solid #3B82F6',
+                    backgroundColor: 'var(--bg-surface-elevated)',
+                    border: selectedTicket.feedback_submitted_at ? '1px solid var(--border-subtle)' : '2px solid var(--primary)',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Sparkles size={18} color="#2563EB" />
-                      <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#1E3A8A', margin: 0 }}>
+                      <Sparkles size={18} color="var(--primary)" />
+                      <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                         {t('canvasHelp.feedbackTitle') || 'Resolution Feedback & Student Satisfaction'}
                       </h4>
                     </div>
@@ -1279,7 +1280,7 @@ export const HelpView: React.FC = () => {
                       </div>
 
                       {selectedTicket.feedback_notes && (
-                        <div style={{ fontSize: '0.82rem', color: '#4B5563', backgroundColor: '#FFFFFF', padding: '8px 12px', border: '1px solid #E5E7EB', borderRadius: '3px', marginTop: '4px' }}>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--text-primary)', backgroundColor: 'var(--bg-surface)', padding: '8px 12px', border: '1px solid var(--border-subtle)', borderRadius: '3px', marginTop: '4px' }}>
                           <strong>Notes:</strong> {selectedTicket.feedback_notes}
                         </div>
                       )}
@@ -1287,12 +1288,12 @@ export const HelpView: React.FC = () => {
                   ) : !isTrainingAdmin && String(selectedTicket.user) === String(user?.id) ? (
                     /* Interactive Feedback Form Triggered for the Student */
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                      <p style={{ fontSize: '0.83rem', color: '#1E40AF', margin: 0, lineHeight: 1.4 }}>
+                      <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
                         {t('canvasHelp.feedbackPrompt') || 'The support team has addressed your ticket. Please let us know if your inquiry is resolved:'}
                       </p>
 
                       {feedbackError && (
-                        <div style={{ padding: '8px 12px', backgroundColor: '#FEE2E2', color: '#991B1B', borderRadius: '3px', fontSize: '0.8rem' }}>
+                        <div style={{ padding: '8px 12px', backgroundColor: 'rgba(239, 68, 68, 0.14)', color: '#EF4444', borderRadius: '3px', fontSize: '0.8rem' }}>
                           {feedbackError}
                         </div>
                       )}
@@ -1300,7 +1301,7 @@ export const HelpView: React.FC = () => {
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                         {/* 1. Solved vs Unsolved */}
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#374151', marginBottom: '6px' }}>
+                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '6px' }}>
                             1. Did this resolve your issue?
                           </label>
                           <div style={{ display: 'flex', gap: '8px' }}>
@@ -1313,9 +1314,9 @@ export const HelpView: React.FC = () => {
                                 fontSize: '0.82rem',
                                 fontWeight: 700,
                                 borderRadius: '3px',
-                                border: feedbackResolution === 'SOLVED' ? '2px solid #059669' : '1px solid #D1D5DB',
-                                backgroundColor: feedbackResolution === 'SOLVED' ? '#ECFDF5' : '#FFFFFF',
-                                color: feedbackResolution === 'SOLVED' ? '#047857' : '#4B5563',
+                                border: feedbackResolution === 'SOLVED' ? '2px solid #059669' : '1px solid var(--border-medium)',
+                                backgroundColor: feedbackResolution === 'SOLVED' ? 'rgba(16, 185, 129, 0.15)' : 'var(--bg-surface)',
+                                color: feedbackResolution === 'SOLVED' ? '#10B981' : 'var(--text-secondary)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -1336,9 +1337,9 @@ export const HelpView: React.FC = () => {
                                 fontSize: '0.82rem',
                                 fontWeight: 700,
                                 borderRadius: '3px',
-                                border: feedbackResolution === 'UNSOLVED' ? '2px solid #DC2626' : '1px solid #D1D5DB',
-                                backgroundColor: feedbackResolution === 'UNSOLVED' ? '#FEF2F2' : '#FFFFFF',
-                                color: feedbackResolution === 'UNSOLVED' ? '#B91C1C' : '#4B5563',
+                                border: feedbackResolution === 'UNSOLVED' ? '2px solid #DC2626' : '1px solid var(--border-medium)',
+                                backgroundColor: feedbackResolution === 'UNSOLVED' ? 'rgba(239, 68, 68, 0.15)' : 'var(--bg-surface)',
+                                color: feedbackResolution === 'UNSOLVED' ? '#EF4444' : 'var(--text-secondary)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -1354,7 +1355,7 @@ export const HelpView: React.FC = () => {
 
                         {/* 2. Like vs Dislike */}
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#374151', marginBottom: '6px' }}>
+                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '6px' }}>
                             2. Rate your support experience:
                           </label>
                           <div style={{ display: 'flex', gap: '8px' }}>
@@ -1367,9 +1368,9 @@ export const HelpView: React.FC = () => {
                                 fontSize: '0.82rem',
                                 fontWeight: 700,
                                 borderRadius: '3px',
-                                border: feedbackRating === 'LIKE' ? '2px solid #2563EB' : '1px solid #D1D5DB',
-                                backgroundColor: feedbackRating === 'LIKE' ? '#EFF6FF' : '#FFFFFF',
-                                color: feedbackRating === 'LIKE' ? '#1D4ED8' : '#4B5563',
+                                border: feedbackRating === 'LIKE' ? '2px solid var(--primary)' : '1px solid var(--border-medium)',
+                                backgroundColor: feedbackRating === 'LIKE' ? 'var(--primary-glow)' : 'var(--bg-surface)',
+                                color: feedbackRating === 'LIKE' ? 'var(--primary)' : 'var(--text-secondary)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -1390,9 +1391,9 @@ export const HelpView: React.FC = () => {
                                 fontSize: '0.82rem',
                                 fontWeight: 700,
                                 borderRadius: '3px',
-                                border: feedbackRating === 'DISLIKE' ? '2px solid #DC2626' : '1px solid #D1D5DB',
-                                backgroundColor: feedbackRating === 'DISLIKE' ? '#FEF2F2' : '#FFFFFF',
-                                color: feedbackRating === 'DISLIKE' ? '#B91C1C' : '#4B5563',
+                                border: feedbackRating === 'DISLIKE' ? '2px solid #DC2626' : '1px solid var(--border-medium)',
+                                backgroundColor: feedbackRating === 'DISLIKE' ? 'rgba(239, 68, 68, 0.15)' : 'var(--bg-surface)',
+                                color: feedbackRating === 'DISLIKE' ? '#EF4444' : 'var(--text-secondary)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -1408,7 +1409,7 @@ export const HelpView: React.FC = () => {
                       </div>
 
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
                           Optional Feedback Notes:
                         </label>
                         <input
@@ -1463,18 +1464,18 @@ export const HelpView: React.FC = () => {
               {/* Quick Help Guidelines / Announcements */}
               <div
                 style={{
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: 'var(--bg-surface)',
                   borderRadius: '12px',
-                  border: '1px solid #E2E8F0',
-                  boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+                  border: '1px solid var(--border-subtle)',
+                  boxShadow: 'var(--shadow-sm)',
                   overflow: 'hidden',
                 }}
               >
                 <div
                   style={{
                     padding: '14px 18px',
-                    borderBottom: '1px solid #E2E8F0',
-                    backgroundColor: '#F8FAFC',
+                    borderBottom: '1px solid var(--border-subtle)',
+                    backgroundColor: 'var(--bg-surface-elevated)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -1482,8 +1483,8 @@ export const HelpView: React.FC = () => {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Shield size={16} color="#0055A5" />
-                    <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A', fontFamily: "'Outfit', sans-serif" }}>
+                    <Shield size={16} color="var(--primary)" />
+                    <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)', fontFamily: "'Outfit', sans-serif" }}>
                       {t('canvasHelp.systemBulletins') || 'Announcements'}
                     </span>
                   </div>
@@ -1510,7 +1511,7 @@ export const HelpView: React.FC = () => {
 
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   {announcements.length === 0 ? (
-                    <div style={{ padding: '24px', textAlign: 'center', color: '#9CA3AF', fontSize: '0.82rem' }}>
+                    <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
                       No announcements or platform updates at this time.
                     </div>
                   ) : (
@@ -1521,8 +1522,8 @@ export const HelpView: React.FC = () => {
                           key={ann.id}
                           style={{
                             padding: '14px 16px',
-                            borderBottom: '1px solid #F0F0F0',
-                            backgroundColor: ann.is_pinned ? '#FFFDF0' : '#FFFFFF',
+                            borderBottom: '1px solid var(--border-subtle)',
+                            backgroundColor: ann.is_pinned ? 'var(--bg-surface-elevated)' : 'var(--bg-surface)',
                           }}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px', gap: '8px' }}>
@@ -1567,13 +1568,13 @@ export const HelpView: React.FC = () => {
                               </button>
                             )}
                           </div>
-                          <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1F2937', margin: '0 0 4px 0', lineHeight: 1.3 }}>
+                          <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 4px 0', lineHeight: 1.3 }}>
                             {ann.title}
                           </h4>
-                          <div style={{ fontSize: '0.72rem', color: '#6B7280', marginBottom: '6px' }}>
+                          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '6px' }}>
                             {t('canvasHelp.postedBy', { author: ann.author_name || ann.author, date: ann.date }) || `Posted by ${ann.author_name || ann.author} • ${ann.date}`}
                           </div>
-                          <p style={{ fontSize: '0.8rem', color: '#4B5563', lineHeight: 1.4, margin: 0, whiteSpace: 'pre-line' }}>
+                          <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4, margin: 0, whiteSpace: 'pre-line' }}>
                             {ann.content}
                           </p>
                         </div>
@@ -1586,21 +1587,21 @@ export const HelpView: React.FC = () => {
               {/* Quick FAQ & Response Policy */}
               <div
                 style={{
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: 'var(--bg-surface)',
                   borderRadius: '12px',
-                  border: '1px solid #E2E8F0',
-                  boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+                  border: '1px solid var(--border-subtle)',
+                  boxShadow: 'var(--shadow-sm)',
                   padding: '18px 20px',
                 }}
               >
-                <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0F172A', margin: '0 0 10px 0', display: 'flex', alignItems: 'center', gap: '8px', fontFamily: "'Outfit', sans-serif" }}>
-                  <HelpCircle size={16} color="#0055A5" />
+                <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 10px 0', display: 'flex', alignItems: 'center', gap: '8px', fontFamily: "'Outfit', sans-serif" }}>
+                  <HelpCircle size={16} color="var(--primary)" />
                   {t('studentPortal.support.protocolTitle')}
                 </h4>
-                <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.78rem', color: '#64748B', lineHeight: 1.6 }}>
-                  <li><strong style={{ color: '#334155' }}>{t('studentPortal.support.protocolUrgentLabel')}</strong> {t('studentPortal.support.protocolUrgentDesc')}</li>
-                  <li><strong style={{ color: '#334155' }}>{t('studentPortal.support.protocolContentLabel')}</strong> {t('studentPortal.support.protocolContentDesc')}</li>
-                  <li><strong style={{ color: '#334155' }}>{t('studentPortal.support.protocolFeedbackLabel')}</strong> {t('studentPortal.support.protocolFeedbackDesc')}</li>
+                <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                  <li><strong style={{ color: 'var(--text-primary)' }}>{t('studentPortal.support.protocolUrgentLabel')}</strong> {t('studentPortal.support.protocolUrgentDesc')}</li>
+                  <li><strong style={{ color: 'var(--text-primary)' }}>{t('studentPortal.support.protocolContentLabel')}</strong> {t('studentPortal.support.protocolContentDesc')}</li>
+                  <li><strong style={{ color: 'var(--text-primary)' }}>{t('studentPortal.support.protocolFeedbackLabel')}</strong> {t('studentPortal.support.protocolFeedbackDesc')}</li>
                 </ul>
               </div>
             </div>
@@ -1644,36 +1645,37 @@ export const HelpView: React.FC = () => {
               width: '100%',
               maxWidth: '520px',
               padding: '24px',
-              backgroundColor: '#FFFFFF',
+              backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
               borderRadius: '4px',
-              boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
+              boxShadow: 'var(--shadow-lg)',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0055A5' }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--primary)' }}>
                 {t('canvasHelp.forwardModalTitle') || 'Forward Ticket to Staff / Tutor'}
               </h3>
               <button
                 onClick={() => setShowForwardModal(false)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#6B7280', fontSize: '1.1rem' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '1.1rem' }}
               >
                 ✕
               </button>
             </div>
 
-            <p style={{ fontSize: '0.83rem', color: '#4B5563', marginTop: 0, marginBottom: '16px' }}>
+            <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', marginTop: 0, marginBottom: '16px' }}>
               Forwarding ticket <strong>#{selectedTicket.id.slice(0, 8)}</strong> from student <strong>{selectedTicket.user_name || selectedTicket.user_phone}</strong>:
             </p>
 
             {forwardError && (
-              <div style={{ padding: '8px 12px', backgroundColor: '#FEE2E2', color: '#991B1B', borderRadius: '3px', fontSize: '0.8rem', marginBottom: '12px' }}>
+              <div style={{ padding: '8px 12px', backgroundColor: 'rgba(239, 68, 68, 0.14)', color: '#EF4444', borderRadius: '3px', fontSize: '0.8rem', marginBottom: '12px' }}>
                 {forwardError}
               </div>
             )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
                   {t('canvasHelp.forwardSelectUser') || 'Select Assignee (Tutor / Specialist)'}:
                 </label>
                 <select
@@ -1692,7 +1694,7 @@ export const HelpView: React.FC = () => {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
                   Internal Instructions / Handover Notes:
                 </label>
                 <textarea
@@ -1752,32 +1754,33 @@ export const HelpView: React.FC = () => {
               width: '100%',
               maxWidth: '560px',
               padding: '24px',
-              backgroundColor: '#FFFFFF',
+              backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
               borderRadius: '4px',
-              boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
+              boxShadow: 'var(--shadow-lg)',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0055A5' }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--primary)' }}>
                 {t('canvasHelp.updateStatusModalTitle') || 'Update Status & Resolution Response'}
               </h3>
               <button
                 onClick={() => setShowStatusModal(false)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#6B7280', fontSize: '1.1rem' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '1.1rem' }}
               >
                 ✕
               </button>
             </div>
 
             {statusError && (
-              <div style={{ padding: '8px 12px', backgroundColor: '#FEE2E2', color: '#991B1B', borderRadius: '3px', fontSize: '0.8rem', marginBottom: '12px' }}>
+              <div style={{ padding: '8px 12px', backgroundColor: 'rgba(239, 68, 68, 0.14)', color: '#EF4444', borderRadius: '3px', fontSize: '0.8rem', marginBottom: '12px' }}>
                 {statusError}
               </div>
             )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
                   {t('canvasHelp.newStatus') || 'Ticket Status'}:
                 </label>
                 <select
@@ -1801,7 +1804,7 @@ export const HelpView: React.FC = () => {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
                   {t('canvasHelp.responseMessage') || 'Resolution Response (Visible to Student)'}:
                 </label>
                 <textarea
@@ -1815,7 +1818,7 @@ export const HelpView: React.FC = () => {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
                   Internal Staff Notes (Optional):
                 </label>
                 <input

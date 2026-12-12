@@ -10,7 +10,7 @@ export const CandidateExamPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const isStudent = user?.role === 'STUDENT' && (Boolean(examId) || !searchParams.get('phone'));
+  const isStudent = user?.role === 'STUDENT';
 
   const handleClose = (sessionItem?: CandidateSessionItem | null) => {
     if (isStudent) {

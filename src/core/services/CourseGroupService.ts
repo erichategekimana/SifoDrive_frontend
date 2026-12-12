@@ -182,10 +182,10 @@ export class CourseGroupService {
    * Join or leave a study group.
    */
   public async toggleJoinGroup(groupId: string): Promise<{ is_member: boolean; members_count: number }> {
-    const res = await this.http.post<{ data: { is_member: boolean; members_count: number } }>(
+    const res = await this.http.post<{ data: { is_member: boolean; members_count: number } } | { is_member: boolean; members_count: number }>(
       ApiEndpoints.LMS.COURSE_GROUP_TOGGLE_JOIN(groupId)
     );
-    return res.data;
+    return (res && typeof res === 'object' && 'data' in res) ? res.data : res;
   }
 
   /**

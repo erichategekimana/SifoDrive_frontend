@@ -98,6 +98,12 @@ export const ExamReviewPage: React.FC = () => {
 
   const score = session?.score ?? 0;
   const totalQuestions = session?.total_questions || session?.questions?.length || 20;
+  const resultsPending =
+    Boolean(session) &&
+    ((session as any).results_available === false ||
+      (Boolean(session?.status) &&
+        !['PUBLISHED', 'COMPLETED'].includes(String(session?.status)) &&
+        !(session as any)?.is_published));
 
   // Candidate Name & Phone
   const rawPhone = session?.candidate_phone || phoneParam || (session as any)?.student_id || '';
@@ -393,7 +399,7 @@ export const ExamReviewPage: React.FC = () => {
           <div style={{ fontSize: '1rem', color: '#111827', lineHeight: 1.6 }}>
             <span style={{ fontWeight: 700, color: '#111827' }}>{`${t('examLifecycle.review.scoreLabel')}: `}</span>
             <span style={{ fontWeight: 400, color: '#374151' }}>
-              {score} / {totalQuestions}
+              {resultsPending ? 'Pending Review' : `${score} / ${totalQuestions}`}
             </span>
           </div>
 
@@ -405,6 +411,11 @@ export const ExamReviewPage: React.FC = () => {
         </div>
 
         {/* ── QUESTIONS AND INDENTED ANSWERS (No Containers) ── */}
+        {resultsPending ? (
+          <div style={{ padding: '24px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0', color: '#334155', fontSize: '0.95rem' }}>
+            Your examination is currently under review. Scores and answer keys will be visible once published.
+          </div>
+        ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
           {questions.map((q) => {
             const selected = (q.selected_option || '').trim().toUpperCase();
@@ -601,6 +612,7 @@ export const ExamReviewPage: React.FC = () => {
             );
           })}
         </div>
+        )}
       </main>
     </div>
   );

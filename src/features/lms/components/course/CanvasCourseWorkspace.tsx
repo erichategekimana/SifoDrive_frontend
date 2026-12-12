@@ -151,12 +151,28 @@ export const CanvasCourseWorkspace: React.FC<CanvasCourseWorkspaceProps> = ({
     showToastError,
   });
 
+  // Track in-session lesson completions so progress updates immediately
+  const [completedLessonIds, setCompletedLessonIds] = useState<Record<string, boolean>>({});
+
   // Calculate modules and lesson completion progress
   const allModules = course.modules || [];
   const modules = isTutor ? allModules : allModules.filter((m) => !m.isLocked);
   const totalLessons = modules.reduce((sum, m) => sum + (m.lessons?.length || 0), 0);
-  const completedLessons = modules.reduce((sum, m) => sum + (m.completedLessonsCount || 0), 0);
+  const completedLessons = modules.reduce((sum, m) => {
+    const lessons = m.lessons || [];
+    return sum + lessons.filter((l: any) => l.isCompleted || completedLessonIds[l.id]).length;
+  }, 0);
   const courseProgress = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+
+  const handleLessonCompleted = (lessonId: string) => {
+    setCompletedLessonIds((prev) => ({ ...prev, [lessonId]: true }));
+    for (const m of allModules) {
+      const target = m.lessons?.find((l: any) => l.id === lessonId);
+      if (target) {
+        target.isCompleted = true;
+      }
+    }
+  };
 
   // Sync state with URL params
   useEffect(() => {
@@ -518,6 +534,7 @@ export const CanvasCourseWorkspace: React.FC<CanvasCourseWorkspaceProps> = ({
                   onToggleModule={toggleModule}
                   onOpenLesson={handleOpenLesson}
                   onCloseLesson={handleCloseLesson}
+                  onLessonCompleted={handleLessonCompleted}
                   onToggleModuleLock={handleToggleModuleLock}
                 />
               )}

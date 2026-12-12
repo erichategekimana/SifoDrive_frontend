@@ -409,8 +409,48 @@ export const InspectSessionModal: React.FC<InspectSessionModalProps> = ({
                   {(() => {
                     const events = (inspectDetail as any).proctoring_events || [];
                     const snapshots = events.filter((e: any) => Boolean(e.snapshot_image));
+                    const audioClips = events.filter(
+                      (e: any) => e.media_file && ['INITIAL_AUDIO', 'TAB_SWITCH_AUDIO'].includes(String(e.event_type || '').toUpperCase())
+                    );
+                    const videoClips = events.filter(
+                      (e: any) => e.media_file && String(e.event_type || '').toUpperCase() === 'IDLE_VIDEO'
+                    );
                     return (
                       <>
+                        {audioClips.length > 0 && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                              Audio Clips ({audioClips.length})
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
+                              {audioClips.map((clip: any, idx: number) => (
+                                <div key={clip.id || idx} style={{ padding: '6px 8px', borderRadius: '6px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+                                  <div style={{ fontSize: '0.7rem', fontWeight: 700, color: clip.is_violation ? '#EF4444' : 'var(--text-primary)', marginBottom: '4px' }}>
+                                    {String(clip.event_type || '').replace(/_/g, ' ')} • {clip.created_at ? new Date(clip.created_at).toLocaleTimeString() : ''}
+                                  </div>
+                                  <audio controls preload="none" src={clip.media_file} style={{ width: '100%', height: '28px' }} />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {videoClips.length > 0 && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#F59E0B' }}>
+                              Idle Videos ({videoClips.length})
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
+                              {videoClips.map((clip: any, idx: number) => (
+                                <div key={clip.id || idx} style={{ padding: '6px', borderRadius: '6px', background: 'var(--bg-surface)', border: '1px solid rgba(245, 158, 11, 0.35)' }}>
+                                  <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#F59E0B', marginBottom: '4px' }}>
+                                    Attention • {clip.created_at ? new Date(clip.created_at).toLocaleTimeString() : ''}
+                                  </div>
+                                  <video controls preload="none" src={clip.media_file} style={{ width: '100%', maxHeight: '120px', borderRadius: '4px', background: '#000' }} />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                         {snapshots.length > 0 && (
                           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                             {snapshots.slice(0, 8).map((snap: any, sIdx: number) => (
@@ -445,12 +485,16 @@ export const InspectSessionModal: React.FC<InspectSessionModalProps> = ({
                           </div>
                         ) : (
                           <div style={{ maxHeight: '110px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                            {events.map((evt: any, eIdx: number) => (
+                            {events.map((evt: any, eIdx: number) => {
+                              const sev = String(evt?.severity || (evt?.is_violation ? 'FLAG' : 'INFO')).toUpperCase();
+                              const isAttn = sev === 'ATTENTION';
+                              const isFlag = sev === 'FLAG' || evt?.is_violation;
+                              return (
                               <div
                                 key={evt.id || eIdx}
                                 style={{
-                                  background: evt.is_violation ? 'rgba(209, 56, 56, 0.08)' : 'rgba(0, 85, 165, 0.05)',
-                                  borderLeft: evt.is_violation ? '3px solid #d13838' : '3px solid #0055A5',
+                                  background: isFlag ? 'rgba(209, 56, 56, 0.08)' : isAttn ? 'rgba(245, 158, 11, 0.08)' : 'rgba(0, 85, 165, 0.05)',
+                                  borderLeft: isFlag ? '3px solid #d13838' : isAttn ? '3px solid #F59E0B' : '3px solid #0055A5',
                                   padding: '4px 8px',
                                   borderRadius: '4px',
                                   fontSize: '0.74rem',
@@ -460,13 +504,14 @@ export const InspectSessionModal: React.FC<InspectSessionModalProps> = ({
                                 }}
                               >
                                 <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                                  {String(evt.event_type || '').replace(/_/g, ' ')} {evt.is_violation ? '(Flag)' : ''}
+                                  {String(evt.event_type || '').replace(/_/g, ' ')} {isFlag ? '(Flag)' : isAttn ? '(Attention)' : ''}
                                 </span>
                                 <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>
                                   {evt.created_at ? new Date(evt.created_at).toLocaleTimeString() : ''}
                                 </span>
                               </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         )}
                       </>

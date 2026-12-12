@@ -76,7 +76,7 @@ export class LmsService {
    */
   public async markLessonComplete(lessonId: string): Promise<void> {
     logger.info(`Marking lesson ${lessonId} as complete`);
-    await this.http.post(ApiEndpoints.LMS.PROGRESS_COMPLETE, { lesson: lessonId });
+    await this.http.post(ApiEndpoints.LMS.PROGRESS_COMPLETE, { lesson_id: lessonId });
     ResponseCache.getInstance().invalidate('lms:course');
   }
 
@@ -99,11 +99,11 @@ export class LmsService {
       return await this.http.get<ProgressSummaryDTO>(ApiEndpoints.LMS.PROGRESS_SUMMARY);
     } catch {
       return {
-        total_lessons: 15,
-        completed_lessons: 4,
-        progress_percentage: 27,
-        quizzes_taken: 2,
-        average_quiz_score: 85,
+        total_lessons: 0,
+        completed_lessons: 0,
+        progress_percentage: 0,
+        quizzes_taken: 0,
+        average_quiz_score: 0,
       };
     }
   }

@@ -42,7 +42,7 @@ import { Course } from '../../core/models/Course';
 
 export const StudentCanvasDashboard: React.FC = () => {
   const { user } = useAuth();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const navigate = useNavigate();
 
   const [eligibility, setEligibility] = useState<ExamEligibilityDTO | null>(null);
@@ -607,7 +607,7 @@ export const StudentCanvasDashboard: React.FC = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <Award size={22} color="#38bdf8" />
                   <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: '#ffffff' }}>
-                    Official Driving Theory Examinations
+                    {t('studentPortal.officialExam.sectionTitle')}
                   </h2>
                 </div>
                 <span
@@ -620,14 +620,26 @@ export const StudentCanvasDashboard: React.FC = () => {
                     fontWeight: 700,
                   }}
                 >
-                  Cohort Accreditation
+                  {t('studentPortal.officialExam.cohortBadge')}
                 </span>
               </div>
 
               {officialExams.map((exam) => {
                 const attemptStatus = exam.attempt?.status || 'NOT_STARTED';
-                const isCompleted = ['BOARD_REVIEW', 'TRAINING_REVIEW', 'SYSTEM_REVIEW', 'APPROVED', 'PUBLISHED', 'REJECTED'].includes(attemptStatus);
+                const isCompleted = ['SUBMITTED', 'BOARD_REVIEW', 'FLAGGED', 'TRAINING_REVIEW', 'SYSTEM_REVIEW', 'APPROVED', 'PUBLISHED', 'REJECTED'].includes(attemptStatus);
                 const isRunning = attemptStatus === 'ACTIVE';
+                const elig = (exam as any).eligibility;
+                const localizedReasons: string[] = [];
+                if (elig && !elig.eligible && elig.criteria) {
+                  if (!elig.criteria.tuition_paid) localizedReasons.push(t('studentPortal.officialExam.reqTuition'));
+                  if (elig.criteria.attendance_rate < 0.75) {
+                    localizedReasons.push(t('studentPortal.officialExam.reqAttendance', { rate: Math.round(elig.criteria.attendance_rate * 100) }));
+                  }
+                  if (elig.criteria.module_completion < 1) {
+                    localizedReasons.push(t('studentPortal.officialExam.reqModules', { rate: Math.round(elig.criteria.module_completion * 100) }));
+                  }
+                }
+                const displayReasons = localizedReasons.length > 0 ? localizedReasons : (elig?.reasons || []);
 
                 return (
                   <div
@@ -645,30 +657,42 @@ export const StudentCanvasDashboard: React.FC = () => {
                     }}
                   >
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontWeight: 800, fontSize: '1.05rem', color: '#ffffff' }}>{exam.title}</span>
-                        <span
-                          style={{
-                            background: exam.window_status === 'OPEN' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(234, 179, 8, 0.15)',
-                            color: exam.window_status === 'OPEN' ? '#10b981' : '#facc15',
-                            padding: '2px 8px',
-                            borderRadius: '6px',
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                          }}
-                        >
-                          Window: {exam.window_status}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span style={{ fontWeight: 800, fontSize: '1.05rem', color: '#ffffff' }}>
+                          {language === 'rw' && (exam as any).title_kinyarwanda ? (exam as any).title_kinyarwanda : exam.title}
                         </span>
+                        {exam.window_status !== 'OPEN' && (
+                          <span
+                            style={{
+                              background: exam.window_status === 'CLOSED' ? 'rgba(239, 68, 68, 0.16)' : 'rgba(234, 179, 8, 0.15)',
+                              color: exam.window_status === 'CLOSED' ? '#fca5a5' : '#facc15',
+                              padding: '2px 8px',
+                              borderRadius: '6px',
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                            }}
+                          >
+                            {exam.window_status === 'UPCOMING'
+                              ? t('studentPortal.officialExam.windowUpcoming')
+                              : t('studentPortal.officialExam.windowClosed')}
+                          </span>
+                        )}
                       </div>
                       <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
-                        {exam.open_date ? `Open: ${new Date(exam.open_date).toLocaleDateString()}` : 'Open now'}
-                        {exam.due_date ? ` • Due: ${new Date(exam.due_date).toLocaleDateString()}` : ''}
-                        {exam.closing_date ? ` • Closes: ${new Date(exam.closing_date).toLocaleDateString()}` : ''}
-                        {' • 20 Questions • 20 Min Countdown • 1 Attempt'}
+                        {exam.open_date
+                          ? t('studentPortal.officialExam.openLabel', { date: new Date(exam.open_date).toLocaleDateString() })
+                          : t('studentPortal.officialExam.openNow')}
+                        {exam.closing_date
+                          ? ` • ${t('studentPortal.officialExam.closesLabel', { date: new Date(exam.closing_date).toLocaleDateString() })}`
+                          : ''}
+                        {` • ${t('studentPortal.officialExam.metaSummary')}`}
                       </div>
-                      {exam.instructions && (
-                        <div style={{ fontSize: '0.8rem', color: '#cbd5e1', marginTop: '4px', maxWidth: '650px' }}>
-                          {exam.instructions}
+                      <div style={{ fontSize: '0.8rem', color: '#cbd5e1', marginTop: '4px', maxWidth: '650px' }}>
+                        {t('studentPortal.officialExam.proctoringSummary')}
+                      </div>
+                      {elig && !elig.eligible && displayReasons.length > 0 && (
+                        <div style={{ fontSize: '0.78rem', color: '#fbbf24', marginTop: '6px', maxWidth: '650px', fontWeight: 600 }}>
+                          {displayReasons.join(' • ')}
                         </div>
                       )}
                     </div>
@@ -676,21 +700,42 @@ export const StudentCanvasDashboard: React.FC = () => {
                     <div>
                       {isCompleted ? (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                          <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontSize: '1.05rem', fontWeight: 800, color: exam.attempt?.passed ? '#10b981' : '#ef4444' }}>
-                              Score: {exam.attempt?.score} / 20
+                          {attemptStatus === 'PUBLISHED' ? (
+                            <>
+                              <div style={{ textAlign: 'right' }}>
+                                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: exam.attempt?.passed ? '#10b981' : '#ef4444' }}>
+                                  {t('studentPortal.officialExam.scoreLabel', { score: exam.attempt?.score ?? 0 })}
+                                </div>
+                                <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                                  {t('studentPortal.officialExam.publishedLabel')}
+                                </div>
+                              </div>
+                              <button
+                                onClick={() => navigate(`/examinations/session/${exam.attempt?.attempt_id}`)}
+                                className="btn btn-secondary btn-sm"
+                                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                              >
+                                <Eye size={14} /> {t('studentPortal.officialExam.reviewBtn')}
+                              </button>
+                            </>
+                          ) : (
+                            <div style={{ textAlign: 'right' }}>
+                              <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#38bdf8' }}>
+                                {attemptStatus === 'BOARD_REVIEW' || attemptStatus === 'SUBMITTED' || attemptStatus === 'FLAGGED'
+                                  ? t('studentPortal.officialExam.inBoardReview')
+                                  : attemptStatus === 'TRAINING_REVIEW'
+                                  ? t('studentPortal.officialExam.inTrainingReview')
+                                  : attemptStatus === 'SYSTEM_REVIEW'
+                                  ? t('studentPortal.officialExam.inSystemReview')
+                                  : attemptStatus === 'REJECTED'
+                                  ? t('studentPortal.officialExam.disqualified')
+                                  : t('studentPortal.officialExam.underReview')}
+                              </div>
+                              <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                                {t('studentPortal.officialExam.resultsWithheld')}
+                              </div>
                             </div>
-                            <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-                              {attemptStatus === 'BOARD_REVIEW' ? 'In Board Review' : attemptStatus}
-                            </div>
-                          </div>
-                          <button
-                            onClick={() => navigate(`/examinations/session/${exam.attempt?.attempt_id}`)}
-                            className="btn btn-secondary btn-sm"
-                            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-                          >
-                            <Eye size={14} /> Review Answers
-                          </button>
+                          )}
                         </div>
                       ) : isRunning ? (
                         <button
@@ -698,7 +743,7 @@ export const StudentCanvasDashboard: React.FC = () => {
                           className="btn btn-primary btn-md"
                           style={{ background: '#38bdf8', borderColor: '#38bdf8', color: '#0f172a', fontWeight: 800 }}
                         >
-                          Resume Active Exam
+                          {t('studentPortal.officialExam.resumeBtn')}
                         </button>
                       ) : (
                         <button
@@ -706,16 +751,28 @@ export const StudentCanvasDashboard: React.FC = () => {
                           disabled={!exam.can_start}
                           className="btn btn-primary btn-md"
                           style={{
-                            background: exam.can_start ? 'linear-gradient(135deg, #0374b5 0%, #003366 100%)' : 'rgba(255, 255, 255, 0.08)',
-                            borderColor: exam.can_start ? '#0374b5' : 'transparent',
-                            color: exam.can_start ? '#ffffff' : '#64748b',
+                            background: exam.can_start
+                              ? 'linear-gradient(135deg, #0374b5 0%, #003366 100%)'
+                              : 'rgba(255, 255, 255, 0.14)',
+                            border: exam.can_start
+                              ? '1px solid #0374b5'
+                              : '1px solid rgba(255, 255, 255, 0.25)',
+                            color: exam.can_start ? '#ffffff' : '#e2e8f0',
                             fontWeight: 800,
                             display: 'flex',
                             alignItems: 'center',
                             gap: '6px',
+                            cursor: exam.can_start ? 'pointer' : 'not-allowed',
                           }}
                         >
-                          <Play size={16} /> Start Proctored Exam
+                          <Play size={16} />{' '}
+                          {exam.window_status === 'CLOSED'
+                            ? t('studentPortal.officialExam.examClosed')
+                            : exam.window_status === 'UPCOMING'
+                            ? t('studentPortal.officialExam.examUpcoming')
+                            : elig && !elig.eligible
+                            ? t('studentPortal.officialExam.requirementsNotMet')
+                            : t('studentPortal.officialExam.startBtn')}
                         </button>
                       )}
                     </div>

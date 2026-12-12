@@ -102,9 +102,12 @@ export const SystemAdminRoute: React.FC = () => {
     );
   }
 
-  // Board Reviewer is restricted exclusively to /admin/examinations
-  if (user.isBoardReviewer() && !location.pathname.startsWith('/admin/examinations')) {
-    return <Navigate to="/admin/examinations" replace />;
+  // Board Reviewer is restricted to exam analytics & examinations under /admin/*
+  const boardAllowed =
+    location.pathname.startsWith('/admin/exam-analytics') ||
+    location.pathname.startsWith('/admin/examinations');
+  if (user.isBoardReviewer() && !boardAllowed) {
+    return <Navigate to="/admin/exam-analytics" replace />;
   }
 
   // System Admin exclusive sections (Agents, Audits, System Settings, Broadcast Studio)

@@ -34,6 +34,8 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
   const adminService = AdminService.getInstance();
 
   const [sessionsData, setSessionsData] = useState<PaginatedResult<ExamSessionItem>>({ count: 0, results: [] });
+  const [summarySessions, setSummarySessions] = useState<ExamSessionItem[]>([]);
+  const [summaryTotal, setSummaryTotal] = useState<number>(0);
   const [isSessionsLoading, setIsSessionsLoading] = useState<boolean>(true);
   const [stageFilter, setStageFilter] = useState<string>('ALL');
   const [cohortFilter, setCohortFilter] = useState<string>('ALL');
@@ -47,10 +49,20 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
   const [inspectModalOpen, setInspectModalOpen] = useState<boolean>(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
+  const fetchSummaryCounts = useCallback(async () => {
+    try {
+      const data = await adminService.getExamSessions({ exam_type: 'STUDENT' });
+      setSummarySessions(data.results || []);
+      setSummaryTotal(data.count || data.results?.length || 0);
+    } catch {
+      // Non-critical summary refresh
+    }
+  }, []);
+
   const fetchSessions = useCallback(async () => {
     try {
       setIsSessionsLoading(true);
-      const params: Record<string, any> = {};
+      const params: Record<string, any> = { exam_type: 'STUDENT' };
       if (stageFilter !== 'ALL') params.stage = stageFilter;
       if (cohortFilter !== 'ALL') params.cohort = cohortFilter;
       if (trackFilter !== 'ALL') params.track = trackFilter;
@@ -68,6 +80,10 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
   useEffect(() => {
     fetchSessions();
   }, [fetchSessions]);
+
+  useEffect(() => {
+    fetchSummaryCounts();
+  }, [fetchSummaryCounts]);
 
   useEffect(() => {
     adminService
@@ -219,6 +235,7 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
             key: 'BOARD_REVIEW',
             label: 'Stage 1: Board',
             icon: <ClipboardCheck size={14} style={{ color: 'var(--text-muted)' }} />,
+            filterFn: (s: any) => s.status === 'BOARD_REVIEW' || s.status === 'SUBMITTED',
           },
           {
             key: 'TRAINING_REVIEW',
@@ -234,16 +251,16 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
             key: 'PUBLISHED',
             label: 'Published',
             icon: <CheckCircle2 size={14} style={{ color: 'var(--text-muted)' }} />,
-            filterFn: (s: any) => s.is_published || s.status === 'APPROVED',
+            filterFn: (s: any) => s.is_published || s.status === 'PUBLISHED',
           },
         ].map((stage) => {
           const isActive = stageFilter === stage.key;
           const count =
             stage.key === 'ALL'
-              ? sessionsData.count || sessionsData.results.length
+              ? summaryTotal
               : stage.filterFn
-              ? sessionsData.results.filter(stage.filterFn).length
-              : sessionsData.results.filter((s) => s.status === stage.key).length;
+              ? summarySessions.filter(stage.filterFn).length
+              : summarySessions.filter((s) => s.status === stage.key).length;
 
           return (
             <div
@@ -378,7 +395,7 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
               }}
             >
               <option value="ALL">All Tracks</option>
-              <option value="B2C">Student</option>
+              <option value="STUDENT">Student</option>
               <option value="B2B">Enterprise</option>
             </select>
 
@@ -485,7 +502,9 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
                       <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>
                         {session.track_type === 'GUEST'
                           ? 'Guest'
-                          : session.track_type === 'ENTERPRISE'
+                          : (session as any).track === 'PUBLIC'
+                          ? 'Public'
+                          : session.track_type === 'ENTERPRISE' || (session as any).track === 'B2B'
                           ? 'Enterprise'
                           : 'Student'}
                       </td>
@@ -561,7 +580,10 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
           setInspectModalOpen(false);
           setSelectedSessionId(null);
         }}
-        onActionCompleted={fetchSessions}
+        onActionCompleted={() => {
+          fetchSessions();
+          fetchSummaryCounts();
+        }}
         isBoardReviewer={isBoardReviewer}
         isTrainingAdmin={isTrainingAdmin}
         isSystemAdmin={isSystemAdmin}

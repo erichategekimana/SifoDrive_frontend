@@ -159,7 +159,7 @@ export class User {
       dto.privacy_accepted ??
       (dto as any).has_accepted_privacy_policy
     );
-    this.enrollmentStatus = dto.enrollmentStatus ?? dto.enrollment_status ?? 'ENROLLED';
+    this.enrollmentStatus = dto.enrollmentStatus ?? dto.enrollment_status ?? (this.role === 'STUDENT' ? 'UNENROLLED' : 'NOT_APPLICABLE');
     this.tuitionPaymentStatus = dto.tuitionPaymentStatus ?? dto.tuition_payment_status ?? null;
     this.tuitionPaymentMethod = dto.tuitionPaymentMethod ?? dto.tuition_payment_method ?? null;
     this.tuitionPaymentReference = dto.tuitionPaymentReference ?? dto.tuition_payment_reference ?? '';

@@ -267,6 +267,7 @@ export const ApiEndpoints = {
     NOTIFICATIONS_GATEWAY_STATUS: `${API_BASE_URL}/notifications/admin/gateway-status/`,
 
     // Examinations Hub & Certification Pipeline
+    EXAM_ANALYTICS: `${API_BASE_URL}/examinations/admin/analytics/`,
     EXAM_SESSIONS: `${API_BASE_URL}/examinations/admin/sessions/`,
     EXAM_SESSION_DETAIL: (id: string) => `${API_BASE_URL}/examinations/admin/sessions/${id}/`,
     EXAM_SESSION_ACTION: (id: string) => `${API_BASE_URL}/examinations/admin/sessions/${id}/action/`,
@@ -287,6 +288,7 @@ export const ApiEndpoints = {
     // Candidate Examination Runner & Proctoring
     STUDENT_OFFICIAL_EXAMS: `${API_BASE_URL}/examinations/student/exams/`,
     STUDENT_START_EXAM: (examId: string) => `${API_BASE_URL}/examinations/student/exams/${examId}/start/`,
+    STUDENT_VERIFY_IDENTITY: `${API_BASE_URL}/examinations/student/verify-identity/`,
     CANDIDATE_SESSION_DETAIL: (sessionId: string) => `${API_BASE_URL}/examinations/sessions/${sessionId}/`,
     CANDIDATE_SESSION_ANSWER: (sessionId: string) => `${API_BASE_URL}/examinations/sessions/${sessionId}/answer/`,
     CANDIDATE_SESSION_PROCTOR: (sessionId: string) => `${API_BASE_URL}/examinations/sessions/${sessionId}/proctor-event/`,

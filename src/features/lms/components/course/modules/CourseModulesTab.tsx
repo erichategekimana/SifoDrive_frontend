@@ -23,6 +23,7 @@ export interface CourseModulesTabProps {
   onToggleModuleLock: (modId: string, lock: boolean) => void;
   onOpenLesson: (lessonId: string) => void;
   onCloseLesson: () => void;
+  onLessonCompleted?: (lessonId: string) => void;
 }
 
 export const CourseModulesTab: React.FC<CourseModulesTabProps> = ({
@@ -42,6 +43,7 @@ export const CourseModulesTab: React.FC<CourseModulesTabProps> = ({
   onToggleModuleLock,
   onOpenLesson,
   onCloseLesson,
+  onLessonCompleted,
 }) => {
   const { t } = useTranslation();
 
@@ -52,6 +54,7 @@ export const CourseModulesTab: React.FC<CourseModulesTabProps> = ({
           lessonId={selectedLessonId}
           courseId={course.id}
           onBack={onCloseLesson}
+          onLessonCompleted={onLessonCompleted}
         />
       </div>
     );

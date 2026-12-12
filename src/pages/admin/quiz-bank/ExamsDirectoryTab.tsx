@@ -288,6 +288,18 @@ export const ExamsDirectoryTab: React.FC<ExamsDirectoryTabProps> = ({
                   <h3 style={{ margin: '0 0 6px', fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                     {exam.title}
                   </h3>
+                  {isStudent && (
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '6px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                      <span>
+                        <strong style={{ color: 'var(--text-secondary)' }}>Open:</strong>{' '}
+                        {exam.open_date ? new Date(exam.open_date).toLocaleString() : 'Immediate'}
+                      </span>
+                      <span>
+                        <strong style={{ color: 'var(--text-secondary)' }}>Closes:</strong>{' '}
+                        {exam.closing_date ? new Date(exam.closing_date).toLocaleString() : 'No end date'}
+                      </span>
+                    </div>
+                  )}
                   <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                     {exam.instructions ||
                       (isStudent

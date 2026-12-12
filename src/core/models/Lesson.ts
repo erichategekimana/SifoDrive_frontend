@@ -108,7 +108,7 @@ export class Lesson {
   public readonly isFreePreview: boolean;
   public readonly isStudentOnly: boolean;
   public readonly isOutsideResource: boolean;
-  public readonly isCompleted: boolean;
+  public isCompleted: boolean;
   public readonly questionCount: number;
   public readonly contentCount: number;
   public readonly contentTypes: string[];

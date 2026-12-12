@@ -157,7 +157,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
 }) => {
   const adminService = AdminService.getInstance();
   const { warning, success, error: toastError } = useToast();
-  const { setLanguage: setGlobalLanguage, t } = useTranslation();
+  const { language: globalLanguage, setLanguage: setGlobalLanguage, t } = useTranslation();
 
   const [step, setStep] = useState<RunnerStep>(isStudentProctored ? 'PREFLIGHT' : 'RUNNING');
   const [session, setSession] = useState<CandidateSessionItem | null>(null);
@@ -186,14 +186,13 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
       ensurePlatformConfigLoaded().catch(() => {});
     }
   }, [isStudentProctored]);
-  // Read initial language from URL or default to RW
+  // Read initial language from URL or global UI language
   const [language, setLanguage] = useState<'EN' | 'RW' | 'FR'>(() => {
     try {
       const p = new URLSearchParams(window.location.search).get('lang')?.toUpperCase();
-      return p === 'EN' || p === 'FR' || p === 'RW' ? p : 'RW';
-    } catch {
-      return 'RW';
-    }
+      if (p === 'EN' || p === 'FR' || p === 'RW') return p;
+    } catch {}
+    return globalLanguage === 'en' ? 'EN' : 'RW';
   });
 
   // Synchronize exam session token from URL if opened from Ready Room
@@ -233,16 +232,17 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
   const [netStatus, setNetStatus] = useState<'PENDING' | 'PASS' | 'FAIL'>('PENDING');
   const [camStatus, setCamStatus] = useState<'PENDING' | 'PASS' | 'FAIL'>('PENDING');
   const [micStatus, setMicStatus] = useState<'PENDING' | 'PASS' | 'FAIL'>('PENDING');
-  const [screenStatus, setScreenStatus] = useState<'PENDING' | 'PASS' | 'FAIL'>(() =>
-    typeof navigator !== 'undefined' && navigator.mediaDevices && 'getDisplayMedia' in navigator.mediaDevices
-      ? 'PENDING'
-      : 'PASS'
-  );
+  const [screenStatus, setScreenStatus] = useState<'PENDING' | 'PASS' | 'FAIL'>('PENDING');
   const [micLevel, setMicLevel] = useState<number>(0);
+  const [isVerifyingCam, setIsVerifyingCam] = useState<boolean>(false);
+  const [isTestingMic, setIsTestingMic] = useState<boolean>(false);
+  const [isVerifyingIdentity, setIsVerifyingIdentity] = useState<boolean>(false);
   const [screenShareLost, setScreenShareLost] = useState<boolean>(false);
   const [selfieSnapshot, setSelfieSnapshot] = useState<string>('');
   const [integrityAccepted, setIntegrityAccepted] = useState<boolean>(false);
   const [preflightError, setPreflightError] = useState<string>('');
+  const [isCheckingEligibility, setIsCheckingEligibility] = useState<boolean>(Boolean(isStudentProctored && examId));
+  const [eligibilityBlocked, setEligibilityBlocked] = useState<string[] | null>(null);
 
   // Media references (kept alive across PREFLIGHT -> RUNNING; stopped on unmount or RESULTS)
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -293,8 +293,6 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           videoRef.current.srcObject = streamRef.current;
           videoRef.current.play().catch(() => {});
         }
-        setCamStatus('PASS');
-        setMicStatus('PASS');
         return;
       }
 
@@ -308,8 +306,6 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           videoRef.current.srcObject = stream;
           videoRef.current.play().catch(() => {});
         }
-        setCamStatus('PASS');
-        setMicStatus('PASS');
 
         // Setup audio analyser for live meter & anomaly detection
         try {
@@ -337,16 +333,204 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
     }
   }, []);
 
+  const verifyCameraFrame = useCallback(async () => {
+    const video = videoRef.current;
+    if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+      setCamStatus('FAIL');
+      setPreflightError('Camera feed is not active. Allow camera access and try again.');
+      return;
+    }
+    setIsVerifyingCam(true);
+    setPreflightError('');
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 160;
+      canvas.height = 120;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas unavailable');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let sum = 0;
+      let sumSq = 0;
+      const count = pixels.length / 4;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const luma = 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
+        sum += luma;
+        sumSq += luma * luma;
+      }
+      const mean = sum / count;
+      const std = Math.sqrt(Math.max(0, sumSq / count - mean * mean));
+
+      if (mean < 25 || std < 12) {
+        setCamStatus('FAIL');
+        setPreflightError('Camera appears covered or too dark. Uncover your camera and ensure clear lighting.');
+        return;
+      }
+      if (mean > 245) {
+        setCamStatus('FAIL');
+        setPreflightError('Camera image is overexposed. Reduce glare and try again.');
+        return;
+      }
+
+      let faceDetected = false;
+      if ('FaceDetector' in window) {
+        try {
+          const detector = new (window as any).FaceDetector({ fastMode: true });
+          const faces = await detector.detect(video);
+          if (faces && faces.length > 0) {
+            faceDetected = true;
+          } else {
+            setCamStatus('FAIL');
+            setPreflightError('No face detected in frame. Center your face in the camera view.');
+            return;
+          }
+        } catch {
+          // Fall through to YCbCr center-oval face check below
+        }
+      }
+
+      if (!faceDetected) {
+        // Tight head-oval YCbCr skin-chroma + background separation + left/right symmetry check
+        const isSkin = (r: number, g: number, b: number, luma: number) => {
+          const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+          const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+          return luma > 35 && cb >= 77 && cb <= 127 && cr >= 133 && cr <= 176 && r > g * 0.95;
+        };
+
+        const x0 = Math.floor(canvas.width * 0.36);
+        const x1 = Math.floor(canvas.width * 0.64);
+        const xMid = Math.floor(canvas.width * 0.50);
+        const y0 = Math.floor(canvas.height * 0.20);
+        const y1 = Math.floor(canvas.height * 0.58);
+
+        let headCount = 0;
+        let headSkin = 0;
+        let edgeSum = 0;
+        let leftLuma = 0;
+        let leftCount = 0;
+        let rightLuma = 0;
+        let rightCount = 0;
+
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            const idx = (y * canvas.width + x) * 4;
+            const r = pixels[idx];
+            const g = pixels[idx + 1];
+            const b = pixels[idx + 2];
+            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+            headCount++;
+            if (isSkin(r, g, b, luma)) headSkin++;
+            if (x < xMid) {
+              leftLuma += luma;
+              leftCount++;
+            } else {
+              rightLuma += luma;
+              rightCount++;
+            }
+            if (x > x0 && y > y0) {
+              const leftIdx = (y * canvas.width + (x - 1)) * 4;
+              const topIdx = ((y - 1) * canvas.width + x) * 4;
+              const lLuma = 0.299 * pixels[leftIdx] + 0.587 * pixels[leftIdx + 1] + 0.114 * pixels[leftIdx + 2];
+              const tLuma = 0.299 * pixels[topIdx] + 0.587 * pixels[topIdx + 1] + 0.114 * pixels[topIdx + 2];
+              edgeSum += Math.abs(luma - lLuma) + Math.abs(luma - tLuma);
+            }
+          }
+        }
+
+        // Compare against top-left & top-right outer corners (rejects uniform ceilings/walls)
+        let outerCount = 0;
+        let outerSkin = 0;
+        const cornerW = Math.floor(canvas.width * 0.18);
+        const cornerH = Math.floor(canvas.height * 0.45);
+        for (let y = 0; y < cornerH; y++) {
+          for (let x = 0; x < canvas.width; x++) {
+            if (x >= cornerW && x < canvas.width - cornerW) continue;
+            const idx = (y * canvas.width + x) * 4;
+            const r = pixels[idx];
+            const g = pixels[idx + 1];
+            const b = pixels[idx + 2];
+            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+            outerCount++;
+            if (isSkin(r, g, b, luma)) outerSkin++;
+          }
+        }
+
+        const headSkinRatio = headCount > 0 ? headSkin / headCount : 0;
+        const outerSkinRatio = outerCount > 0 ? outerSkin / outerCount : 0;
+        const avgEdge = headCount > 0 ? edgeSum / headCount : 0;
+        const leftMean = leftCount > 0 ? leftLuma / leftCount : 0;
+        const rightMean = rightCount > 0 ? rightLuma / rightCount : 0;
+        const symmetryDiff = Math.abs(leftMean - rightMean);
+
+        if (headSkinRatio < 0.12 || headSkinRatio - outerSkinRatio < 0.06 || avgEdge < 3 || symmetryDiff > 55) {
+          setCamStatus('FAIL');
+          setPreflightError('No face detected inside the dashed frame. Fit your head and shoulders inside the guide.');
+          return;
+        }
+      }
+
+      setCamStatus('PASS');
+    } catch {
+      setCamStatus('FAIL');
+      setPreflightError('Could not verify camera frame. Please try again.');
+    } finally {
+      setIsVerifyingCam(false);
+    }
+  }, []);
+
+  const testMicrophoneSample = useCallback(async () => {
+    const audioTrack = streamRef.current?.getAudioTracks()?.[0];
+    if (!audioTrack || audioTrack.readyState !== 'live' || audioTrack.muted || !analyserRef.current) {
+      setMicStatus('FAIL');
+      setPreflightError('Microphone is muted or unavailable. Unmute your microphone and retry.');
+      return;
+    }
+    setIsTestingMic(true);
+    setPreflightError('');
+    try {
+      if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
+        await audioContextRef.current.resume().catch(() => {});
+      }
+      const buf = new Float32Array(analyserRef.current.fftSize);
+      let peakRms = 0;
+      for (let i = 0; i < 20; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+        analyserRef.current.getFloatTimeDomainData(buf);
+        let sq = 0;
+        for (let j = 0; j < buf.length; j++) sq += buf[j] * buf[j];
+        const rms = Math.sqrt(sq / buf.length);
+        if (rms > peakRms) peakRms = rms;
+      }
+      if (peakRms < 0.015) {
+        setMicStatus('FAIL');
+        setPreflightError('No audio detected during sample check. Speak clearly into your microphone and retry.');
+        return;
+      }
+      setMicStatus('PASS');
+    } finally {
+      setIsTestingMic(false);
+    }
+  }, []);
+
   const startScreenShare = useCallback(async () => {
     if (!navigator.mediaDevices || !('getDisplayMedia' in navigator.mediaDevices)) {
-      setScreenStatus('PASS');
+      setScreenStatus('FAIL');
+      setPreflightError('Screen sharing is not supported in this browser. Please use a supported desktop browser.');
       return;
     }
     try {
       const displayStream = await navigator.mediaDevices.getDisplayMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { displaySurface: 'monitor', width: { ideal: 1280 }, height: { ideal: 720 } } as any,
         audio: false,
       });
+      const videoTrack = displayStream.getVideoTracks()[0];
+      const surface = (videoTrack?.getSettings?.() as any)?.displaySurface;
+      if (surface && surface !== 'monitor') {
+        displayStream.getTracks().forEach((t) => t.stop());
+        setScreenStatus('FAIL');
+        setPreflightError('You must share your Entire Screen, not a browser tab or window.');
+        return;
+      }
       if (screenStreamRef.current) {
         screenStreamRef.current.getTracks().forEach((t) => t.stop());
       }
@@ -355,7 +539,6 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
         screenVideoRef.current.srcObject = displayStream;
         screenVideoRef.current.play().catch(() => {});
       }
-      const videoTrack = displayStream.getVideoTracks()[0];
       if (videoTrack) {
         videoTrack.onended = () => {
           setScreenStatus('FAIL');
@@ -366,19 +549,55 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           }
         };
       }
+      setPreflightError('');
       setScreenStatus('PASS');
       setScreenShareLost(false);
     } catch {
       setScreenStatus('FAIL');
-      toastError('Screen sharing permission is required to proceed.');
+      toastError('Entire screen sharing is required to proceed.');
     }
   }, [warning, toastError]);
 
   useEffect(() => {
-    if (isStudentProctored && step === 'PREFLIGHT') {
+    if (!isStudentProctored || step !== 'PREFLIGHT') return;
+    if (!examId) {
       startCameraAndSensors();
+      return;
     }
-  }, [isStudentProctored, step, startCameraAndSensors]);
+    let cancelled = false;
+    setIsCheckingEligibility(true);
+    adminService
+      .getStudentAvailableExams()
+      .then((list) => {
+        if (cancelled) return;
+        const target = list.find((e) => String(e.id) === String(examId)) as any;
+        if (!target) {
+          setEligibilityBlocked(['This examination is not available for your current cohort.']);
+          return;
+        }
+        if (target.eligibility && !target.eligibility.eligible) {
+          setEligibilityBlocked(target.eligibility.reasons || ['You do not meet the requirements to sit this examination.']);
+          return;
+        }
+        if (!target.can_start) {
+          setEligibilityBlocked(['This examination window is closed or already completed.']);
+          return;
+        }
+        setEligibilityBlocked(null);
+        startCameraAndSensors();
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEligibilityBlocked(['Unable to verify examination eligibility.']);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsCheckingEligibility(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isStudentProctored, step, examId, startCameraAndSensors]);
 
   // Stop all media streams only on unmount or when exam enters RESULTS
   useEffect(() => {
@@ -428,9 +647,11 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
     return () => window.clearInterval(id);
   }, [isStudentProctored, step]);
 
-  // Capture selfie snapshot
-  const handleCaptureSelfie = () => {
+  // Capture and validate identity / ID photo
+  const handleCaptureSelfie = async () => {
     if (!videoRef.current) return;
+    setIsVerifyingIdentity(true);
+    setPreflightError('');
     try {
       const canvas = document.createElement('canvas');
       canvas.width = videoRef.current.videoWidth || 640;
@@ -438,12 +659,20 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
       const ctx = canvas.getContext('2d');
       if (ctx) {
         ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+        await adminService.verifyStudentIdentityPhoto(dataUrl);
         setSelfieSnapshot(dataUrl);
-        success('Identity photo captured successfully.');
+        success('Identity photo verified.');
       }
-    } catch (err) {
-      toastError('Could not capture photo from video feed.');
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Identity photo is not clear enough. Hold your ID steady in good lighting.';
+      setPreflightError(msg);
+      toastError(msg);
+    } finally {
+      setIsVerifyingIdentity(false);
     }
   };
 
@@ -453,13 +682,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
   const launchExamSession = async () => {
     try {
       setLoading(true);
-      // Attempt fullscreen
-      try {
-        if (document.documentElement.requestFullscreen) {
-          await document.documentElement.requestFullscreen();
-          setIsFullscreen(true);
-        }
-      } catch {}
+      setPreflightError('');
 
       let activeSession: CandidateSessionItem;
 
@@ -504,6 +727,12 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
       if (['BOARD_REVIEW', 'TRAINING_REVIEW', 'SYSTEM_REVIEW', 'APPROVED', 'PUBLISHED', 'FLAGGED', 'REJECTED'].includes(activeSession.status)) {
         setStep('RESULTS');
       } else {
+        try {
+          if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+            setIsFullscreen(true);
+          }
+        } catch {}
         setStep('RUNNING');
       }
     } catch (err: any) {
@@ -511,7 +740,9 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
         setIsUnauthorized(true);
         return;
       }
-      const msg = err?.response?.data?.message || err?.message || 'Failed to start examination session.';
+      const baseMsg = err?.response?.data?.error?.message || err?.response?.data?.message || err?.message || 'Failed to start examination session.';
+      const reasons: string[] = err?.response?.data?.error?.details?.reasons || err?.response?.data?.details?.reasons || [];
+      const msg = reasons.length > 0 ? `${baseMsg} (${reasons.join(' ')})` : baseMsg;
       toastError(msg);
       setPreflightError(msg);
     } finally {
@@ -623,10 +854,13 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
   const captureProctorViolation = (eventType: string, metadata: any, isViolation = true) => {
     const activeId = sessionRef.current?.id || session?.id;
     if (!activeId) return;
-    const isScreen = eventType === 'SCREEN_CAPTURE';
-    const snapshotBase64 = isScreen
-      ? captureFrame(screenVideoRef.current, 640, 360, 0.55)
-      : captureFrame(videoRef.current, 320, 240, 0.6);
+    const isScreen = eventType === 'SCREEN_CAPTURE' || eventType === 'IDLE_SNAPSHOT';
+    const snapshotBase64 =
+      eventType === 'IDLE_ACTIVITY'
+        ? ''
+        : isScreen
+        ? captureFrame(screenVideoRef.current, 640, 360, 0.55)
+        : captureFrame(videoRef.current, 320, 240, 0.6);
 
     adminService
       .recordCandidateProctorEvent(activeId, eventType, snapshotBase64, metadata, isViolation)
@@ -648,6 +882,83 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
     }
   };
 
+  const initialAudioStartedRef = useRef<boolean>(false);
+  const tabAudioRecordingRef = useRef<boolean>(false);
+  const idleCycleActiveRef = useRef<boolean>(false);
+  const idleCycleCountRef = useRef<number>(0);
+  const lastUserActivityRef = useRef<number>(Date.now());
+
+  const recordMediaClip = (
+    kind: 'audio' | 'video',
+    durationMs: number,
+    eventType: string,
+    metadata: Record<string, any>,
+    isViolation: boolean,
+    onDone?: () => void
+  ) => {
+    const activeId = sessionRef.current?.id || session?.id;
+    const baseStream = streamRef.current;
+    if (!activeId || !baseStream || typeof MediaRecorder === 'undefined') {
+      onDone?.();
+      return;
+    }
+
+    const tracks =
+      kind === 'audio'
+        ? baseStream.getAudioTracks().filter((t) => t.readyState === 'live')
+        : baseStream.getVideoTracks().filter((t) => t.readyState === 'live');
+    if (tracks.length === 0) {
+      onDone?.();
+      return;
+    }
+
+    try {
+      const clipStream = new MediaStream(tracks);
+      const mimeType =
+        kind === 'audio'
+          ? MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+            ? 'audio/webm;codecs=opus'
+            : 'audio/webm'
+          : MediaRecorder.isTypeSupported('video/webm;codecs=vp8')
+          ? 'video/webm;codecs=vp8'
+          : 'video/webm';
+
+      const recorder = new MediaRecorder(clipStream, mimeType ? { mimeType } : undefined);
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+      };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: kind === 'audio' ? 'audio/webm' : 'video/webm' });
+        if (blob.size > 0) {
+          adminService
+            .recordCandidateProctorEvent(
+              activeId,
+              eventType,
+              '',
+              { ...metadata, duration_seconds: Math.round(durationMs / 1000), source: kind === 'audio' ? 'mic' : 'webcam' },
+              isViolation,
+              { blob, filename: `${eventType.toLowerCase()}.webm` }
+            )
+            .catch(() => {});
+        }
+        onDone?.();
+      };
+      recorder.start();
+      window.setTimeout(() => {
+        if (recorder.state !== 'inactive') {
+          try {
+            recorder.stop();
+          } catch {
+            onDone?.();
+          }
+        }
+      }, durationMs);
+    } catch {
+      onDone?.();
+    }
+  };
+
   // ────────────────────────────────────────────────────────────────────────────
   // Proctoring Telemetry Listeners (Focus, Fullscreen, Camera/Mic/Screen, Audio, Copy/Paste)
   // ────────────────────────────────────────────────────────────────────────────
@@ -658,6 +969,12 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
       if (document.hidden) {
         warning('Tab switch detected! Your official examination requires undivided window focus.');
         captureProctorViolation('TAB_SWITCH', { hidden: true });
+        if (!tabAudioRecordingRef.current) {
+          tabAudioRecordingRef.current = true;
+          recordMediaClip('audio', 10000, 'TAB_SWITCH_AUDIO', { trigger: 'TAB_SWITCH' }, true, () => {
+            tabAudioRecordingRef.current = false;
+          });
+        }
       }
     };
 
@@ -728,14 +1045,67 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
       });
     }
 
-    // Periodic webcam + screen capture + heartbeat every 90 seconds
-    proctorIntervalRef.current = setInterval(() => {
-      captureProctorViolation('SNAPSHOT', { interval: '90s' }, false);
-      if (screenVideoRef.current && screenStreamRef.current) {
-        captureProctorViolation('SCREEN_CAPTURE', { interval: '90s' }, false);
+    // Mandatory 30-second opening audio (logged once per exam start, not a flag)
+    if (!initialAudioStartedRef.current) {
+      initialAudioStartedRef.current = true;
+      recordMediaClip('audio', 30000, 'INITIAL_AUDIO', { trigger: 'EXAM_START' }, false);
+    }
+
+    // Track user mouse/keyboard activity for 3-second idle detection
+    lastUserActivityRef.current = Date.now();
+    const markUserActive = () => {
+      lastUserActivityRef.current = Date.now();
+    };
+    window.addEventListener('mousemove', markUserActive, { passive: true });
+    window.addEventListener('mousedown', markUserActive, { passive: true });
+    window.addEventListener('keydown', markUserActive, { passive: true });
+    window.addEventListener('wheel', markUserActive, { passive: true });
+    window.addEventListener('scroll', markUserActive, { passive: true });
+
+    let idleScreenInterval: number | null = null;
+    const idleCheckInterval = window.setInterval(() => {
+      if (idleCycleActiveRef.current) return;
+      if (Date.now() - lastUserActivityRef.current >= 3000) {
+        idleCycleActiveRef.current = true;
+        idleCycleCountRef.current += 1;
+        const cycle = idleCycleCountRef.current;
+
+        // Log Attention event (not a flag)
+        captureProctorViolation('IDLE_ACTIVITY', { cycle, idle_seconds: 3 }, false);
+
+        // Capture immediate screen screenshot, then every 3s for 10s
+        let shotIdx = 0;
+        const takeIdleShot = () => {
+          if (screenVideoRef.current && screenStreamRef.current) {
+            captureProctorViolation('IDLE_SNAPSHOT', { cycle, offset_seconds: shotIdx * 3 }, false);
+          }
+          shotIdx += 1;
+        };
+        takeIdleShot();
+        idleScreenInterval = window.setInterval(takeIdleShot, 3000);
+
+        // Record 10-second webcam video during idle cycle
+        recordMediaClip('video', 10000, 'IDLE_VIDEO', { cycle }, false, () => {
+          if (idleScreenInterval !== null) {
+            clearInterval(idleScreenInterval);
+            idleScreenInterval = null;
+          }
+          idleCycleActiveRef.current = false;
+          lastUserActivityRef.current = Date.now();
+        });
       }
-      captureProctorViolation('HEARTBEAT', { interval: '90s' }, false);
-    }, 90000);
+    }, 1000);
+
+    // Periodic webcam + screen capture + heartbeat every 10 seconds when active
+    proctorIntervalRef.current = setInterval(() => {
+      if (!idleCycleActiveRef.current) {
+        captureProctorViolation('SNAPSHOT', { interval: '10s', source: 'webcam' }, false);
+        if (screenVideoRef.current && screenStreamRef.current) {
+          captureProctorViolation('SCREEN_CAPTURE', { interval: '10s', source: 'screen' }, false);
+        }
+      }
+      captureProctorViolation('HEARTBEAT', { interval: '10s' }, false);
+    }, 10000);
 
     // Microphone ambient noise / speech spike monitoring every 1.5s
     const audioInterval = window.setInterval(() => {
@@ -774,6 +1144,14 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
       document.removeEventListener('dragstart', handleBlockedClipboard);
       window.removeEventListener('keydown', handleKeyDown);
       trackCleanups.forEach((fn) => fn());
+      window.removeEventListener('mousemove', markUserActive);
+      window.removeEventListener('mousedown', markUserActive);
+      window.removeEventListener('keydown', markUserActive);
+      window.removeEventListener('wheel', markUserActive);
+      window.removeEventListener('scroll', markUserActive);
+      window.clearInterval(idleCheckInterval);
+      if (idleScreenInterval !== null) clearInterval(idleScreenInterval);
+      idleCycleActiveRef.current = false;
       if (proctorIntervalRef.current) clearInterval(proctorIntervalRef.current);
       window.clearInterval(audioInterval);
     };
@@ -943,6 +1321,80 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
   // RENDER 1: PREFLIGHT AUDIT SCREEN (Students)
   // ════════════════════════════════════════════════════════════════════════════
   if (step === 'PREFLIGHT') {
+    if (isCheckingEligibility) {
+      return (
+        <div
+          style={{
+            minHeight: '100vh',
+            background: '#030712',
+            color: '#f8fafc',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: '24px',
+          }}
+        >
+          <span style={{ color: '#94a3b8', fontSize: '0.95rem' }}>Checking eligibility...</span>
+        </div>
+      );
+    }
+
+    if (eligibilityBlocked) {
+      return (
+        <div
+          style={{
+            minHeight: '100vh',
+            background: 'radial-gradient(ellipse at top, #0f172a 0%, #030712 100%)',
+            color: '#f8fafc',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: '24px',
+          }}
+        >
+          <div
+            style={{
+              maxWidth: '520px',
+              width: '100%',
+              background: 'rgba(15, 23, 42, 0.85)',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+              borderRadius: '20px',
+              padding: '28px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#f59e0b', fontWeight: 700, fontSize: '1rem', marginBottom: '10px' }}>
+              <AlertTriangle size={20} />
+              <span>Exam Access Blocked</span>
+            </div>
+            <p style={{ color: '#cbd5e1', fontSize: '0.88rem', margin: '0 0 14px 0' }}>
+              You cannot enter this examination until the following requirements are met:
+            </p>
+            <ul style={{ margin: '0 0 20px 0', paddingLeft: '18px', color: '#fca5a5', fontSize: '0.84rem', lineHeight: 1.6 }}>
+              {eligibilityBlocked.map((r, i) => (
+                <li key={i}>{r}</li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={() => onClose && onClose(session)}
+              style={{
+                background: 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid rgba(255, 255, 255, 0.18)',
+                color: '#f8fafc',
+                padding: '9px 18px',
+                borderRadius: '10px',
+                fontSize: '0.86rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {t('examLifecycle.proctoring.exitBtn')}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     const canLaunch =
       netStatus === 'PASS' &&
       camStatus === 'PASS' &&
@@ -990,24 +1442,67 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                     letterSpacing: '0.05em',
                   }}
                 >
-                  OFFICIAL PROCTORED EXAMINATION
+                  {t('examLifecycle.proctoring.examBadge')}
                 </span>
-                <span style={{ color: 'rgba(255, 255, 255, 0.4)', fontSize: '0.8rem' }}>• 20 Questions • 20 Minutes</span>
+                <span style={{ color: 'rgba(255, 255, 255, 0.4)', fontSize: '0.8rem' }}>• {t('examLifecycle.proctoring.metaSummary')}</span>
               </div>
-              <h1 style={{ fontSize: '1.75rem', fontWeight: 800, margin: 0, color: '#ffffff' }}>
-                Pre-Flight Identity & Integrity Audit
-              </h1>
-              <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginTop: '6px', marginBottom: 0 }}>
-                Please verify your device hardware and capture a clear identity snapshot before launching the official test.
+              <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginTop: '6px', marginBottom: 0 }}>
+                {t('examLifecycle.proctoring.preflightSubtitle')}
               </p>
             </div>
-            <button
-              onClick={() => onClose && onClose(session)}
-              className="btn btn-ghost"
-              style={{ color: '#94a3b8', padding: '8px 14px', borderRadius: '12px' }}
-            >
-              Exit
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  background: 'rgba(255, 255, 255, 0.06)',
+                  border: '1px solid rgba(255, 255, 255, 0.16)',
+                  borderRadius: '10px',
+                  padding: '2px',
+                }}
+              >
+                {(['EN', 'RW'] as const).map((code) => {
+                  const active = language === code;
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => {
+                        setLanguage(code);
+                        setGlobalLanguage(code.toLowerCase() as any);
+                      }}
+                      style={{
+                        background: active ? '#0374b5' : 'transparent',
+                        color: active ? '#ffffff' : '#94a3b8',
+                        border: 'none',
+                        borderRadius: '8px',
+                        padding: '5px 10px',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {code === 'EN' ? 'ENG' : 'RW'}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => onClose && onClose(session)}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  border: '1px solid rgba(255, 255, 255, 0.18)',
+                  color: '#f8fafc',
+                  padding: '8px 16px',
+                  borderRadius: '10px',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {t('examLifecycle.proctoring.exitBtn')}
+              </button>
+            </div>
           </div>
 
           {preflightError && (
@@ -1066,13 +1561,92 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
                 ) : (
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
+                  <>
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                    {/* Dashed Frame Guide: Head & Shoulders during camera test, National ID layout during ID capture */}
+                    {!(netStatus === 'PASS' && camStatus === 'PASS' && micStatus === 'PASS' && screenStatus === 'PASS') ? (
+                      <svg
+                        viewBox="0 0 320 240"
+                        preserveAspectRatio="none"
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          width: '100%',
+                          height: '100%',
+                          pointerEvents: 'none',
+                        }}
+                      >
+                        <ellipse
+                          cx="160"
+                          cy="98"
+                          rx="62"
+                          ry="76"
+                          fill="none"
+                          stroke={camStatus === 'PASS' ? '#10b981' : camStatus === 'FAIL' ? '#f59e0b' : 'rgba(56, 189, 248, 0.9)'}
+                          strokeWidth="2.6"
+                          strokeDasharray="8 6"
+                        />
+                        <path
+                          d="M 36 238 C 44 176, 98 158, 160 158 C 222 158, 276 176, 284 238"
+                          fill="none"
+                          stroke={camStatus === 'PASS' ? '#10b981' : camStatus === 'FAIL' ? '#f59e0b' : 'rgba(56, 189, 248, 0.9)'}
+                          strokeWidth="2.6"
+                          strokeDasharray="8 6"
+                        />
+                      </svg>
+                    ) : (
+                      <svg
+                        viewBox="0 0 320 240"
+                        preserveAspectRatio="none"
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          width: '100%',
+                          height: '100%',
+                          pointerEvents: 'none',
+                        }}
+                      >
+                        {/* Outer ID Card Rectangle */}
+                        <rect
+                          x="14"
+                          y="18"
+                          width="292"
+                          height="204"
+                          rx="12"
+                          fill="none"
+                          stroke="rgba(56, 189, 248, 0.9)"
+                          strokeWidth="2.5"
+                          strokeDasharray="8 6"
+                        />
+                        {/* Left Photo Oval */}
+                        <ellipse
+                          cx="74"
+                          cy="120"
+                          rx="38"
+                          ry="54"
+                          fill="none"
+                          stroke="rgba(56, 189, 248, 0.85)"
+                          strokeWidth="2.2"
+                          strokeDasharray="6 5"
+                        />
+                        {/* Top Header & Flag Box */}
+                        <line x1="30" y1="40" x2="226" y2="40" stroke="rgba(56, 189, 248, 0.75)" strokeWidth="2" strokeDasharray="6 5" />
+                        <rect x="244" y="30" width="46" height="28" rx="3" fill="none" stroke="rgba(56, 189, 248, 0.75)" strokeWidth="2" strokeDasharray="5 4" />
+                        {/* Text Lines (Names, DOB, Sex) */}
+                        <line x1="126" y1="84" x2="262" y2="84" stroke="rgba(56, 189, 248, 0.65)" strokeWidth="2" strokeDasharray="6 5" />
+                        <line x1="126" y1="114" x2="246" y2="114" stroke="rgba(56, 189, 248, 0.65)" strokeWidth="2" strokeDasharray="6 5" />
+                        <line x1="126" y1="144" x2="272" y2="144" stroke="rgba(56, 189, 248, 0.65)" strokeWidth="2" strokeDasharray="6 5" />
+                        {/* Bottom National ID Number Line */}
+                        <line x1="126" y1="196" x2="290" y2="196" stroke="rgba(56, 189, 248, 0.9)" strokeWidth="2.4" strokeDasharray="7 5" />
+                      </svg>
+                    )}
+                  </>
                 )}
                 <div
                   style={{
@@ -1097,39 +1671,43 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                       background: selfieSnapshot ? '#10b981' : '#38bdf8',
                     }}
                   />
-                  {selfieSnapshot ? 'Photo Captured' : 'Live Camera'}
+                  {selfieSnapshot ? t('examLifecycle.proctoring.photoCaptured') : t('examLifecycle.proctoring.liveCamera')}
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '10px', width: '100%' }}>
-                {selfieSnapshot ? (
-                  <button
-                    onClick={() => {
-                      setSelfieSnapshot('');
-                      startCameraAndSensors();
-                    }}
-                    className="btn btn-secondary btn-sm"
-                    style={{ width: '100%', justifyContent: 'center' }}
-                  >
-                    <RefreshCw size={14} /> Retake Snapshot
-                  </button>
-                ) : (
-                  <button
-                    onClick={handleCaptureSelfie}
-                    disabled={camStatus !== 'PASS'}
-                    className="btn btn-primary btn-sm"
-                    style={{ width: '100%', justifyContent: 'center', background: '#0374b5' }}
-                  >
-                    <Camera size={14} /> Capture Identity Snapshot
-                  </button>
-                )}
-              </div>
+              {netStatus === 'PASS' && camStatus === 'PASS' && micStatus === 'PASS' && screenStatus === 'PASS' && (
+                <div style={{ display: 'flex', gap: '10px', width: '100%' }}>
+                  {selfieSnapshot ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelfieSnapshot('');
+                        startCameraAndSensors();
+                      }}
+                      className="btn btn-secondary btn-sm"
+                      style={{ width: '100%', justifyContent: 'center' }}
+                    >
+                      <RefreshCw size={14} /> {t('examLifecycle.proctoring.retakePhotoBtn')}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleCaptureSelfie}
+                      disabled={isVerifyingIdentity}
+                      className="btn btn-primary btn-sm"
+                      style={{ width: '100%', justifyContent: 'center', background: '#0374b5' }}
+                    >
+                      <Camera size={14} /> {isVerifyingIdentity ? t('examLifecycle.proctoring.verifyingBtn') : t('examLifecycle.proctoring.capturePhotoBtn')}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Diagnostic Checks Checklist */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 4px 0', color: '#f1f5f9' }}>
-                Mandatory System Audits
+                {t('examLifecycle.proctoring.systemChecksTitle')}
               </h3>
 
               {/* Network */}
@@ -1147,14 +1725,14 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <Wifi size={18} color="#38bdf8" />
                   <div>
-                    <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>Network Latency</div>
-                    <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Stable connection to assessment server</div>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>{t('examLifecycle.proctoring.networkTitle')}</div>
+                    <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{t('examLifecycle.proctoring.networkDesc')}</div>
                   </div>
                 </div>
                 {netStatus === 'PASS' ? (
                   <CheckCircle2 size={18} color="#10b981" />
                 ) : (
-                  <span style={{ fontSize: '0.75rem', color: '#f59e0b' }}>Checking...</span>
+                  <span style={{ fontSize: '0.75rem', color: '#f59e0b' }}>{t('examLifecycle.proctoring.checkingStatus')}</span>
                 )}
               </div>
 
@@ -1173,14 +1751,24 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <Camera size={18} color="#38bdf8" />
                   <div>
-                    <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>Webcam Video Stream</div>
-                    <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Face recognition and continuous audit</div>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>{t('examLifecycle.proctoring.webcamTitle')}</div>
+                    <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{t('examLifecycle.proctoring.webcamDesc')}</div>
                   </div>
                 </div>
                 {camStatus === 'PASS' ? (
                   <CheckCircle2 size={18} color="#10b981" />
+                ) : netStatus === 'PASS' ? (
+                  <button
+                    type="button"
+                    onClick={verifyCameraFrame}
+                    disabled={isVerifyingCam}
+                    className="btn btn-secondary btn-sm"
+                    style={{ fontSize: '0.75rem', padding: '5px 10px' }}
+                  >
+                    {isVerifyingCam ? t('examLifecycle.proctoring.checkingStatus') : camStatus === 'FAIL' ? t('examLifecycle.proctoring.retryBtn') : t('examLifecycle.proctoring.verifyCameraBtn')}
+                  </button>
                 ) : (
-                  <XCircle size={18} color="#ef4444" />
+                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>{t('examLifecycle.proctoring.waitingStatus')}</span>
                 )}
               </div>
 
@@ -1200,14 +1788,24 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <Mic size={18} color="#38bdf8" />
                     <div>
-                      <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>Microphone Audio Sensor</div>
-                      <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Ambient noise and anomaly monitoring</div>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>{t('examLifecycle.proctoring.micTitle')}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{t('examLifecycle.proctoring.micDesc')}</div>
                     </div>
                   </div>
                   {micStatus === 'PASS' ? (
                     <CheckCircle2 size={18} color="#10b981" />
+                  ) : camStatus === 'PASS' ? (
+                    <button
+                      type="button"
+                      onClick={testMicrophoneSample}
+                      disabled={isTestingMic}
+                      className="btn btn-secondary btn-sm"
+                      style={{ fontSize: '0.75rem', padding: '5px 10px' }}
+                    >
+                      {isTestingMic ? t('examLifecycle.proctoring.listeningBtn') : micStatus === 'FAIL' ? t('examLifecycle.proctoring.retryBtn') : t('examLifecycle.proctoring.testMicBtn')}
+                    </button>
                   ) : (
-                    <XCircle size={18} color="#ef4444" />
+                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>{t('examLifecycle.proctoring.waitingStatus')}</span>
                   )}
                 </div>
                 {micStatus === 'PASS' && (
@@ -1239,7 +1837,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                 </div>
                 {screenStatus === 'PASS' ? (
                   <CheckCircle2 size={18} color="#10b981" />
-                ) : (
+                ) : micStatus === 'PASS' ? (
                   <button
                     type="button"
                     onClick={startScreenShare}
@@ -1248,6 +1846,8 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                   >
                     {t('examLifecycle.proctoring.shareScreenBtn')}
                   </button>
+                ) : (
+                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>{t('examLifecycle.proctoring.waitingStatus')}</span>
                 )}
               </div>
 
@@ -1266,14 +1866,14 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <ShieldCheck size={18} color="#38bdf8" />
                   <div>
-                    <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>Candidate Identity Confirmation</div>
-                    <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Stored in accreditation audit dossier</div>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>{t('examLifecycle.proctoring.identityTitle')}</div>
+                    <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{t('examLifecycle.proctoring.identityDesc')}</div>
                   </div>
                 </div>
                 {selfieSnapshot ? (
                   <CheckCircle2 size={18} color="#10b981" />
                 ) : (
-                  <span style={{ fontSize: '0.75rem', color: '#f59e0b' }}>Capture required</span>
+                  <span style={{ fontSize: '0.75rem', color: '#f59e0b' }}>{t('examLifecycle.proctoring.captureRequired')}</span>
                 )}
               </div>
             </div>
@@ -1297,10 +1897,8 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                 style={{ width: '18px', height: '18px', marginTop: '2px', accentColor: '#0374b5' }}
               />
               <div style={{ fontSize: '0.85rem', color: '#cbd5e1', lineHeight: '1.4' }}>
-                <strong style={{ color: '#ffffff' }}>Official Proctoring Agreement:</strong> I affirm that I will
-                complete this examination independently without notes, outside assistance, or unauthorized tabs. I
-                acknowledge that my webcam, microphone, and tab focus are monitored and reviewed by the Accreditation
-                Board.
+                <strong style={{ color: '#ffffff' }}>{t('examLifecycle.proctoring.agreementLabel')}</strong>{' '}
+                {t('examLifecycle.proctoring.agreementText')}
               </div>
             </label>
           </div>
@@ -1325,7 +1923,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                 cursor: canLaunch ? 'pointer' : 'not-allowed',
               }}
             >
-              <span>Launch Official Examination</span>
+              <span>{t('examLifecycle.proctoring.startBtn')}</span>
               <ArrowRight size={18} />
             </button>
           </div>
@@ -1433,34 +2031,50 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
             {/* Right: Answered Progress, Language Dropdown & Fullscreen Toggle */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
               <span style={{ fontSize: '0.85rem', color: 'rgba(255, 255, 255, 0.9)', fontWeight: 600 }}>
-                {answeredCount}/20 {language === 'RW' ? 'byasubijwe' : language === 'FR' ? 'répondues' : 'answered'}
+                {answeredCount}/{session?.total_questions || session?.questions?.length || 20} {language === 'RW' ? 'byasubijwe' : language === 'FR' ? 'répondues' : 'answered'}
               </span>
 
-              {/* Language Dropdown (RW / EN / FR) */}
-              <select
-                id="exam-runner-language-select"
-                value={language}
-                onChange={(e) => {
-                  const newLang = e.target.value as 'EN' | 'RW' | 'FR';
-                  setLanguage(newLang);
-                  setGlobalLanguage(newLang.toLowerCase() as any);
-                }}
-                style={{
-                  backgroundColor: '#ffffff',
-                  border: '1px solid rgba(255, 255, 255, 0.4)',
-                  borderRadius: '6px',
-                  padding: '6px 10px',
-                  fontSize: '0.82rem',
-                  fontWeight: 600,
-                  color: '#1e293b',
-                  cursor: 'pointer',
-                  outline: 'none',
-                }}
-              >
-                <option value="RW">Kinyarwanda</option>
-                <option value="EN">English</option>
-                <option value="FR">Français</option>
-              </select>
+              {/* Language: locked during proctored student exam, selectable otherwise */}
+              {isStudentProctored ? (
+                <span
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+                    border: '1px solid rgba(255, 255, 255, 0.35)',
+                    borderRadius: '6px',
+                    padding: '6px 10px',
+                    fontSize: '0.82rem',
+                    fontWeight: 700,
+                    color: '#ffffff',
+                  }}
+                >
+                  {language === 'RW' ? 'RW' : 'ENG'}
+                </span>
+              ) : (
+                <select
+                  id="exam-runner-language-select"
+                  value={language}
+                  onChange={(e) => {
+                    const newLang = e.target.value as 'EN' | 'RW' | 'FR';
+                    setLanguage(newLang);
+                    setGlobalLanguage(newLang.toLowerCase() as any);
+                  }}
+                  style={{
+                    backgroundColor: '#ffffff',
+                    border: '1px solid rgba(255, 255, 255, 0.4)',
+                    borderRadius: '6px',
+                    padding: '6px 10px',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    color: '#1e293b',
+                    cursor: 'pointer',
+                    outline: 'none',
+                  }}
+                >
+                  <option value="RW">Kinyarwanda</option>
+                  <option value="EN">English</option>
+                  <option value="FR">Français</option>
+                </select>
+              )}
 
               {/* Fullscreen Toggle (disabled exit during proctored student exam) */}
               {(!isStudentProctored || !isFullscreen) && (
@@ -2579,7 +3193,9 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           </div>
 
           {/* Detailed Question Review Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          {!resultsPending && (
+            <>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <h2 style={{ fontSize: '1.3rem', fontWeight: 800, margin: '0 0 4px 0', color: '#ffffff' }}>
                 {language === 'FR' ? 'Révision des Questions et Explications' : t('examLifecycle.results.questionReviewTitle')}
@@ -2771,6 +3387,8 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
               );
             })}
           </div>
+            </>
+          )}
         </div>
       </div>
     );

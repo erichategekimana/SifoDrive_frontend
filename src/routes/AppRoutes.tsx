@@ -33,6 +33,7 @@ const DashboardDispatcher = lazyLoad(() => import('../pages/dashboard/DashboardD
 const TutorStudioPage = lazyLoad(() => import('../pages/dashboard/TutorStudioPage'), 'TutorStudioPage');
 const EnterpriseDashboard = lazyLoad(() => import('../pages/dashboard/EnterpriseDashboard'), 'EnterpriseDashboard');
 const BoardReviewerDashboard = lazyLoad(() => import('../pages/dashboard/BoardReviewerDashboard'), 'BoardReviewerDashboard');
+const BoardExamAnalyticsPage = lazyLoad(() => import('../pages/dashboard/BoardExamAnalyticsPage'), 'BoardExamAnalyticsPage');
 const AgentDashboard = lazyLoad(() => import('../pages/dashboard/AgentDashboard'), 'AgentDashboard');
 const LessonViewPage = lazyLoad(() => import('../pages/lms/LessonViewPage'), 'LessonViewPage');
 const StudentQuizPage = lazyLoad(() => import('../pages/lms/StudentQuizPage'), 'StudentQuizPage');
@@ -236,6 +237,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/admin/quizzes/create" element={<AdminQuizBuilderPage />} />
             <Route path="/admin/quizzes/:id/edit" element={<AdminQuizBuilderPage />} />
             <Route path="/admin/examinations" element={<AdminExaminationsPage />} />
+            <Route path="/admin/exam-analytics" element={<BoardExamAnalyticsPage />} />
             <Route path="/admin/examinations/audit/:idOrType" element={<ExamAuditDetailPage />} />
             <Route path="/admin/bookings" element={<AdminBookingsPage />} />
             <Route path="/admin/schedules" element={<AdminSchedulesPage />} />

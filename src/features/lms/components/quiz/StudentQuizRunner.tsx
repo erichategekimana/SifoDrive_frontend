@@ -350,7 +350,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
         setTimeRemaining((prev) => {
           if (prev <= 1) {
             clearInterval(timerRef.current!);
-            handleFinalSubmit(true);
+            handleFinalSubmitRef.current(true);
             return 0;
           }
           return prev - 1;
@@ -402,8 +402,12 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
     success('Assessment session initialized. Good luck!');
   };
 
+  const isSubmittingRef = useRef(false);
+
   // Final Submit Handler
   const handleFinalSubmit = async (isAutoExpire = false) => {
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
     if (timerRef.current) clearInterval(timerRef.current);
     exitFullscreenIfActive();
     setShowSubmitConfirm(false);
@@ -472,6 +476,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
         onCompleted(result);
       }
     } catch (err: any) {
+      isSubmittingRef.current = false;
       console.error('Submission failed:', err);
       toastError(err?.message || 'Failed to submit quiz. Please try again.');
       setStep('RUNNING');
@@ -487,10 +492,13 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
 
   const answeredCount = Object.keys(selectedAnswers).length;
   const totalCount = questions.length;
+  const handleFinalSubmitRef = useRef(handleFinalSubmit);
+  handleFinalSubmitRef.current = handleFinalSubmit;
+
   const unansweredCount = Math.max(0, totalCount - answeredCount);
   const flaggedCount = flaggedQuestions.size;
 
-  const currentQId = String(currentQuestion?.id || currentIndex);
+  const currentQId = String(currentQuestion?.id ?? currentQuestion?.sort_order ?? currentIndex + 1);
   const isCurrentAnswered = Boolean(selectedAnswers[currentQId]);
 
   return (

@@ -42,14 +42,19 @@ export const ExamAuditDetailPage: React.FC = () => {
 
   const [auditData, setAuditData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<'sessions' | 'transactions' | 'config' | 'exam_panel'>('sessions');
+  const [activeTab, setActiveTab] = useState<'sessions' | 'transactions' | 'config' | 'schedule' | 'exam_panel'>('sessions');
   const [searchFilter, setSearchFilter] = useState<string>('');
   const [examDisplayMode, setExamDisplayMode] = useState<'LIST' | 'ONE_BY_ONE'>(() => {
     return getPlatformConfigSnapshot().publicExamDisplayMode === 'ONE_BY_ONE' ? 'ONE_BY_ONE' : 'LIST';
   });
   const [pendingDisplayMode, setPendingDisplayMode] = useState<'LIST' | 'ONE_BY_ONE' | null>(null);
+  const [openDateInput, setOpenDateInput] = useState<string>('');
+  const [dueDateInput, setDueDateInput] = useState<string>('');
+  const [savingSchedule, setSavingSchedule] = useState<boolean>(false);
 
   const isSystemAdmin = user?.role === 'SYSTEM_ADMIN' || Boolean(user?.isSystemAdmin?.());
+  const isTrainingAdmin = user?.role === 'TRAINING_ADMIN' || Boolean(user?.isTrainingAdmin?.());
+  const canManageSchedule = isSystemAdmin || isTrainingAdmin;
 
   // Inspection modal
   const [inspectingSession, setInspectingSession] = useState<CandidateSessionItem | null>(null);
@@ -60,6 +65,18 @@ export const ExamAuditDetailPage: React.FC = () => {
     try {
       const data = await adminService.getOfficialExamAudit(idOrType || 'student');
       setAuditData(data);
+      const ex = data?.exam;
+      if (ex) {
+        const toInput = (iso?: string | null) => {
+          if (!iso) return '';
+          const d = new Date(iso);
+          if (Number.isNaN(d.getTime())) return '';
+          const pad = (n: number) => String(n).padStart(2, '0');
+          return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        };
+        setOpenDateInput(toInput(ex.open_date));
+        setDueDateInput(toInput(ex.closing_date || ex.due_date));
+      }
     } catch (err: any) {
       console.warn('Failed to load exam audit data:', err);
       toastError(err?.response?.data?.message || 'Could not load exam audit data.');
@@ -538,6 +555,29 @@ export const ExamAuditDetailPage: React.FC = () => {
             <span>{isStudent ? 'Curriculum & Proctoring Rules' : 'Packages & Pricing'}</span>
           </button>
 
+          {isStudent && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('schedule')}
+              style={{
+                padding: '7px 18px',
+                borderRadius: '9999px',
+                fontSize: '0.82rem',
+                fontWeight: activeTab === 'schedule' ? 700 : 500,
+                background: activeTab === 'schedule' ? '#1E293B' : 'transparent',
+                color: activeTab === 'schedule' ? '#FFFFFF' : 'rgba(255, 255, 255, 0.75)',
+                border: 'none',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <Calendar size={14} />
+              <span>Schedule</span>
+            </button>
+          )}
+
           {!isStudent && isSystemAdmin && (
             <button
               type="button"
@@ -562,7 +602,7 @@ export const ExamAuditDetailPage: React.FC = () => {
           )}
         </div>
 
-        {activeTab !== 'config' && activeTab !== 'exam_panel' && (
+        {activeTab !== 'config' && activeTab !== 'schedule' && activeTab !== 'exam_panel' && (
           <div style={{ position: 'relative', minWidth: '240px' }}>
             <Search
               size={14}
@@ -1049,6 +1089,148 @@ export const ExamAuditDetailPage: React.FC = () => {
           isTrainingAdmin={user?.role === 'TRAINING_ADMIN' || Boolean(user?.isTrainingAdmin?.())}
           isSystemAdmin={user?.role === 'SYSTEM_ADMIN' || Boolean(user?.isSystemAdmin?.())}
         />
+      )}
+
+      {/* ========================================================================= */}
+      {/* TAB 3B: SCHEDULE (STUDENT OFFICIAL EXAM WINDOW DATES)                    */}
+      {/* ========================================================================= */}
+      {isStudent && activeTab === 'schedule' && (
+        <div
+          style={{
+            padding: '24px',
+            borderRadius: '16px',
+            background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.45) 0%, rgba(15, 23, 42, 0.65) 100%)',
+            border: '1px solid rgba(255, 255, 255, 0.12)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '20px',
+            maxWidth: '640px',
+          }}
+        >
+          <div>
+            <h3 style={{ margin: '0 0 4px', fontSize: '1.08rem', fontWeight: 700, color: '#FFFFFF' }}>
+              Exam Schedule
+            </h3>
+            <p style={{ margin: 0, fontSize: '0.82rem', color: 'rgba(255, 255, 255, 0.65)' }}>
+              Set when students can start and when the exam closes. Published exams remain visible outside this window, but cannot be opened.
+            </p>
+          </div>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!exam?.id) return;
+              if (openDateInput && dueDateInput && new Date(openDateInput) >= new Date(dueDateInput)) {
+                toastError('Due date must be after the start date.');
+                return;
+              }
+              setSavingSchedule(true);
+              try {
+                const openIso = openDateInput ? new Date(openDateInput).toISOString() : null;
+                const dueIso = dueDateInput ? new Date(dueDateInput).toISOString() : null;
+                await adminService.updateOfficialExam(exam.id, {
+                  open_date: openIso,
+                  due_date: dueIso,
+                  closing_date: dueIso,
+                });
+                success('Exam schedule updated.');
+                await fetchAudit();
+              } catch (err: any) {
+                toastError(err?.response?.data?.message || 'Failed to update schedule.');
+              } finally {
+                setSavingSchedule(false);
+              }
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
+          >
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'rgba(255, 255, 255, 0.85)', marginBottom: '6px' }}>
+                  Start Date
+                </label>
+                <input
+                  type="datetime-local"
+                  value={openDateInput}
+                  disabled={!canManageSchedule}
+                  onChange={(e) => setOpenDateInput(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    border: '1px solid rgba(255, 255, 255, 0.18)',
+                    background: 'rgba(15, 23, 42, 0.75)',
+                    color: '#FFFFFF',
+                    fontSize: '0.86rem',
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'rgba(255, 255, 255, 0.85)', marginBottom: '6px' }}>
+                  Due Date
+                </label>
+                <input
+                  type="datetime-local"
+                  value={dueDateInput}
+                  disabled={!canManageSchedule}
+                  onChange={(e) => setDueDateInput(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    border: '1px solid rgba(255, 255, 255, 0.18)',
+                    background: 'rgba(15, 23, 42, 0.75)',
+                    color: '#FFFFFF',
+                    fontSize: '0.86rem',
+                  }}
+                />
+              </div>
+            </div>
+
+            {canManageSchedule && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="submit"
+                  disabled={savingSchedule}
+                  style={{
+                    padding: '9px 20px',
+                    borderRadius: '10px',
+                    border: 'none',
+                    background: '#38BDF8',
+                    color: '#0F172A',
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
+                    cursor: savingSchedule ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {savingSchedule ? 'Saving...' : 'Save Schedule'}
+                </button>
+                {(openDateInput || dueDateInput) && (
+                  <button
+                    type="button"
+                    disabled={savingSchedule}
+                    onClick={() => {
+                      setOpenDateInput('');
+                      setDueDateInput('');
+                    }}
+                    style={{
+                      padding: '9px 16px',
+                      borderRadius: '10px',
+                      border: '1px solid rgba(255, 255, 255, 0.2)',
+                      background: 'transparent',
+                      color: 'rgba(255, 255, 255, 0.8)',
+                      fontSize: '0.82rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Clear Dates
+                  </button>
+                )}
+              </div>
+            )}
+          </form>
+        </div>
       )}
 
       {/* ========================================================================= */}

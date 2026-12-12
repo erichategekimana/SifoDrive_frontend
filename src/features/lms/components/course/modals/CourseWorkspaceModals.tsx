@@ -222,8 +222,8 @@ export const CourseWorkspaceModals: React.FC<CourseWorkspaceModalsProps> = ({
                 item.id === takingQuizId
                   ? {
                       ...item,
-                      status: 'Graded',
-                      score: `${sub.score} / ${sub.total_score}`,
+                      status: sub.score != null ? 'Graded' : 'Submitted',
+                      score: sub.score != null ? `${sub.score} / ${sub.total_score}` : null,
                     }
                   : item
               )

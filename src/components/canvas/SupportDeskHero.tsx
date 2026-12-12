@@ -72,10 +72,10 @@ export const SupportDeskHero: React.FC<SupportDeskHeroProps> = ({
       style={{
         borderRadius: '12px',
         overflow: 'hidden',
-        border: '1px solid #E2E8F0',
-        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05), 0 10px 25px -5px rgba(15, 23, 42, 0.04)',
+        border: '1px solid var(--border-subtle)',
+        boxShadow: 'var(--shadow-md)',
         marginBottom: '28px',
-        backgroundColor: '#FFFFFF',
+        backgroundColor: 'var(--bg-surface)',
       }}
     >
       {/* 1. Top Vibrant Banner with Calendar Header Gradient */}
@@ -110,12 +110,12 @@ export const SupportDeskHero: React.FC<SupportDeskHeroProps> = ({
         </p>
       </div>
 
-      {/* 2. Category Cards on Soft Off-White Surface (#F8FAFC) */}
+      {/* 2. Category Cards on Surface */}
       <div
         style={{
-          backgroundColor: '#F8FAFC',
+          backgroundColor: 'var(--bg-surface-elevated)',
           padding: '24px 20px',
-          borderBottom: children ? '1px solid #E2E8F0' : 'none',
+          borderBottom: children ? '1px solid var(--border-subtle)' : 'none',
         }}
       >
         <div
@@ -136,12 +136,12 @@ export const SupportDeskHero: React.FC<SupportDeskHeroProps> = ({
                 type="button"
                 onClick={() => onSelectCategory(item)}
                 style={{
-                  backgroundColor: isSelected ? '#F0F6FF' : '#FFFFFF',
+                  backgroundColor: isSelected ? 'var(--bg-surface-elevated)' : 'var(--bg-surface)',
                   borderRadius: '10px',
-                  border: isSelected ? '2px solid #0055A5' : '1px solid #E2E8F0',
+                  border: isSelected ? '2px solid var(--primary)' : '1px solid var(--border-subtle)',
                   boxShadow: isSelected
-                    ? '0 6px 18px rgba(0, 85, 165, 0.16)'
-                    : '0 1px 3px rgba(15, 23, 42, 0.04)',
+                    ? '0 6px 18px var(--primary-glow)'
+                    : 'var(--shadow-sm)',
                   padding: '22px 14px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -155,27 +155,27 @@ export const SupportDeskHero: React.FC<SupportDeskHeroProps> = ({
                 onMouseEnter={(e) => {
                   e.currentTarget.style.transform = 'translateY(-2px)';
                   e.currentTarget.style.boxShadow = isSelected
-                    ? '0 8px 22px rgba(0, 85, 165, 0.22)'
-                    : '0 6px 16px rgba(15, 23, 42, 0.08)';
-                  e.currentTarget.style.borderColor = '#0055A5';
+                    ? '0 8px 22px var(--primary-glow)'
+                    : 'var(--shadow-md)';
+                  e.currentTarget.style.borderColor = 'var(--primary)';
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.transform = 'none';
                   e.currentTarget.style.boxShadow = isSelected
-                    ? '0 6px 18px rgba(0, 85, 165, 0.16)'
-                    : '0 1px 3px rgba(15, 23, 42, 0.04)';
-                  e.currentTarget.style.borderColor = isSelected ? '#0055A5' : '#E2E8F0';
+                    ? '0 6px 18px var(--primary-glow)'
+                    : 'var(--shadow-sm)';
+                  e.currentTarget.style.borderColor = isSelected ? 'var(--primary)' : 'var(--border-subtle)';
                 }}
                 title={`Click to open ticket for ${item.title}`}
               >
-                {/* Rounded Icon Box with soft blue tint */}
+                {/* Rounded Icon Box */}
                 <div
                   style={{
                     width: '62px',
                     height: '62px',
                     borderRadius: '12px',
-                    border: isSelected ? '2px solid #0055A5' : '1.5px solid #CBD5E1',
-                    backgroundColor: isSelected ? '#E0EDFE' : '#F0F6FF',
+                    border: isSelected ? '2px solid var(--primary)' : '1.5px solid var(--border-medium)',
+                    backgroundColor: isSelected ? 'var(--primary-glow)' : 'var(--bg-surface-elevated)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -189,7 +189,7 @@ export const SupportDeskHero: React.FC<SupportDeskHeroProps> = ({
                 {/* Category Label */}
                 <span
                   style={{
-                    color: isSelected ? '#0055A5' : '#0F172A',
+                    color: isSelected ? 'var(--primary)' : 'var(--text-primary)',
                     fontSize: '0.96rem',
                     fontWeight: 700,
                     letterSpacing: '-0.01em',
@@ -208,11 +208,11 @@ export const SupportDeskHero: React.FC<SupportDeskHeroProps> = ({
                       fontSize: '0.62rem',
                       fontWeight: 800,
                       letterSpacing: '0.04em',
-                      backgroundColor: '#0055A5',
+                      backgroundColor: 'var(--primary)',
                       color: '#FFFFFF',
                       padding: '2px 7px',
                       borderRadius: '8px',
-                      boxShadow: '0 1px 3px rgba(0, 85, 165, 0.3)',
+                      boxShadow: 'var(--shadow-sm)',
                     }}
                   >
                     ACTIVE
@@ -224,12 +224,12 @@ export const SupportDeskHero: React.FC<SupportDeskHeroProps> = ({
         </div>
       </div>
 
-      {/* 3. Merged Support Ticket Section on Pure White Surface */}
+      {/* 3. Merged Support Ticket Section */}
       {children && (
         <div
           id="ticket-form-section"
           style={{
-            backgroundColor: '#FFFFFF',
+            backgroundColor: 'var(--bg-surface)',
             padding: '26px 28px',
           }}
         >
@@ -241,7 +241,7 @@ export const SupportDeskHero: React.FC<SupportDeskHeroProps> = ({
 };
 
 function renderCategoryIcon(id: string) {
-  const strokeColor = '#0055A5';
+  const strokeColor = 'var(--primary)';
 
   switch (id) {
     case 'operations':
@@ -312,7 +312,7 @@ function renderCategoryIcon(id: string) {
           {/* Bottom rim */}
           <path d="M20 21v4c0 2.2 4 4 9 4s9-1.8 9-4v-4" />
           {/* Front coin */}
-          <circle cx="17" cy="28" r="7.5" fill="#FFFFFF" />
+          <circle cx="17" cy="28" r="7.5" fill="var(--bg-surface)" />
           {/* Currency mark / sign */}
           <path d="M15.5 25h3.5M15.5 27.5h3M17 25v6" strokeWidth="1.8" />
         </svg>

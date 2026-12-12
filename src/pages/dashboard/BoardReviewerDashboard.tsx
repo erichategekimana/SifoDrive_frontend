@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
   CheckCircle2,
   XCircle,
@@ -7,6 +7,12 @@ import {
   RefreshCw,
   ShieldAlert,
   Camera,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  Minimize2,
+  Download,
+  X,
 } from 'lucide-react';
 import { useTranslation } from '../../context/I18nContext';
 import {
@@ -44,11 +50,10 @@ export const BoardReviewerDashboard: React.FC = () => {
 
   // Exam sessions queue from DB
   const [sessions, setSessions] = useState<ExamSessionItem[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [isSessionsLoading, setIsSessionsLoading] = useState(true);
 
-  // Filters & Tabs
-  const [activeTab, setActiveTab] = useState<'PENDING' | 'FLAGGED' | 'TRAINING' | 'CERTIFIED' | 'PUBLISHED' | 'REJECTED' | 'ALL'>('PENDING');
+  // Filters
+  const [stageFilter, setStageFilter] = useState<'BOARD_REVIEW' | 'FLAGGED' | 'TRAINING_REVIEW' | 'SYSTEM_REVIEW' | 'APPROVED' | 'PUBLISHED' | 'REJECTED' | 'ALL'>('BOARD_REVIEW');
   const [searchQuery, setSearchQuery] = useState('');
   const [trackFilter, setTrackFilter] = useState<'ALL' | 'STUDENT' | 'PUBLIC' | 'GUEST' | 'B2B'>('ALL');
   const [cohortFilter, setCohortFilter] = useState('ALL');
@@ -62,10 +67,13 @@ export const BoardReviewerDashboard: React.FC = () => {
   const [inspectDetail, setInspectDetail] = useState<ExamSessionDetailItem | null>(null);
   const [isInspectLoading, setIsInspectLoading] = useState(false);
   const [modalTab, setModalTab] = useState<'QUESTIONS' | 'PROCTORING'>('QUESTIONS');
+  const [proctorFilter, setProctorFilter] = useState<'ALL' | 'FLAG' | 'ATTENTION' | 'INFO'>('ALL');
   const [actionNotes, setActionNotes] = useState('');
   const [isSubmittingAction, setIsSubmittingAction] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [isLightboxFullscreen, setIsLightboxFullscreen] = useState(false);
+  const lightboxRef = useRef<HTMLDivElement>(null);
 
   // Load Reviewer Profile & Metrics
   const loadStats = useCallback(async () => {
@@ -94,18 +102,8 @@ export const BoardReviewerDashboard: React.FC = () => {
       setIsSessionsLoading(true);
       const params: Record<string, any> = {};
 
-      if (activeTab === 'PENDING') {
-        params.status = 'BOARD_REVIEW';
-      } else if (activeTab === 'FLAGGED') {
-        params.status = 'FLAGGED';
-      } else if (activeTab === 'TRAINING') {
-        params.status = 'TRAINING_REVIEW';
-      } else if (activeTab === 'CERTIFIED') {
-        params.status = 'APPROVED';
-      } else if (activeTab === 'PUBLISHED') {
-        params.status = 'PUBLISHED';
-      } else if (activeTab === 'REJECTED') {
-        params.status = 'REJECTED';
+      if (stageFilter !== 'ALL') {
+        params.stage = stageFilter;
       }
 
       if (trackFilter !== 'ALL') {
@@ -130,7 +128,6 @@ export const BoardReviewerDashboard: React.FC = () => {
       const res = await adminService.getExamSessions(params);
       const list = res.results || [];
       setSessions(list);
-      setTotalCount(res.count ?? list.length);
       if (list.length > 0) {
         setSelectedSessionId((prev) => (prev && list.some((x) => x.id === prev) ? prev : list[0].id));
       } else {
@@ -142,7 +139,7 @@ export const BoardReviewerDashboard: React.FC = () => {
     } finally {
       setIsSessionsLoading(false);
     }
-  }, [activeTab, trackFilter, cohortFilter, passedFilter, dateFrom, dateTo, searchQuery]);
+  }, [stageFilter, trackFilter, cohortFilter, passedFilter, dateFrom, dateTo, searchQuery]);
 
   useEffect(() => {
     loadStats();
@@ -236,6 +233,83 @@ export const BoardReviewerDashboard: React.FC = () => {
   const questionsList = (inspectDetail as any)?.session_questions || inspectDetail?.questions || [];
   const proctoringEvents = inspectDetail?.proctoring_events || [];
 
+  const getEventSeverity = (evt: any): 'FLAG' | 'ATTENTION' | 'INFO' => {
+    const sev = String(evt?.severity || '').toUpperCase();
+    if (sev === 'FLAG' || sev === 'ATTENTION' || sev === 'INFO') return sev as any;
+    if (evt?.is_violation) return 'FLAG';
+    if (['IDLE_ACTIVITY', 'IDLE_VIDEO', 'IDLE_SNAPSHOT'].includes(String(evt?.event_type || '').toUpperCase())) return 'ATTENTION';
+    return 'INFO';
+  };
+
+  const galleryImages = useMemo(() => {
+    const items: Array<{ url: string; label: string; filename: string }> = [];
+    const profileUrl = (inspectDetail as any)?.student_profile_photo;
+    const identityUrl = (inspectDetail as any)?.identity_image;
+    if (profileUrl) {
+      items.push({ url: profileUrl, label: t('dashboard.reviewer.profilePhoto'), filename: 'profile-photo.jpg' });
+    }
+    if (identityUrl) {
+      items.push({ url: identityUrl, label: t('dashboard.reviewer.identitySelfie'), filename: 'identity-selfie.jpg' });
+    }
+    const filtered =
+      proctorFilter === 'ALL'
+        ? proctoringEvents
+        : proctoringEvents.filter((e: any) => getEventSeverity(e) === proctorFilter);
+    filtered
+      .filter((e: any) => Boolean(e.snapshot_image))
+      .forEach((snap: any, idx: number) => {
+        const timeStr = snap.created_at
+          ? new Date(snap.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          : '';
+        const name = String(snap.event_type || 'SNAPSHOT').replace(/_/g, ' ');
+        items.push({
+          url: snap.snapshot_image,
+          label: timeStr ? `${timeStr} • ${name}` : name,
+          filename: `evidence-${idx + 1}-${String(snap.event_type || 'snapshot').toLowerCase()}.jpg`,
+        });
+      });
+    return items;
+  }, [inspectDetail, proctoringEvents, proctorFilter, t]);
+
+  const closeLightbox = useCallback(() => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+    setIsLightboxFullscreen(false);
+    setLightboxIndex(null);
+  }, []);
+
+  const toggleLightboxFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement && lightboxRef.current) {
+        await lightboxRef.current.requestFullscreen();
+        setIsLightboxFullscreen(true);
+      } else if (document.fullscreenElement) {
+        await document.exitFullscreen();
+        setIsLightboxFullscreen(false);
+      }
+    } catch {
+      // Ignore browser fullscreen errors
+    }
+  };
+
+  useEffect(() => {
+    const onFsChange = () => setIsLightboxFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft') setLightboxIndex((i) => (i !== null && i > 0 ? i - 1 : i));
+      else if (e.key === 'ArrowRight') setLightboxIndex((i) => (i !== null && i < galleryImages.length - 1 ? i + 1 : i));
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxIndex, galleryImages.length, closeLightbox]);
+
   return (
     <div style={{ width: '100%', margin: 0, display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* ── Caseload Summary ───────────────────────────────────────────── */}
@@ -257,55 +331,18 @@ export const BoardReviewerDashboard: React.FC = () => {
         ))}
       </div>
 
-      {/* ── 3. Queue Control, Stage Tabs & Search Filter Bar ─────────────── */}
+      {/* ── Filter Bar ─────────────────────────────────────────────────── */}
       <div
         style={{
           background: 'var(--bg-surface)',
           borderRadius: 'var(--radius-lg)',
           border: '1px solid var(--border-subtle)',
-          padding: '16px 20px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '14px',
+          padding: '14px 18px',
         }}
       >
-        {/* Navigation Stage Tabs */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '12px' }}>
-          {[
-            { key: 'PENDING', label: t('dashboard.reviewer.tabPending') },
-            { key: 'FLAGGED', label: t('dashboard.reviewer.tabFlagged') },
-            { key: 'TRAINING', label: t('dashboard.reviewer.tabTraining') },
-            { key: 'CERTIFIED', label: t('dashboard.reviewer.tabCertified') },
-            { key: 'PUBLISHED', label: t('dashboard.reviewer.tabPublished') },
-            { key: 'REJECTED', label: t('dashboard.reviewer.tabRejected') },
-            { key: 'ALL', label: t('dashboard.reviewer.tabAll') },
-          ].map((tab) => {
-            const isActive = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key as any)}
-                style={{
-                  padding: '7px 14px',
-                  borderRadius: 'var(--radius-md)',
-                  fontSize: '0.85rem',
-                  fontWeight: isActive ? 700 : 500,
-                  border: isActive ? '1px solid var(--text-primary)' : '1px solid transparent',
-                  background: isActive ? 'var(--bg-surface-elevated)' : 'transparent',
-                  color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-                  cursor: 'pointer',
-                }}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Search & Select Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
           {/* Search Box */}
-          <div style={{ position: 'relative', width: '320px', maxWidth: '100%' }}>
+          <div style={{ position: 'relative', width: '260px', maxWidth: '100%' }}>
             <Search
               size={16}
               style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
@@ -317,12 +354,12 @@ export const BoardReviewerDashboard: React.FC = () => {
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
                 width: '100%',
-                padding: '8px 12px 8px 36px',
+                padding: '7px 12px 7px 36px',
                 borderRadius: 'var(--radius-md)',
                 background: 'var(--bg-surface-elevated)',
                 border: '1px solid var(--border-subtle)',
                 color: 'var(--text-primary)',
-                fontSize: '0.85rem',
+                fontSize: '0.84rem',
                 outline: 'none',
               }}
             />
@@ -346,18 +383,43 @@ export const BoardReviewerDashboard: React.FC = () => {
             )}
           </div>
 
-          {/* Filters: Track & Cohort */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          {/* Filter Dropdowns & Dates */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <select
-              value={trackFilter}
-              onChange={(e) => setTrackFilter(e.target.value as any)}
+              value={stageFilter}
+              onChange={(e) => setStageFilter(e.target.value as any)}
+              aria-label="Stage"
               style={{
-                padding: '7px 12px',
+                padding: '7px 10px',
                 borderRadius: 'var(--radius-md)',
                 background: 'var(--bg-surface-elevated)',
                 border: '1px solid var(--border-subtle)',
                 color: 'var(--text-primary)',
-                fontSize: '0.84rem',
+                fontSize: '0.83rem',
+                outline: 'none',
+              }}
+            >
+              <option value="BOARD_REVIEW">{t('dashboard.reviewer.tabPending')}</option>
+              <option value="FLAGGED">{t('dashboard.reviewer.tabFlagged')}</option>
+              <option value="TRAINING_REVIEW">{t('dashboard.reviewer.tabTraining')}</option>
+              <option value="SYSTEM_REVIEW">{t('dashboard.reviewer.systemApproval')}</option>
+              <option value="APPROVED">{t('dashboard.reviewer.tabCertified')}</option>
+              <option value="PUBLISHED">{t('dashboard.reviewer.tabPublished')}</option>
+              <option value="REJECTED">{t('dashboard.reviewer.tabRejected')}</option>
+              <option value="ALL">{t('dashboard.reviewer.tabAll')}</option>
+            </select>
+
+            <select
+              value={trackFilter}
+              onChange={(e) => setTrackFilter(e.target.value as any)}
+              aria-label="Track"
+              style={{
+                padding: '7px 10px',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--bg-surface-elevated)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-primary)',
+                fontSize: '0.83rem',
                 outline: 'none',
               }}
             >
@@ -368,16 +430,42 @@ export const BoardReviewerDashboard: React.FC = () => {
               <option value="B2B">{t('dashboard.reviewer.trackEnterprise')}</option>
             </select>
 
+            {cohortsList.length > 0 && (
+              <select
+                value={cohortFilter}
+                onChange={(e) => setCohortFilter(e.target.value)}
+                aria-label="Cohort"
+                style={{
+                  padding: '7px 10px',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--bg-surface-elevated)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                  fontSize: '0.83rem',
+                  outline: 'none',
+                  maxWidth: '180px',
+                }}
+              >
+                <option value="ALL">{t('dashboard.reviewer.allCohorts')}</option>
+                {cohortsList.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
             <select
               value={passedFilter}
               onChange={(e) => setPassedFilter(e.target.value as any)}
+              aria-label="Result"
               style={{
-                padding: '7px 12px',
+                padding: '7px 10px',
                 borderRadius: 'var(--radius-md)',
                 background: 'var(--bg-surface-elevated)',
                 border: '1px solid var(--border-subtle)',
                 color: 'var(--text-primary)',
-                fontSize: '0.84rem',
+                fontSize: '0.83rem',
                 outline: 'none',
               }}
             >
@@ -418,11 +506,12 @@ export const BoardReviewerDashboard: React.FC = () => {
               }}
             />
 
-            {(searchQuery || trackFilter !== 'ALL' || cohortFilter !== 'ALL' || passedFilter !== 'ALL' || dateFrom || dateTo) && (
+            {(searchQuery || stageFilter !== 'BOARD_REVIEW' || trackFilter !== 'ALL' || cohortFilter !== 'ALL' || passedFilter !== 'ALL' || dateFrom || dateTo) && (
               <button
                 type="button"
                 onClick={() => {
                   setSearchQuery('');
+                  setStageFilter('BOARD_REVIEW');
                   setTrackFilter('ALL');
                   setCohortFilter('ALL');
                   setPassedFilter('ALL');
@@ -435,34 +524,6 @@ export const BoardReviewerDashboard: React.FC = () => {
                 {t('dashboard.reviewer.clearFilters')}
               </button>
             )}
-
-            {cohortsList.length > 0 && (
-              <select
-                value={cohortFilter}
-                onChange={(e) => setCohortFilter(e.target.value)}
-                style={{
-                  padding: '7px 12px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--bg-surface-elevated)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.84rem',
-                  outline: 'none',
-                  maxWidth: '220px',
-                }}
-              >
-                <option value="ALL">{t('dashboard.reviewer.allCohorts')}</option>
-                {cohortsList.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              Showing <strong>{sessions.length}</strong> of <strong>{totalCount}</strong> exams
-            </div>
 
             <button
               type="button"
@@ -539,7 +600,7 @@ export const BoardReviewerDashboard: React.FC = () => {
                       padding: '12px 14px',
                       border: 'none',
                       borderBottom: '1px solid var(--border-subtle)',
-                      borderLeft: isSelected ? '3px solid var(--text-primary)' : '3px solid transparent',
+                      borderLeft: isSelected ? '3px solid #3B82F6' : '3px solid transparent',
                       background: isSelected ? 'var(--bg-surface-elevated)' : 'transparent',
                       cursor: 'pointer',
                       display: 'flex',
@@ -590,8 +651,8 @@ export const BoardReviewerDashboard: React.FC = () => {
                       <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                         {s.score ?? '—'}/{s.total_questions}
                       </div>
-                      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                        {s.violation_count === 0 ? '0 Flags' : `${s.violation_count} Flags`}
+                      <div style={{ fontSize: '0.7rem', color: (s.violation_count ?? 0) > 0 ? '#F59E0B' : 'var(--text-muted)', fontWeight: (s.violation_count ?? 0) > 0 ? 600 : 400 }}>
+                        {(s.violation_count ?? 0) === 0 ? '0 Flags' : `${s.violation_count} Flags`}
                       </div>
                     </div>
                   </button>
@@ -679,7 +740,17 @@ export const BoardReviewerDashboard: React.FC = () => {
                 <div style={{ padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>
                     <span>STAGE 3</span>
-                    <span>{inspectDetail.certificate_number ? 'Certified' : 'Pending'}</span>
+                    <span>
+                      {inspectDetail.certificate_number
+                        ? 'Certified'
+                        : inspectDetail.status === 'REJECTED'
+                        ? 'Rejected'
+                        : inspectDetail.status === 'APPROVED' || inspectDetail.status === 'PUBLISHED'
+                        ? 'Approved'
+                        : inspectDetail.status === 'SYSTEM_REVIEW'
+                        ? 'Active'
+                        : 'Pending'}
+                    </span>
                   </div>
                   <div style={{ fontWeight: 700, fontSize: '0.84rem', marginTop: '3px', color: 'var(--text-primary)' }}>System Admin</div>
                   <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '3px' }}>
@@ -752,7 +823,7 @@ export const BoardReviewerDashboard: React.FC = () => {
                               </td>
                               <td style={{ padding: '9px 12px', fontWeight: 700, color: 'var(--text-primary)' }}>{q.selected_option || '—'}</td>
                               <td style={{ padding: '9px 12px', fontWeight: 600, color: 'var(--text-secondary)' }}>{q.correct_option}</td>
-                              <td style={{ padding: '9px 12px', textAlign: 'right', fontWeight: 600, color: isCorrect ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+                              <td style={{ padding: '9px 12px', textAlign: 'right', fontWeight: 600, color: isCorrect ? '#10B981' : '#EF4444' }}>
                                 {isCorrect ? 'Correct' : 'Incorrect'}
                               </td>
                             </tr>
@@ -769,14 +840,43 @@ export const BoardReviewerDashboard: React.FC = () => {
               )}
 
               {/* Tab 2: Proctoring Evidence & Timeline */}
-              {modalTab === 'PROCTORING' && (
+              {modalTab === 'PROCTORING' && (() => {
+                const getSeverity = (evt: any): 'FLAG' | 'ATTENTION' | 'INFO' => {
+                  const sev = String(evt?.severity || '').toUpperCase();
+                  if (sev === 'FLAG' || sev === 'ATTENTION' || sev === 'INFO') return sev as any;
+                  if (evt?.is_violation) return 'FLAG';
+                  if (['IDLE_ACTIVITY', 'IDLE_VIDEO', 'IDLE_SNAPSHOT'].includes(String(evt?.event_type || '').toUpperCase())) return 'ATTENTION';
+                  return 'INFO';
+                };
+
+                const flagEvents = proctoringEvents.filter((e: any) => getSeverity(e) === 'FLAG');
+                const attnEvents = proctoringEvents.filter((e: any) => getSeverity(e) === 'ATTENTION');
+                const infoEvents = proctoringEvents.filter((e: any) => getSeverity(e) === 'INFO');
+                const filteredEvents =
+                  proctorFilter === 'ALL'
+                    ? proctoringEvents
+                    : proctoringEvents.filter((e: any) => getSeverity(e) === proctorFilter);
+
+                const identityUrl = (inspectDetail as any).identity_image;
+                const profileUrl = (inspectDetail as any).student_profile_photo;
+                const audioClips = filteredEvents.filter(
+                  (e: any) => e.media_file && ['INITIAL_AUDIO', 'TAB_SWITCH_AUDIO'].includes(String(e.event_type || '').toUpperCase())
+                );
+                const videoClips = filteredEvents.filter(
+                  (e: any) => e.media_file && String(e.event_type || '').toUpperCase() === 'IDLE_VIDEO'
+                );
+                const snapshots = filteredEvents.filter((e: any) => Boolean(e.snapshot_image));
+
+                return (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  {/* Summary Strip */}
                   <div
                     style={{
                       padding: '12px 16px',
                       borderRadius: 'var(--radius-md)',
                       background: 'var(--bg-surface-elevated)',
                       border: '1px solid var(--border-subtle)',
+                      borderLeft: `3px solid ${(inspectDetail.violation_count ?? 0) > 0 ? '#EF4444' : attnEvents.length > 0 ? '#F59E0B' : '#10B981'}`,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -784,68 +884,147 @@ export const BoardReviewerDashboard: React.FC = () => {
                       gap: '12px',
                     }}
                   >
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.86rem', color: 'var(--text-primary)' }}>
-                        {inspectDetail.violation_count === 0
-                          ? t('dashboard.reviewer.cleanTelemetry')
-                          : `${inspectDetail.violation_count} ${t('dashboard.reviewer.violationsDetected')}`}
-                      </div>
-                      <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                        {inspectDetail.violation_count === 0
-                          ? t('dashboard.reviewer.cleanSummary')
-                          : t('dashboard.reviewer.flaggedSummary')}
-                      </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+                      <span style={{ fontWeight: 700, fontSize: '0.84rem', color: flagEvents.length > 0 ? '#EF4444' : 'var(--text-primary)' }}>
+                        {flagEvents.length} {t('dashboard.reviewer.filterFlags')}
+                      </span>
+                      <span style={{ fontWeight: 700, fontSize: '0.84rem', color: attnEvents.length > 0 ? '#F59E0B' : 'var(--text-secondary)' }}>
+                        {attnEvents.length} {t('dashboard.reviewer.filterAttention')}
+                      </span>
+                      <span style={{ fontWeight: 600, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                        {infoEvents.length} {t('dashboard.reviewer.filterRoutine')}
+                      </span>
                     </div>
                     <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                       {t('dashboard.reviewer.integrityScore')}: {(inspectDetail as any).integrity_score ?? 100}%
                     </div>
                   </div>
 
+                  {/* Filter Pills */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    {([
+                      { key: 'ALL', label: `${t('dashboard.reviewer.filterAll')} (${proctoringEvents.length})` },
+                      { key: 'FLAG', label: `${t('dashboard.reviewer.filterFlags')} (${flagEvents.length})` },
+                      { key: 'ATTENTION', label: `${t('dashboard.reviewer.filterAttention')} (${attnEvents.length})` },
+                      { key: 'INFO', label: `${t('dashboard.reviewer.filterRoutine')} (${infoEvents.length})` },
+                    ] as const).map((pill) => {
+                      const active = proctorFilter === pill.key;
+                      return (
+                        <button
+                          key={pill.key}
+                          type="button"
+                          onClick={() => setProctorFilter(pill.key)}
+                          style={{
+                            padding: '5px 12px',
+                            borderRadius: '9999px',
+                            border: active ? '1px solid var(--text-primary)' : '1px solid var(--border-subtle)',
+                            background: active ? 'var(--text-primary)' : 'var(--bg-surface-elevated)',
+                            color: active ? 'var(--bg-surface)' : 'var(--text-secondary)',
+                            fontSize: '0.76rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {pill.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Audio Clips (Mandatory 30s + Tab-Switch 10s) */}
+                  {audioClips.length > 0 && (
+                    <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        {t('dashboard.reviewer.audioClips')} ({audioClips.length})
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '10px' }}>
+                        {audioClips.map((clip: any, idx: number) => {
+                          const isFlag = getSeverity(clip) === 'FLAG';
+                          return (
+                            <div key={clip.id || idx} style={{ padding: '8px 10px', borderRadius: '8px', background: 'var(--bg-surface-elevated)', border: `1px solid ${isFlag ? 'rgba(239, 68, 68, 0.4)' : 'var(--border-subtle)'}`, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.74rem' }}>
+                                <span style={{ fontWeight: 700, color: isFlag ? '#EF4444' : 'var(--text-primary)' }}>
+                                  {String(clip.event_type || '').replace(/_/g, ' ')}
+                                </span>
+                                <span style={{ color: 'var(--text-muted)' }}>
+                                  {clip.created_at ? new Date(clip.created_at).toLocaleTimeString() : '—'}
+                                </span>
+                              </div>
+                              <audio controls preload="none" src={clip.media_file} style={{ width: '100%', height: '32px' }} />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Idle Videos (10s Webcam Clips - Attention) */}
+                  {videoClips.length > 0 && (
+                    <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#F59E0B' }}>
+                        {t('dashboard.reviewer.idleVideos')} ({videoClips.length})
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                        {videoClips.map((clip: any, idx: number) => (
+                          <div key={clip.id || idx} style={{ padding: '8px', borderRadius: '8px', background: 'var(--bg-surface-elevated)', border: '1px solid rgba(245, 158, 11, 0.35)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem' }}>
+                              <span style={{ fontWeight: 700, color: '#F59E0B' }}>
+                                {t('dashboard.reviewer.tierAttention')} #{clip.sequence_number ?? idx}
+                              </span>
+                              <span style={{ color: 'var(--text-muted)' }}>
+                                {clip.created_at ? new Date(clip.created_at).toLocaleTimeString() : '—'}
+                              </span>
+                            </div>
+                            <video controls preload="none" src={clip.media_file} style={{ width: '100%', maxHeight: '150px', borderRadius: '6px', background: '#000' }} />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Identity Selfie vs Profile Photo & Captured Evidence */}
-                  {(() => {
-                    const identityUrl = (inspectDetail as any).identity_image;
-                    const profileUrl = (inspectDetail as any).student_profile_photo;
-                    const snapshots = proctoringEvents.filter((e: any) => Boolean(e.snapshot_image));
-                    if (!identityUrl && !profileUrl && snapshots.length === 0) return null;
-                    return (
-                      <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                          <Camera size={15} />
-                          <span>{t('dashboard.reviewer.evidenceGallery')}</span>
-                        </div>
-                        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                          {profileUrl && (
-                            <button type="button" onClick={() => setLightboxImage(profileUrl)} style={{ padding: 0, border: '1px solid var(--border-subtle)', borderRadius: '8px', overflow: 'hidden', width: '112px', background: '#000', cursor: 'pointer', display: 'flex', flexDirection: 'column' }}>
-                              <img src={profileUrl} alt="Profile Photo" style={{ width: '100%', height: '74px', objectFit: 'cover' }} />
-                              <span style={{ fontSize: '0.68rem', color: 'var(--text-primary)', padding: '2px 4px', background: 'var(--bg-surface-elevated)', width: '100%' }}>
-                                {t('dashboard.reviewer.profilePhoto')}
-                              </span>
-                            </button>
-                          )}
-                          {identityUrl && (
-                            <button type="button" onClick={() => setLightboxImage(identityUrl)} style={{ padding: 0, border: '2px solid var(--text-primary)', borderRadius: '8px', overflow: 'hidden', width: '112px', background: '#000', cursor: 'pointer', display: 'flex', flexDirection: 'column' }}>
-                              <img src={identityUrl} alt="Identity Selfie" style={{ width: '100%', height: '74px', objectFit: 'cover' }} />
-                              <span style={{ fontSize: '0.68rem', color: 'var(--text-primary)', padding: '2px 4px', background: 'var(--bg-surface-elevated)', width: '100%' }}>
-                                {t('dashboard.reviewer.identitySelfie')}
-                              </span>
-                            </button>
-                          )}
-                          {snapshots.map((snap: any, idx: number) => (
-                            <button key={snap.id || idx} type="button" onClick={() => setLightboxImage(snap.snapshot_image)} style={{ padding: 0, border: '1px solid var(--border-subtle)', borderRadius: '8px', overflow: 'hidden', width: '112px', background: '#000', cursor: 'pointer', display: 'flex', flexDirection: 'column' }}>
+                  {(identityUrl || profileUrl || snapshots.length > 0) && (
+                    <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        <Camera size={15} />
+                        <span>{t('dashboard.reviewer.evidenceGallery')} ({snapshots.length})</span>
+                      </div>
+                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                        {profileUrl && (
+                          <button type="button" onClick={() => { const idx = galleryImages.findIndex((g) => g.url === profileUrl); setLightboxIndex(idx >= 0 ? idx : 0); }} style={{ padding: 0, border: '1px solid var(--border-subtle)', borderRadius: '8px', overflow: 'hidden', width: '112px', background: '#000', cursor: 'pointer', display: 'flex', flexDirection: 'column' }}>
+                            <img src={profileUrl} alt="Profile Photo" style={{ width: '100%', height: '74px', objectFit: 'cover' }} />
+                            <span style={{ fontSize: '0.68rem', color: 'var(--text-primary)', padding: '2px 4px', background: 'var(--bg-surface-elevated)', width: '100%' }}>
+                              {t('dashboard.reviewer.profilePhoto')}
+                            </span>
+                          </button>
+                        )}
+                        {identityUrl && (
+                          <button type="button" onClick={() => { const idx = galleryImages.findIndex((g) => g.url === identityUrl); setLightboxIndex(idx >= 0 ? idx : 0); }} style={{ padding: 0, border: '2px solid var(--text-primary)', borderRadius: '8px', overflow: 'hidden', width: '112px', background: '#000', cursor: 'pointer', display: 'flex', flexDirection: 'column' }}>
+                            <img src={identityUrl} alt="Identity Selfie" style={{ width: '100%', height: '74px', objectFit: 'cover' }} />
+                            <span style={{ fontSize: '0.68rem', color: 'var(--text-primary)', padding: '2px 4px', background: 'var(--bg-surface-elevated)', width: '100%' }}>
+                              {t('dashboard.reviewer.identitySelfie')}
+                            </span>
+                          </button>
+                        )}
+                        {snapshots.map((snap: any, idx: number) => {
+                          const sev = getSeverity(snap);
+                          const borderCol = sev === 'FLAG' ? 'rgba(239, 68, 68, 0.7)' : sev === 'ATTENTION' ? 'rgba(245, 158, 11, 0.7)' : 'var(--border-subtle)';
+                          return (
+                            <button key={snap.id || idx} type="button" onClick={() => { const gIdx = galleryImages.findIndex((g) => g.url === snap.snapshot_image); setLightboxIndex(gIdx >= 0 ? gIdx : 0); }} style={{ padding: 0, border: `1px solid ${borderCol}`, borderRadius: '8px', overflow: 'hidden', width: '112px', background: '#000', cursor: 'pointer', display: 'flex', flexDirection: 'column' }}>
                               <img src={snap.snapshot_image} alt={snap.event_type} style={{ width: '100%', height: '74px', objectFit: 'cover' }} />
                               <span style={{ fontSize: '0.66rem', color: 'var(--text-primary)', padding: '2px 4px', background: 'var(--bg-surface-elevated)', width: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {String(snap.event_type || '').replace(/_/g, ' ')}
+                                {snap.created_at ? new Date(snap.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''} {String(snap.event_type || '').replace(/_/g, ' ')}
                               </span>
                             </button>
-                          ))}
-                        </div>
+                          );
+                        })}
                       </div>
-                    );
-                  })()}
+                    </div>
+                  )}
 
                   {/* Events Timeline */}
                   <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', maxHeight: '260px', overflowY: 'auto' }}>
-                    {proctoringEvents.length > 0 ? (
+                    {filteredEvents.length > 0 ? (
                       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
                         <thead>
                           <tr style={{ background: 'var(--bg-surface-elevated)', borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', textAlign: 'left' }}>
@@ -856,14 +1035,19 @@ export const BoardReviewerDashboard: React.FC = () => {
                           </tr>
                         </thead>
                         <tbody>
-                          {proctoringEvents.map((evt) => (
-                            <tr key={evt.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                              <td style={{ padding: '9px 12px', color: 'var(--text-muted)' }}>{evt.created_at ? new Date(evt.created_at).toLocaleTimeString() : '—'}</td>
-                              <td style={{ padding: '9px 12px', fontWeight: 700, color: 'var(--text-primary)' }}>{String(evt.event_type || '').replace(/_/g, ' ')}</td>
-                              <td style={{ padding: '9px 12px', color: 'var(--text-secondary)', fontWeight: evt.is_violation ? 700 : 500 }}>{evt.is_violation ? 'Flag' : 'Info'}</td>
-                              <td style={{ padding: '9px 12px', color: 'var(--text-secondary)' }}>{formatProctorMeta(evt.metadata)}</td>
-                            </tr>
-                          ))}
+                          {filteredEvents.map((evt) => {
+                            const sev = getSeverity(evt);
+                            const typeColor = sev === 'FLAG' ? '#EF4444' : sev === 'ATTENTION' ? '#F59E0B' : 'var(--text-secondary)';
+                            const typeLabel = sev === 'FLAG' ? t('dashboard.reviewer.tierFlag') : sev === 'ATTENTION' ? t('dashboard.reviewer.tierAttention') : t('dashboard.reviewer.tierInfo');
+                            return (
+                              <tr key={evt.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                                <td style={{ padding: '9px 12px', color: 'var(--text-muted)' }}>{evt.created_at ? new Date(evt.created_at).toLocaleTimeString() : '—'}</td>
+                                <td style={{ padding: '9px 12px', fontWeight: 700, color: 'var(--text-primary)' }}>{String(evt.event_type || '').replace(/_/g, ' ')}</td>
+                                <td style={{ padding: '9px 12px', color: typeColor, fontWeight: sev !== 'INFO' ? 700 : 500 }}>{typeLabel}</td>
+                                <td style={{ padding: '9px 12px', color: 'var(--text-secondary)' }}>{formatProctorMeta(evt.metadata)}</td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     ) : (
@@ -873,7 +1057,8 @@ export const BoardReviewerDashboard: React.FC = () => {
                     )}
                   </div>
                 </div>
-              )}
+                );
+              })()}
 
               {/* Stage 1 Decision Panel */}
               <div style={{ background: 'var(--bg-surface-elevated)', borderRadius: 'var(--radius-lg)', padding: '16px 18px', border: '1px solid var(--border-subtle)' }}>
@@ -912,7 +1097,7 @@ export const BoardReviewerDashboard: React.FC = () => {
                         disabled={isSubmittingAction || !actionNotes.trim()}
                         onClick={() => handleAdjudicate('REJECT')}
                         className="btn btn-secondary btn-md"
-                        style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.84rem', opacity: !actionNotes.trim() ? 0.55 : 1 }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.84rem', color: '#EF4444', borderColor: 'rgba(239, 68, 68, 0.45)', opacity: !actionNotes.trim() ? 0.55 : 1 }}
                       >
                         <XCircle size={15} />
                         <span>{t('dashboard.reviewer.disqualifyBtn')}</span>
@@ -922,7 +1107,7 @@ export const BoardReviewerDashboard: React.FC = () => {
                         disabled={isSubmittingAction || !actionNotes.trim()}
                         onClick={() => handleAdjudicate('APPROVE')}
                         className="btn btn-primary btn-md"
-                        style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.84rem', opacity: !actionNotes.trim() ? 0.55 : 1 }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.84rem', background: '#10B981', borderColor: '#10B981', color: '#FFFFFF', opacity: !actionNotes.trim() ? 0.55 : 1 }}
                       >
                         <CheckCircle2 size={15} />
                         <span>{t('dashboard.reviewer.certifyBtn')}</span>
@@ -943,27 +1128,216 @@ export const BoardReviewerDashboard: React.FC = () => {
           )}
         </div>
       </div>
-      {lightboxImage && (
-        <div
-          onClick={() => setLightboxImage(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.82)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 10050,
-            padding: '20px',
-          }}
-        >
-          <img
-            src={lightboxImage}
-            alt="Proctoring Evidence"
-            style={{ maxWidth: '90vw', maxHeight: '85vh', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.2)' }}
-          />
-        </div>
-      )}
+      {lightboxIndex !== null && galleryImages[lightboxIndex] && (() => {
+        const currentImg = galleryImages[lightboxIndex];
+        const hasPrev = lightboxIndex > 0;
+        const hasNext = lightboxIndex < galleryImages.length - 1;
+        const handleDownload = async () => {
+          try {
+            const resp = await fetch(currentImg.url);
+            const blob = await resp.blob();
+            const objUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = objUrl;
+            a.download = currentImg.filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(objUrl);
+          } catch {
+            window.open(currentImg.url, '_blank', 'noopener,noreferrer');
+          }
+        };
+        return (
+          <div
+            ref={lightboxRef}
+            onClick={closeLightbox}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(0,0,0,0.9)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 10050,
+              padding: '20px',
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: isLightboxFullscreen ? '94vw' : 'min(1120px, 90vw)',
+                height: isLightboxFullscreen ? '90vh' : '82vh',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+              }}
+            >
+              {/* Controls directly on top of the image frame */}
+              <div
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  color: '#FFFFFF',
+                  flexShrink: 0,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.88rem', fontWeight: 700 }}>
+                  <span>{currentImg.label}</span>
+                  <span style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>
+                    {lightboxIndex + 1} / {galleryImages.length}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={handleDownload}
+                    title="Download"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid rgba(255,255,255,0.2)',
+                      background: 'rgba(255,255,255,0.1)',
+                      color: '#FFFFFF',
+                      fontSize: '0.78rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Download size={15} />
+                    <span>Download</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleLightboxFullscreen}
+                    title={isLightboxFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid rgba(255,255,255,0.2)',
+                      background: 'rgba(255,255,255,0.1)',
+                      color: '#FFFFFF',
+                      fontSize: '0.78rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {isLightboxFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+                    <span>{isLightboxFullscreen ? 'Exit' : 'Fullscreen'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeLightbox}
+                    title="Close"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '8px',
+                      border: '1px solid rgba(255,255,255,0.2)',
+                      background: 'rgba(255,255,255,0.1)',
+                      color: '#FFFFFF',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Fixed-size Image Stage with Stationary Prev/Next */}
+              <div
+                style={{
+                  position: 'relative',
+                  flex: 1,
+                  width: '100%',
+                  minHeight: 0,
+                  background: '#090D16',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(255,255,255,0.18)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  overflow: 'hidden',
+                }}
+              >
+                <button
+                  type="button"
+                  disabled={!hasPrev}
+                  onClick={() => hasPrev && setLightboxIndex(lightboxIndex - 1)}
+                  title="Previous"
+                  style={{
+                    position: 'absolute',
+                    left: '14px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    zIndex: 2,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '9999px',
+                    border: '1px solid rgba(255,255,255,0.28)',
+                    background: hasPrev ? 'rgba(15,23,42,0.78)' : 'rgba(15,23,42,0.35)',
+                    color: hasPrev ? '#FFFFFF' : 'rgba(255,255,255,0.3)',
+                    cursor: hasPrev ? 'pointer' : 'not-allowed',
+                  }}
+                >
+                  <ChevronLeft size={22} />
+                </button>
+
+                <img
+                  src={currentImg.url}
+                  alt={currentImg.label}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'contain',
+                  }}
+                />
+
+                <button
+                  type="button"
+                  disabled={!hasNext}
+                  onClick={() => hasNext && setLightboxIndex(lightboxIndex + 1)}
+                  title="Next"
+                  style={{
+                    position: 'absolute',
+                    right: '14px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    zIndex: 2,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '9999px',
+                    border: '1px solid rgba(255,255,255,0.28)',
+                    background: hasNext ? 'rgba(15,23,42,0.78)' : 'rgba(15,23,42,0.35)',
+                    color: hasNext ? '#FFFFFF' : 'rgba(255,255,255,0.3)',
+                    cursor: hasNext ? 'pointer' : 'not-allowed',
+                  }}
+                >
+                  <ChevronRight size={22} />
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

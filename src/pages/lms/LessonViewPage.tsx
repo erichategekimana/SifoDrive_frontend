@@ -36,13 +36,14 @@ export const LessonViewPage: React.FC<LessonViewPageProps> = ({
   const navigate = useNavigate();
   const { user } = useAuth();
   const { success, error } = useToast();
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
 
   const isGuest = user?.role === 'GUEST';
 
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isCompleting, setIsCompleting] = useState(false);
+  const [completedOverride, setCompletedOverride] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isForbidden, setIsForbidden] = useState(false);
 
@@ -65,6 +66,7 @@ export const LessonViewPage: React.FC<LessonViewPageProps> = ({
       }
 
       setIsLoading(true);
+      setCompletedOverride(false);
       setErrorMessage(null);
       setIsForbidden(false);
 
@@ -91,16 +93,18 @@ export const LessonViewPage: React.FC<LessonViewPageProps> = ({
     fetchLesson();
   }, [id]);
 
+  const isCompleted = completedOverride || Boolean(lesson?.isCompleted);
+
   const handleMarkComplete = async () => {
-    if (!lesson) return;
+    if (!lesson || isCompleted || isCompleting) return;
     setIsCompleting(true);
     try {
       await LmsService.getInstance().markLessonComplete(lesson.id);
+      setCompletedOverride(true);
       success(t('lms.lessonCompletedToast'));
       if (onLessonCompleted) {
         onLessonCompleted(lesson.id);
       }
-      handleBackNavigation();
     } catch (err: any) {
       error(err.message || t('common.errorOccurred'));
     } finally {
@@ -349,9 +353,7 @@ export const LessonViewPage: React.FC<LessonViewPageProps> = ({
           }}
         >
           <div style={{ color: '#64748B', fontSize: '0.85rem' }}>
-            {language === 'rw'
-              ? 'Menya neza ko wumvise iki gice mbere yo gukomeza ku kizamini cy\'imyitozo.'
-              : 'Ensure you understand this chapter before proceeding to the quiz assessment.'}
+            {t('lms.understandBeforeQuiz')}
           </div>
 
           {!isGuest && (
@@ -359,9 +361,17 @@ export const LessonViewPage: React.FC<LessonViewPageProps> = ({
               variant="primary"
               onClick={handleMarkComplete}
               isLoading={isCompleting}
+              disabled={isCompleted || isCompleting}
               icon={<CheckCircle2 size={18} />}
+              style={{
+                backgroundColor: isCompleted ? '#16a34a' : '#1f2937',
+                borderColor: isCompleted ? '#16a34a' : '#1f2937',
+                color: '#ffffff',
+                opacity: 1,
+                cursor: isCompleted ? 'default' : 'pointer',
+              }}
             >
-              {t('lms.markCompleted')}
+              {isCompleted ? t('lms.lessonCompletedBtn') : t('lms.markCompleted')}
             </Button>
           )}
         </div>

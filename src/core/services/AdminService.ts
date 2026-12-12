@@ -1302,6 +1302,7 @@ export class AdminService {
     return { count: 0, results: [] };
   }
 
+
   public async assignBookingAgent(orderId: string, agentId: string): Promise<any> {
     return this.http.post(ApiEndpoints.ADMIN.BOOKING_ASSIGN_AGENT(orderId), { agent_id: agentId });
   }
@@ -1491,6 +1492,7 @@ export class AdminService {
     return { count: 0, results: [] };
   }
 
+
   public async getGatewayStatus(): Promise<GatewayStatusItem> {
     return this.http.get<GatewayStatusItem>(ApiEndpoints.ADMIN.NOTIFICATIONS_GATEWAY_STATUS);
   }
@@ -1542,6 +1544,7 @@ export class AdminService {
     return { count: 0, results: [] };
   }
 
+
   public async getIntegrityStats(): Promise<AuditIntegrityStats> {
     return this.http.get<AuditIntegrityStats>(ApiEndpoints.ADMIN.AUDIT_INTEGRITY);
   }
@@ -1563,15 +1566,27 @@ export class AdminService {
   // -------------------------------------------------------------------------
   public async getExamSessions(params?: {
     cohort?: string;
+    cohort_id?: string;
+    stage?: string;
     status?: string;
     track?: string;
+    exam_type?: string;
+    passed?: string;
+    date_from?: string;
+    date_to?: string;
     search?: string;
     page?: number;
   }): Promise<PaginatedResult<ExamSessionItem>> {
     const query = new URLSearchParams();
-    if (params?.cohort) query.set('cohort', params.cohort);
+    const cohortVal = params?.cohort_id || params?.cohort;
+    if (cohortVal) query.set('cohort_id', cohortVal);
+    if (params?.stage) query.set('stage', params.stage);
     if (params?.status) query.set('status', params.status);
     if (params?.track) query.set('track', params.track);
+    if (params?.exam_type) query.set('exam_type', params.exam_type);
+    if (params?.passed) query.set('passed', params.passed);
+    if (params?.date_from) query.set('date_from', params.date_from);
+    if (params?.date_to) query.set('date_to', params.date_to);
     if (params?.search) query.set('search', params.search);
     if (params?.page) query.set('page', String(params.page));
 
@@ -1580,6 +1595,79 @@ export class AdminService {
     if (res && Array.isArray(res.results)) return res;
     if (Array.isArray(res)) return { count: res.length, results: res };
     return { count: 0, results: [] };
+  }
+
+
+  public async getExamAnalytics(params?: {
+    date_from?: string;
+    date_to?: string;
+  }): Promise<{
+    overall: {
+      total: number;
+      submitted: number;
+      passed: number;
+      failed: number;
+      pass_rate: number;
+      avg_score: number;
+      flagged: number;
+      flagged_rate: number;
+    };
+    student: {
+      total: number;
+      submitted: number;
+      passed: number;
+      failed: number;
+      pass_rate: number;
+      avg_score: number;
+      flagged: number;
+      flagged_rate: number;
+    };
+    public: {
+      total: number;
+      submitted: number;
+      passed: number;
+      failed: number;
+      pass_rate: number;
+      avg_score: number;
+      flagged: number;
+      flagged_rate: number;
+    };
+    stage_counts: {
+      board_review: number;
+      flagged: number;
+      training_review: number;
+      system_review: number;
+      approved: number;
+      published: number;
+      rejected: number;
+    };
+    top_violations: Array<{ event_type: string; count: number }>;
+    cohorts: Array<{
+      cohort_id: string;
+      cohort_name: string;
+      total: number;
+      passed: number;
+      pass_rate: number;
+      flagged: number;
+      avg_score: number;
+    }>;
+    daily_trend?: Array<{
+      date: string;
+      total: number;
+      passed: number;
+      student: number;
+      public: number;
+    }>;
+  }> {
+    const query = new URLSearchParams();
+    if (params?.date_from) query.set('date_from', params.date_from);
+    if (params?.date_to) query.set('date_to', params.date_to);
+    const url = `${ApiEndpoints.ADMIN.EXAM_ANALYTICS}${query.toString() ? `?${query.toString()}` : ''}`;
+    return this.http.get<any>(url);
+  }
+
+  public async verifyStudentIdentityPhoto(selfieImage: string): Promise<{ valid: boolean; metrics?: any }> {
+    return this.http.post(ApiEndpoints.ADMIN.STUDENT_VERIFY_IDENTITY, { selfie_image: selfieImage });
   }
 
   public async getExamSessionDetail(id: string): Promise<ExamSessionDetailItem> {
@@ -1625,6 +1713,7 @@ export class AdminService {
     return { count: 0, results: [] };
   }
 
+
   public async getCertificateTemplates(): Promise<CertificateTemplateItem[]> {
     const res = await this.http.get<any>(ApiEndpoints.ADMIN.EXAM_CERTIFICATE_TEMPLATES);
     return Array.isArray(res) ? res : res?.results || [];
@@ -1658,6 +1747,7 @@ export class AdminService {
     if (Array.isArray(res)) return { count: res.length, results: res };
     return { count: 0, results: [] };
   }
+
 
   public async createQuizQuestion(
     data: Partial<AdminQuizQuestionItem>
@@ -1837,7 +1927,8 @@ export class AdminService {
     eventType: string,
     snapshotImage?: string,
     metadata?: any,
-    isViolation: boolean = true
+    isViolation: boolean = true,
+    mediaFile?: { blob: Blob; filename: string }
   ): Promise<any> {
     const sessionToken =
       sessionStorage.getItem(`sifo_exam_token_${sessionId}`) ||
@@ -1845,15 +1936,28 @@ export class AdminService {
       sessionStorage.getItem('sifo_exam_session_token') ||
       '';
     const hasJwt = Boolean(localStorage.getItem('sifo_tokens') || sessionStorage.getItem('sifo_tokens'));
-    const res = await this.http.post<any>(
-      ApiEndpoints.ADMIN.CANDIDATE_SESSION_PROCTOR(sessionId),
-      {
+    let payload: any;
+    if (mediaFile) {
+      const form = new FormData();
+      form.append('event_type', eventType);
+      form.append('snapshot_image', snapshotImage || '');
+      form.append('metadata', JSON.stringify(metadata || {}));
+      form.append('is_violation', String(isViolation));
+      if (sessionToken) form.append('session_token', sessionToken);
+      form.append('media_file', mediaFile.blob, mediaFile.filename);
+      payload = form;
+    } else {
+      payload = {
         event_type: eventType,
         snapshot_image: snapshotImage || '',
         metadata: metadata || {},
         is_violation: isViolation,
         session_token: sessionToken,
-      },
+      };
+    }
+    const res = await this.http.post<any>(
+      ApiEndpoints.ADMIN.CANDIDATE_SESSION_PROCTOR(sessionId),
+      payload,
       hasJwt
     );
     return res?.data || res;
