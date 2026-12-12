@@ -57,6 +57,7 @@ export const TicketsFilterBar: React.FC<TicketsFilterBarProps> = ({
           >
             <option value="ALL">All Sender Roles</option>
             <option value="STUDENT">Students</option>
+            <option value="GUEST">Guests</option>
             <option value="TUTOR">Tutors</option>
             <option value="TRAINING_ADMIN">Training Admins</option>
             <option value="BOARD_REVIEWER">Board Reviewers</option>

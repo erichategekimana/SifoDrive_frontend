@@ -604,6 +604,8 @@ export interface StaffUserItem {
   business_name?: string;
   district?: string;
   sector?: string;
+  is_approved?: boolean;
+  allowed_services?: string[];
   total_accrued_rwf?: number;
   total_paid_out_rwf?: number;
   pending_balance_rwf?: number;
@@ -2169,6 +2171,13 @@ export class AdminService {
 
   public async updateStaff(id: string, payload: Partial<StaffUserItem>): Promise<StaffUserItem> {
     return this.http.patch<StaffUserItem>(ApiEndpoints.ADMIN.STAFF_DETAIL(id), payload);
+  }
+
+  public async sendStaffDirectMessage(
+    staffId: string,
+    payload: { subject: string; message: string }
+  ): Promise<any> {
+    return this.http.post<any>(`${ApiEndpoints.ADMIN.STAFF_DETAIL(staffId)}message/`, payload);
   }
 
   public async deleteStaff(id: string): Promise<any> {

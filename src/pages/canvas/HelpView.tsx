@@ -64,6 +64,7 @@ export const HelpView: React.FC = () => {
   const attachmentInputRef = useRef<HTMLInputElement>(null);
   const [formSuccess, setFormSuccess] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmittingTicket, setIsSubmittingTicket] = useState(false);
   const [selectedCategoryCardId, setSelectedCategoryCardId] = useState<string | null>('studies');
 
   // Auto-select category from URL query params (e.g. /help?category=finance&method=bank)
@@ -187,15 +188,17 @@ export const HelpView: React.FC = () => {
       setFeedbackSuccess(false);
       setFeedbackError(null);
     }
-  }, [selectedTicket?.id]);
+  }, [selectedTicket?.id, assignableUsers]);
 
   const handleSubmitTicket = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingTicket) return;
     if (!subject.trim() || !message.trim()) {
       setFormError(t('canvasHelp.formErrorRequired') || 'Please provide both subject and detailed message.');
       return;
     }
 
+    setIsSubmittingTicket(true);
     try {
       const newTkt = await supportService.createTicket({
         recipient_role: recipientRole,
@@ -220,6 +223,8 @@ export const HelpView: React.FC = () => {
       }, 2500);
     } catch (err: any) {
       setFormError(err.message || t('canvasHelp.formErrorGeneric') || 'Failed to submit ticket.');
+    } finally {
+      setIsSubmittingTicket(false);
     }
   };
 
@@ -813,6 +818,7 @@ export const HelpView: React.FC = () => {
                 </button>
                 <button
                   type="submit"
+                  disabled={isSubmittingTicket}
                   style={{
                     fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
                     fontWeight: 600,
@@ -822,7 +828,8 @@ export const HelpView: React.FC = () => {
                     border: '1px solid #0055A5',
                     backgroundColor: '#0055A5',
                     color: '#FFFFFF',
-                    cursor: 'pointer',
+                    cursor: isSubmittingTicket ? 'not-allowed' : 'pointer',
+                    opacity: isSubmittingTicket ? 0.7 : 1,
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px',
@@ -1073,8 +1080,8 @@ export const HelpView: React.FC = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   {getStatusBadge(selectedTicket.status)}
 
-                  {/* Admin or Assigned Staff Action Buttons */}
-                  {(isTrainingAdmin || ((isTutor || isBoardReviewer) && selectedTicket.assigned_to && String(selectedTicket.assigned_to) === String(user?.id))) && (
+                  {/* Admin or Any Assigned Staff / Partner Action Buttons */}
+                  {(isTrainingAdmin || (selectedTicket.assigned_to && String(selectedTicket.assigned_to) === String(user?.id))) && (
                     <div style={{ display: 'flex', gap: '6px' }}>
                       {isTrainingAdmin && (
                         <button
@@ -1136,8 +1143,8 @@ export const HelpView: React.FC = () => {
                 )}
               </div>
 
-              {/* Internal Notes (Admin / Staff Only) */}
-              {isTrainingAdmin && selectedTicket.internal_notes && (
+              {/* Internal Notes (Admin & Assigned Staff Only) */}
+              {(isTrainingAdmin || (selectedTicket.assigned_to && String(selectedTicket.assigned_to) === String(user?.id))) && selectedTicket.internal_notes && (
                 <div style={{ padding: '10px 14px', backgroundColor: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.35)', borderRadius: '3px', marginBottom: '16px' }}>
                   <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#D97706', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '3px' }}>
                     🔒 Internal Staff Notes

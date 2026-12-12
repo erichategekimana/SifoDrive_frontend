@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Power, PowerOff } from 'lucide-react';
+import { Search, Power, PowerOff, MessageSquare } from 'lucide-react';
 import { Badge } from '../../../../components/common/Badge';
 import { Spinner } from '../../../../components/common/Spinner';
 import { CommissionLedgerSection } from '../commissions/CommissionLedgerSection';
@@ -22,6 +22,7 @@ interface AgentDirectorySectionProps {
   onOpenPayout: (agent: StaffUserItem) => void;
   onOpenEdit: (agent: StaffUserItem) => void;
   onToggleStaffActive: (agent: StaffUserItem) => void;
+  onMessageAgent?: (agent: StaffUserItem) => void;
 }
 
 export const AgentDirectorySection: React.FC<AgentDirectorySectionProps> = ({
@@ -41,6 +42,7 @@ export const AgentDirectorySection: React.FC<AgentDirectorySectionProps> = ({
   onOpenPayout,
   onOpenEdit,
   onToggleStaffActive,
+  onMessageAgent,
 }) => {
   return (
     <div className="glass-panel" style={{ borderRadius: 'var(--radius-xl)', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
@@ -240,6 +242,17 @@ export const AgentDirectorySection: React.FC<AgentDirectorySectionProps> = ({
                             >
                               Edit
                             </button>
+
+                            {onMessageAgent && (
+                              <button
+                                onClick={() => onMessageAgent(u)}
+                                className="btn btn-secondary btn-sm"
+                                style={{ fontSize: '0.72rem', padding: '3px 8px' }}
+                                title="Send message to agent"
+                              >
+                                <MessageSquare size={11} />
+                              </button>
+                            )}
 
                             <button
                               onClick={() => onToggleStaffActive(u)}

@@ -57,10 +57,15 @@ export const ApiEndpoints = {
   },
 
   AGENT: {
+    DASHBOARD: `${API_BASE_URL}/auth/agent/dashboard/`,
+    CLIENTS: `${API_BASE_URL}/auth/agent/clients/`,
+    PAYOUT_REQUEST: `${API_BASE_URL}/auth/agent/payout-request/`,
     ONBOARD: `${API_BASE_URL}/auth/agent/onboard-client/`,
     FACILITATE: `${API_BASE_URL}/auth/agent/facilitate-service/`,
     COMMISSIONS: `${API_BASE_URL}/auth/agent-commissions/`,
     PAYOUT: `${API_BASE_URL}/auth/agent-commissions/payout/`,
+    BOOKING_ORDERS: `${API_BASE_URL}/booking/agent/orders/`,
+    BOOKING_COMPLETE: (id: string) => `${API_BASE_URL}/booking/agent/orders/${id}/complete/`,
   },
 
   // Learning Management System (LMS)

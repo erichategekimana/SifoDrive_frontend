@@ -239,15 +239,15 @@ export const CanvasLayout: React.FC = () => {
           },
         ]
       : []),
+    {
+      id: 'help',
+      label: t('canvas.help'),
+      icon: <HelpCircle size={26} className="rail-icon" />,
+      path: '/help',
+      hasDrawer: false,
+    },
     ...(!isGuest
       ? [
-          {
-            id: 'help',
-            label: t('canvas.help'),
-            icon: <HelpCircle size={26} className="rail-icon" />,
-            path: '/help',
-            hasDrawer: false,
-          },
           ...(!isPreActiveStudent
             ? [
                 {

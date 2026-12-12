@@ -64,6 +64,11 @@ export const useAgentsStaffData = () => {
   const [editDistrict, setEditDistrict] = useState<string>('');
   const [editSector, setEditSector] = useState<string>('');
   const [editSchoolName, setEditSchoolName] = useState<string>('');
+  const [editIsApproved, setEditIsApproved] = useState<boolean>(true);
+  const [editAllowedServices, setEditAllowedServices] = useState<string[]>(['BOOKING', 'SUBSCRIPTION', 'EXAM_PURCHASE']);
+  const [messagingStaff, setMessagingStaff] = useState<StaffUserItem | null>(null);
+  const [messageSubject, setMessageSubject] = useState<string>('');
+  const [messageBody, setMessageBody] = useState<string>('');
 
   // Payout Form State
   const [payoutAmount, setPayoutAmount] = useState<number>(0);
@@ -303,6 +308,12 @@ export const useAgentsStaffData = () => {
     setEditDistrict(staff.district || '');
     setEditSector(staff.sector || '');
     setEditSchoolName(staff.school_name || '');
+    setEditIsApproved(staff.is_approved !== false);
+    setEditAllowedServices(
+      Array.isArray(staff.allowed_services) && staff.allowed_services.length > 0
+        ? staff.allowed_services
+        : ['BOOKING', 'SUBSCRIPTION', 'EXAM_PURCHASE']
+    );
     setIsEditStaffModalOpen(true);
   };
 
@@ -321,6 +332,9 @@ export const useAgentsStaffData = () => {
         district: editDistrict.trim() || undefined,
         sector: editSector.trim() || undefined,
         school_name: editSchoolName.trim() || undefined,
+        ...(selectedStaff.role === 'AGENT'
+          ? { is_approved: editIsApproved, allowed_services: editAllowedServices }
+          : {}),
       });
 
       success(`Updated user "${selectedStaff.phone_number}".`);
@@ -348,6 +362,26 @@ export const useAgentsStaffData = () => {
       loadAllData();
     } catch (err: any) {
       toastError(err?.message || `Failed to ${actionName} user.`);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSendDirectMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!messagingStaff || !messageBody.trim()) return;
+    setIsSubmitting(true);
+    try {
+      await adminService.sendStaffDirectMessage(messagingStaff.id, {
+        subject: messageSubject.trim() || 'Message from System Admin',
+        message: messageBody.trim(),
+      });
+      success(`Message sent to "${messagingStaff.full_name || messagingStaff.phone_number}".`);
+      setMessagingStaff(null);
+      setMessageSubject('');
+      setMessageBody('');
+    } catch (err: any) {
+      toastError(err?.message || 'Failed to send message.');
     } finally {
       setIsSubmitting(false);
     }
@@ -481,6 +515,17 @@ export const useAgentsStaffData = () => {
     setEditSector,
     editSchoolName,
     setEditSchoolName,
+    editIsApproved,
+    setEditIsApproved,
+    editAllowedServices,
+    setEditAllowedServices,
+    messagingStaff,
+    setMessagingStaff,
+    messageSubject,
+    setMessageSubject,
+    messageBody,
+    setMessageBody,
+    handleSendDirectMessage,
     payoutAmount,
     setPayoutAmount,
     payoutNotes,

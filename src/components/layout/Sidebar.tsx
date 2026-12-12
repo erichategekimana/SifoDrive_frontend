@@ -9,11 +9,18 @@ export const Sidebar: React.FC = () => {
   const { t } = useTranslation();
 
   const isBoardReviewer = user?.isBoardReviewer();
+  const isAgent = user?.isAgent();
 
   const navItems = isBoardReviewer
     ? [
-        { to: '/dashboard', label: 'Exam Review Console', icon: <Award size={18} color="#0055A5" /> },
-        { to: '/help', label: 'Support & Inquiries', icon: <LifeBuoy size={18} color="#0055A5" /> },
+        { to: '/dashboard', label: t('dashboard.reviewer.navReview') || 'Review', icon: <Award size={18} /> },
+        { to: '/help', label: t('canvas.help') || 'Support', icon: <LifeBuoy size={18} /> },
+        { to: '/profile', label: t('nav.myProfile'), icon: <UserCheck size={18} /> },
+      ]
+    : isAgent
+    ? [
+        { to: '/dashboard', label: t('nav.overview'), icon: <LayoutDashboard size={18} /> },
+        { to: '/help', label: t('canvas.help') || 'Support', icon: <LifeBuoy size={18} /> },
         { to: '/profile', label: t('nav.myProfile'), icon: <UserCheck size={18} /> },
       ]
     : [
@@ -22,16 +29,13 @@ export const Sidebar: React.FC = () => {
           ? [{ to: '/tutor', label: 'Cohort LMS Studio', icon: <BookOpen size={18} /> }]
           : []),
         ...(user?.isEnterpriseAdmin()
-          ? [{ to: '/enterprise', label: 'School Lab Hub', icon: <Shield size={18} color="#058728" /> }]
-          : []),
-        ...(user?.isAgent()
-          ? [{ to: '/agent', label: 'Agent Kiosk', icon: <Award size={18} color="#ea580c" /> }]
+          ? [{ to: '/enterprise', label: 'School Lab Hub', icon: <Shield size={18} /> }]
           : []),
         { to: '/courses', label: t('nav.courses'), icon: <BookOpen size={18} /> },
         { to: '/road-signs', label: t('nav.roadSigns'), icon: <Compass size={18} /> },
         { to: '/live-classes', label: t('nav.liveClasses'), icon: <Video size={18} /> },
         { to: '/booking', label: t('nav.booking'), icon: <Calendar size={18} /> },
-        { to: '/help', label: 'Support & Inquiries', icon: <LifeBuoy size={18} color="#0284c7" /> },
+        { to: '/help', label: t('canvas.help') || 'Support', icon: <LifeBuoy size={18} /> },
         { to: '/profile', label: t('nav.myProfile'), icon: <UserCheck size={18} /> },
         ...(user?.isSystemAdmin()
           ? [{ to: '/admin', label: 'Admin Console', icon: <Shield size={18} color="#ef4444" /> }]
@@ -57,9 +61,9 @@ export const Sidebar: React.FC = () => {
         justifyContent: 'space-between',
       }}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
         <div style={{ padding: '0 12px 12px 12px', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-          Sifo Drive Learning
+          {t('nav.portalMenu') || 'Sifo Drive'}
         </div>
         {navItems.map((item) => (
           <NavLink
@@ -84,29 +88,7 @@ export const Sidebar: React.FC = () => {
             <span>{item.label}</span>
           </NavLink>
         ))}
-      </div>
-
-      {/* Cohort / Student Card */}
-      {user && (
-        <div
-          style={{
-            background: 'var(--bg-surface-elevated)',
-            padding: '16px',
-            borderRadius: 'var(--radius-xl)',
-            border: '1px solid var(--border-subtle)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-            <Award size={18} color="var(--accent-500)" />
-            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {t('profile.policeStandard')}
-            </span>
-          </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-            {user.studentId ? `ID: ${user.studentId}` : user.getRoleDisplay()}
-          </div>
-        </div>
-      )}
+      </nav>
     </aside>
   );
 };

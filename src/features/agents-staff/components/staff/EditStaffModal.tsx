@@ -22,6 +22,10 @@ interface EditStaffModalProps {
   setEditSector: (sec: string) => void;
   editSchoolName: string;
   setEditSchoolName: (school: string) => void;
+  editIsApproved?: boolean;
+  setEditIsApproved?: (val: boolean) => void;
+  editAllowedServices?: string[];
+  setEditAllowedServices?: (val: string[]) => void;
 }
 
 export const EditStaffModal: React.FC<EditStaffModalProps> = ({
@@ -44,6 +48,10 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
   setEditSector,
   editSchoolName,
   setEditSchoolName,
+  editIsApproved = true,
+  setEditIsApproved,
+  editAllowedServices = [],
+  setEditAllowedServices,
 }) => {
   if (!isOpen || !selectedStaff) return null;
 
@@ -127,10 +135,48 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
                     type="text"
                     value={editSector}
                     onChange={(e) => setEditSector(e.target.value)}
-                    style={{ width: '100%', padding: '7px 10px', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)', color: '#ffffff', fontSize: '0.84rem' }}
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', fontSize: '0.84rem' }}
                   />
                 </div>
               </div>
+
+              {setEditIsApproved && (
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', color: 'var(--text-primary)', cursor: 'pointer', marginTop: '4px' }}>
+                  <input
+                    type="checkbox"
+                    checked={editIsApproved}
+                    onChange={(e) => setEditIsApproved(e.target.checked)}
+                  />
+                  <span>Approved Agent (can onboard clients & facilitate services)</span>
+                </label>
+              )}
+
+              {setEditAllowedServices && (
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Allowed Services</label>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                    {(['BOOKING', 'SUBSCRIPTION', 'EXAM_PURCHASE', 'LEARNING_FEE', 'OTHER'] as const).map((svc) => {
+                      const checked = editAllowedServices.includes(svc);
+                      return (
+                        <label key={svc} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', color: 'var(--text-primary)', padding: '4px 8px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--bg-surface-elevated)', cursor: 'pointer' }}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => {
+                              if (checked) {
+                                setEditAllowedServices(editAllowedServices.filter((s) => s !== svc));
+                              } else {
+                                setEditAllowedServices([...editAllowedServices, svc]);
+                              }
+                            }}
+                          />
+                          <span>{svc.replace(/_/g, ' ')}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </>
           )}
 

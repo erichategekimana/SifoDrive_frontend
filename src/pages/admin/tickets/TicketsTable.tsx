@@ -101,7 +101,7 @@ export const TicketsTable: React.FC<TicketsTableProps> = ({
                         )}
                       </div>
                       <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                        Team: {tkt.recipient_role === 'TUTOR' ? 'Tutors' : tkt.recipient_role === 'TECH_SUPPORT' ? 'Technical Support' : 'Training Admin'}
+                        Team: {tkt.recipient_role === 'TUTOR' ? 'Tutors' : tkt.recipient_role === 'TECH_SUPPORT' ? 'Technical Support' : tkt.recipient_role === 'FINANCE_TEAM' ? 'Finance Team' : 'Training Admin'}
                       </div>
                     </td>
 

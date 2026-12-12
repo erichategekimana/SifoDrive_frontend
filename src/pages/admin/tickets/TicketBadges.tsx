@@ -37,6 +37,11 @@ export const getRoleBadge = (role?: string) => {
       textColor = '#991B1B';
       label = 'Super Admin';
       break;
+    case 'GUEST':
+      bgColor = '#F3F4F6';
+      textColor = '#374151';
+      label = 'Guest';
+      break;
     default:
       bgColor = '#DBEAFE';
       textColor = '#1E40AF';

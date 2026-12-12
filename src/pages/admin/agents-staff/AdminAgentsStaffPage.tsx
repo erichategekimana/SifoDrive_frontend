@@ -83,6 +83,17 @@ export const AdminAgentsStaffPage: React.FC = () => {
     setEditSector,
     editSchoolName,
     setEditSchoolName,
+    editIsApproved,
+    setEditIsApproved,
+    editAllowedServices,
+    setEditAllowedServices,
+    messagingStaff,
+    setMessagingStaff,
+    messageSubject,
+    setMessageSubject,
+    messageBody,
+    setMessageBody,
+    handleSendDirectMessage,
     payoutAmount,
     setPayoutAmount,
     payoutNotes,
@@ -173,6 +184,11 @@ export const AdminAgentsStaffPage: React.FC = () => {
           onOpenPayout={handleOpenPayout}
           onOpenEdit={handleOpenEdit}
           onToggleStaffActive={handleToggleStaffActive}
+          onMessageAgent={(agent) => {
+            setMessagingStaff(agent);
+            setMessageSubject('');
+            setMessageBody('');
+          }}
         />
       )}
 
@@ -256,7 +272,55 @@ export const AdminAgentsStaffPage: React.FC = () => {
         setEditSector={setEditSector}
         editSchoolName={editSchoolName}
         setEditSchoolName={setEditSchoolName}
+        editIsApproved={editIsApproved}
+        setEditIsApproved={setEditIsApproved}
+        editAllowedServices={editAllowedServices}
+        setEditAllowedServices={setEditAllowedServices}
       />
+
+      {/* MODAL: Message Agent / Staff */}
+      {messagingStaff && (
+        <div
+          onClick={() => setMessagingStaff(null)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '16px' }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: '100%', maxWidth: '440px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xl)', padding: '20px 24px' }}
+          >
+            <h3 style={{ margin: '0 0 12px', fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              Message {messagingStaff.full_name || messagingStaff.phone_number}
+            </h3>
+            <form onSubmit={handleSendDirectMessage} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <input
+                type="text"
+                placeholder="Subject"
+                value={messageSubject}
+                onChange={(e) => setMessageSubject(e.target.value)}
+                className="input"
+                style={{ width: '100%' }}
+              />
+              <textarea
+                required
+                rows={4}
+                placeholder="Write a message or instruction..."
+                value={messageBody}
+                onChange={(e) => setMessageBody(e.target.value)}
+                className="input"
+                style={{ width: '100%' }}
+              />
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button type="button" onClick={() => setMessagingStaff(null)} className="btn btn-secondary btn-sm">
+                  Cancel
+                </button>
+                <button type="submit" disabled={isSubmitting} className="btn btn-primary btn-sm">
+                  {isSubmitting ? 'Sending...' : 'Send'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* MODAL: Individual Agent Commission Ledger */}
       <AgentLedgerModal

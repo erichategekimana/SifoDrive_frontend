@@ -48,7 +48,7 @@ export const AdminTicketsPage: React.FC = () => {
   const [showStatusModal, setShowStatusModal] = useState(false);
 
   // New Ticket Form
-  const [newRecipient, setNewRecipient] = useState<'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN'>('TRAINING_ADMIN');
+  const [newRecipient, setNewRecipient] = useState<'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN' | 'FINANCE_TEAM'>('TRAINING_ADMIN');
   const [newCategory, setNewCategory] = useState<'CONTENT_INQUIRY' | 'TECHNICAL_ISSUE' | 'EXAM_DISPUTE' | 'ACCOUNT_BILLING' | 'ADMINISTRATIVE' | 'OTHER'>('ADMINISTRATIVE');
   const [newPriority, setNewPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('MEDIUM');
   const [newSubject, setNewSubject] = useState('');
@@ -105,7 +105,7 @@ export const AdminTicketsPage: React.FC = () => {
       setSelectedAssignee(selectedTicket.assigned_to || (assignableUsers[0]?.id ?? ''));
       setForwardNotes('');
     }
-  }, [selectedTicket?.id]);
+  }, [selectedTicket?.id, assignableUsers]);
 
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();

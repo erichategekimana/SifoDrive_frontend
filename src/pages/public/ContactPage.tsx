@@ -14,6 +14,8 @@ import { Footer } from '../../components/layout/Footer';
 import { PublicPageBackground } from '../../components/layout/PublicPageBackground';
 import { useTranslation } from '../../context/I18nContext';
 import { useTheme } from '../../context/ThemeContext';
+import { HttpClient } from '../../core/api/HttpClient';
+import { API_BASE_URL } from '../../core/api/ApiEndpoints';
 import type {
   PublicContactConfig,
   ContactInfoCardItem,
@@ -178,10 +180,32 @@ export const ContactPage: React.FC = () => {
     message: '',
   });
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      await HttpClient.getInstance().post(
+        `${API_BASE_URL}/lms/support/inquiries/`,
+        {
+          name: formState.name.trim(),
+          phone: formState.phone.trim(),
+          email: formState.email.trim(),
+          subject: formState.subject,
+          message: formState.message.trim(),
+        },
+        false
+      );
+      setSubmitted(true);
+    } catch (err: any) {
+      setSubmitError(err?.message || 'Failed to send inquiry. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const renderCardIcon = (icon: ContactInfoCardItem['icon'], color: string) => {
@@ -557,10 +581,17 @@ export const ContactPage: React.FC = () => {
                   />
                 </div>
 
+                {submitError && (
+                  <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'rgba(239, 68, 68, 0.12)', color: '#ef4444', fontSize: '0.85rem', fontWeight: 600 }}>
+                    {submitError}
+                  </div>
+                )}
+
                 <button
                   type="submit"
+                  disabled={isSubmitting}
                   className="btn btn-primary btn-lg"
-                  style={{ width: '100%', justifyContent: 'center', fontWeight: 700, borderRadius: 'var(--radius-xl)', marginTop: '8px' }}
+                  style={{ width: '100%', justifyContent: 'center', fontWeight: 700, borderRadius: 'var(--radius-xl)', marginTop: '8px', opacity: isSubmitting ? 0.7 : 1, cursor: isSubmitting ? 'not-allowed' : 'pointer' }}
                 >
                   <Send size={18} />
                   <span>

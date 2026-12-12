@@ -5,8 +5,8 @@ interface NewTicketModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
-  newRecipient: 'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN';
-  setNewRecipient: (val: 'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN') => void;
+  newRecipient: 'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN' | 'FINANCE_TEAM';
+  setNewRecipient: (val: 'TUTOR' | 'TECH_SUPPORT' | 'TRAINING_ADMIN' | 'FINANCE_TEAM') => void;
   newCategory: 'CONTENT_INQUIRY' | 'TECHNICAL_ISSUE' | 'EXAM_DISPUTE' | 'ACCOUNT_BILLING' | 'ADMINISTRATIVE' | 'OTHER';
   setNewCategory: (val: 'CONTENT_INQUIRY' | 'TECHNICAL_ISSUE' | 'EXAM_DISPUTE' | 'ACCOUNT_BILLING' | 'ADMINISTRATIVE' | 'OTHER') => void;
   newPriority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
@@ -106,6 +106,7 @@ export const NewTicketModal: React.FC<NewTicketModalProps> = ({
               >
                 <option value="TRAINING_ADMIN">Training Admin / Operations</option>
                 <option value="TUTOR">Tutor / Instructor Team</option>
+                <option value="FINANCE_TEAM">Finance Team</option>
                 <option value="TECH_SUPPORT">Technical Platform Team</option>
               </select>
             </div>
