@@ -40,8 +40,34 @@ export interface LmsStudioData {
   refetch: () => Promise<void>;
 }
 
-export function useLmsStudioData(): LmsStudioData {
+export type LmsStudioSlice =
+  | 'curricula'
+  | 'courses'
+  | 'cohorts'
+  | 'tutors'
+  | 'students'
+  | 'guests'
+  | 'questions'
+  | 'liveClasses'
+  | 'quizzes'
+  | 'activities';
+
+const ALL_LMS_SLICES: LmsStudioSlice[] = [
+  'curricula',
+  'courses',
+  'cohorts',
+  'tutors',
+  'students',
+  'guests',
+  'questions',
+  'liveClasses',
+  'quizzes',
+  'activities',
+];
+
+export function useLmsStudioData(options?: { include?: LmsStudioSlice[] }): LmsStudioData {
   const adminService = AdminService.getInstance();
+  const includeKey = (options?.include ?? ALL_LMS_SLICES).join(',');
 
   const [curricula, setCurricula] = useState<CurriculumItem[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
@@ -57,6 +83,7 @@ export function useLmsStudioData(): LmsStudioData {
   const [isRefetching, setIsRefetching] = useState<boolean>(false);
 
   const refetch = useCallback(async () => {
+    const enabled = new Set(includeKey.split(',').filter(Boolean) as LmsStudioSlice[]);
     setIsRefetching(true);
     try {
       const [
@@ -71,35 +98,31 @@ export function useLmsStudioData(): LmsStudioData {
         quizzesRes,
         activitiesRes,
       ] = await Promise.allSettled([
-        adminService.getCurricula(),
-        adminService.getCourses(),
-        adminService.getCohorts(),
-        adminService.getUsers({ role: 'TUTOR' }),
-        adminService.getUsers({ role: 'STUDENT' }),
-        adminService.getUsers({ role: 'GUEST' }),
-        adminService.getQuestions(),
-        adminService.getLiveClasses(),
-        adminService.getQuizzes(),
-        adminService.getCohortActivities(),
+        enabled.has('curricula') ? adminService.getCurricula() : Promise.resolve(null),
+        enabled.has('courses') ? adminService.getCourses() : Promise.resolve(null),
+        enabled.has('cohorts') ? adminService.getCohorts() : Promise.resolve(null),
+        enabled.has('tutors') ? adminService.getUsers({ role: 'TUTOR' }) : Promise.resolve(null),
+        enabled.has('students') ? adminService.getUsers({ role: 'STUDENT' }) : Promise.resolve(null),
+        enabled.has('guests') ? adminService.getUsers({ role: 'GUEST' }) : Promise.resolve(null),
+        enabled.has('questions') ? adminService.getQuestions() : Promise.resolve(null),
+        enabled.has('liveClasses') ? adminService.getLiveClasses() : Promise.resolve(null),
+        enabled.has('quizzes') ? adminService.getQuizzes() : Promise.resolve(null),
+        enabled.has('activities') ? adminService.getCohortActivities() : Promise.resolve(null),
       ]);
 
-      if (curriculaRes.status === 'fulfilled') setCurricula(curriculaRes.value);
-      if (coursesRes.status === 'fulfilled') setCourses(coursesRes.value);
-      if (cohortsRes.status === 'fulfilled') setCohorts(cohortsRes.value);
-      if (tutorsRes.status === 'fulfilled') setTutors(tutorsRes.value.results || []);
-      if (studentsRes.status === 'fulfilled') setStudents(studentsRes.value.results || []);
-      if (guestsRes.status === 'fulfilled') setGuests(guestsRes.value.results || []);
-      if (questionsRes.status === 'fulfilled') setQuestions(questionsRes.value);
-      if (classesRes.status === 'fulfilled') setLiveClasses(classesRes.value);
-      if (quizzesRes.status === 'fulfilled' && Array.isArray(quizzesRes.value)) {
-        setQuizzes(quizzesRes.value);
-      } else {
-        setQuizzes([]);
+      if (curriculaRes.status === 'fulfilled' && curriculaRes.value !== null) setCurricula(curriculaRes.value);
+      if (coursesRes.status === 'fulfilled' && coursesRes.value !== null) setCourses(coursesRes.value);
+      if (cohortsRes.status === 'fulfilled' && cohortsRes.value !== null) setCohorts(cohortsRes.value);
+      if (tutorsRes.status === 'fulfilled' && tutorsRes.value !== null) setTutors(tutorsRes.value.results || []);
+      if (studentsRes.status === 'fulfilled' && studentsRes.value !== null) setStudents(studentsRes.value.results || []);
+      if (guestsRes.status === 'fulfilled' && guestsRes.value !== null) setGuests(guestsRes.value.results || []);
+      if (questionsRes.status === 'fulfilled' && questionsRes.value !== null) setQuestions(questionsRes.value);
+      if (classesRes.status === 'fulfilled' && classesRes.value !== null) setLiveClasses(classesRes.value);
+      if (quizzesRes.status === 'fulfilled' && quizzesRes.value !== null) {
+        setQuizzes(Array.isArray(quizzesRes.value) ? quizzesRes.value : []);
       }
-      if (activitiesRes.status === 'fulfilled' && Array.isArray(activitiesRes.value)) {
-        setActivities(activitiesRes.value);
-      } else {
-        setActivities([]);
+      if (activitiesRes.status === 'fulfilled' && activitiesRes.value !== null) {
+        setActivities(Array.isArray(activitiesRes.value) ? activitiesRes.value : []);
       }
     } catch (err) {
       console.error('Failed to load LMS data:', err);
@@ -107,7 +130,7 @@ export function useLmsStudioData(): LmsStudioData {
       setIsLoading(false);
       setIsRefetching(false);
     }
-  }, []);
+  }, [includeKey]);
 
   useEffect(() => {
     refetch();

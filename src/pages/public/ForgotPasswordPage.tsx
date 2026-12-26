@@ -218,6 +218,7 @@ export const ForgotPasswordPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              flexWrap: 'wrap',
               gap: '8px',
               marginBottom: '24px',
               paddingBottom: '16px',
@@ -360,6 +361,8 @@ export const ForgotPasswordPage: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '8px 16px',
                   marginTop: '14px',
                   fontSize: '0.84rem',
                 }}
@@ -407,70 +410,64 @@ export const ForgotPasswordPage: React.FC = () => {
           {/* STEP 3: New password + Confirm password */}
           {step === 3 && (
             <form onSubmit={handleConfirmReset} style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ position: 'relative' }}>
-                <Input
-                  label={t('auth.forgotPassword.newPasswordLabel')}
-                  type={showNewPassword ? 'text' : 'password'}
-                  placeholder={t('auth.forgotPassword.newPasswordPlaceholder')}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  icon={<Lock size={18} />}
-                  required
-                  autoFocus
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowNewPassword((v) => !v)}
-                  aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                  style={{
-                    position: 'absolute',
-                    right: '12px',
-                    top: '38px',
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--text-secondary)',
-                    cursor: 'pointer',
-                    padding: '4px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
+              <Input
+                label={t('auth.forgotPassword.newPasswordLabel')}
+                type={showNewPassword ? 'text' : 'password'}
+                placeholder={t('auth.forgotPassword.newPasswordPlaceholder')}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                icon={<Lock size={18} />}
+                required
+                autoFocus
+                rightElement={
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((v) => !v)}
+                    aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--text-secondary)',
+                      cursor: 'pointer',
+                      padding: '4px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                }
+              />
 
-              <div style={{ position: 'relative' }}>
-                <Input
-                  label={t('auth.forgotPassword.confirmPasswordLabel')}
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  placeholder={t('auth.forgotPassword.confirmPasswordPlaceholder')}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  icon={<Lock size={18} />}
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword((v) => !v)}
-                  aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                  style={{
-                    position: 'absolute',
-                    right: '12px',
-                    top: '38px',
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--text-secondary)',
-                    cursor: 'pointer',
-                    padding: '4px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
+              <Input
+                label={t('auth.forgotPassword.confirmPasswordLabel')}
+                type={showConfirmPassword ? 'text' : 'password'}
+                placeholder={t('auth.forgotPassword.confirmPasswordPlaceholder')}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                icon={<Lock size={18} />}
+                required
+                rightElement={
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((v) => !v)}
+                    aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--text-secondary)',
+                      cursor: 'pointer',
+                      padding: '4px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                }
+              />
 
               <Button
                 type="submit"

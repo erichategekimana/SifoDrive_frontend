@@ -26,6 +26,8 @@ export const AdminTicketsPage: React.FC = () => {
   const navigate = useNavigate();
 
   const isSystemAdmin = Boolean(user?.isSystemAdmin?.() || user?.role === 'SYSTEM_ADMIN');
+  const isTrainingAdmin = Boolean(user?.isTrainingAdmin?.() || user?.role === 'TRAINING_ADMIN');
+  const canManageBulletins = isSystemAdmin || isTrainingAdmin;
 
   const [tickets, setTickets] = useState<HelpTicketDTO[]>([]);
   const [assignableUsers, setAssignableUsers] = useState<AssignableUserDTO[]>([]);
@@ -70,13 +72,13 @@ export const AdminTicketsPage: React.FC = () => {
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
 
-  const loadData = async () => {
+  const loadData = async (forceRefresh = false) => {
     setIsLoading(true);
     try {
       const [tList, uList, aList] = await Promise.all([
         supportService.getTickets(),
         supportService.getAssignableUsers(),
-        supportService.getAnnouncements(),
+        supportService.getAnnouncements({ forceRefresh }),
       ]);
       setTickets(tList);
       setAssignableUsers(uList);
@@ -230,7 +232,8 @@ export const AdminTicketsPage: React.FC = () => {
       {/* Top Header */}
       <TicketsHeader
         isSystemAdmin={isSystemAdmin}
-        onRefresh={loadData}
+        canManageBulletins={canManageBulletins}
+        onRefresh={() => loadData(true)}
         onOpenBroadcastStudio={() => navigate('/admin/broadcast-studio')}
         onNewTicket={() => setShowNewTicketModal(true)}
       />
@@ -245,8 +248,8 @@ export const AdminTicketsPage: React.FC = () => {
         feedbackLikesCount={feedbackLikesCount}
       />
 
-      {/* Switcher for System Admin: View Tickets Desk vs Platform Bulletins */}
-      {isSystemAdmin && (
+      {/* Switcher for System Admin & Training Admin: Tickets Desk vs Bulletins */}
+      {canManageBulletins && (
         <TicketsTabsNav
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -294,8 +297,8 @@ export const AdminTicketsPage: React.FC = () => {
         </>
       )}
 
-      {/* TAB 2: SYSTEM ADMIN SUPPORT BULLETINS & PLATFORM UPDATES (Only visible to System Admin) */}
-      {isSystemAdmin && activeTab === 'bulletins' && (
+      {/* TAB 2: SUPPORT BULLETINS & ANNOUNCEMENTS (System Admin & Training Admin) */}
+      {canManageBulletins && activeTab === 'bulletins' && (
         <BulletinsTabView
           announcements={announcements}
           onOpenBroadcastStudio={() => navigate('/admin/broadcast-studio')}

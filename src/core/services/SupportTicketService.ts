@@ -53,15 +53,20 @@ export interface SupportAnnouncementDTO {
   category: string;
   content: string;
   is_pinned: boolean;
-  course_id?: string;
-  course_name?: string;
-  course_title?: string;
-  target_type?: 'SINGLE_COHORT' | 'ALL_ASSIGNED_COHORTS' | 'COURSE_WIDE';
+  course?: string | null;
+  course_id?: string | null;
+  course_name?: string | null;
+  course_title?: string | null;
+  target_type?: 'SINGLE_COHORT' | 'ALL_ASSIGNED_COHORTS' | 'COURSE_WIDE' | 'PLATFORM_WIDE';
+  cohort?: string | null;
   cohort_id?: string | null;
   cohort_name?: string | null;
   cohort_names?: string[];
   target_url?: string;
   created_at?: string;
+  updated_at?: string;
+  can_edit?: boolean;
+  can_delete?: boolean;
 }
 
 export class SupportTicketService {
@@ -80,19 +85,21 @@ export class SupportTicketService {
   }
 
   public async getTickets(): Promise<HelpTicketDTO[]> {
-    logger.info('Fetching help tickets');
-    try {
-      const res = await this.http.get<{ results?: HelpTicketDTO[] } | HelpTicketDTO[]>(
-        ApiEndpoints.LMS.SUPPORT_TICKETS
-      );
-      if (Array.isArray(res)) return res;
-      if (res && Array.isArray((res as any).data)) return (res as any).data;
-      if (res && Array.isArray((res as any).results)) return (res as any).results;
-      return [];
-    } catch (err) {
-      logger.error('Failed to load tickets from server:', err);
-      return [];
-    }
+    return ResponseCache.getInstance().getOrFetch('support:tickets', async () => {
+      logger.info('Fetching help tickets');
+      try {
+        const res = await this.http.get<{ results?: HelpTicketDTO[] } | HelpTicketDTO[]>(
+          ApiEndpoints.LMS.SUPPORT_TICKETS
+        );
+        if (Array.isArray(res)) return res;
+        if (res && Array.isArray((res as any).data)) return (res as any).data;
+        if (res && Array.isArray((res as any).results)) return (res as any).results;
+        return [];
+      } catch (err) {
+        logger.error('Failed to load tickets from server:', err);
+        return [];
+      }
+    }, 30_000);
   }
 
   public async createTicket(payload: {
@@ -112,20 +119,33 @@ export class SupportTicketService {
       formData.append('message', payload.message);
       formData.append('priority', payload.priority);
       formData.append('attachment', payload.attachment);
-      return this.http.post<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKETS, formData);
+      const res = await this.http.post<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKETS, formData);
+      ResponseCache.getInstance().invalidate('support:tickets');
+      return res;
     }
     const { attachment: _unused, ...jsonPayload } = payload;
-    return this.http.post<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKETS, jsonPayload);
+    const res = await this.http.post<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKETS, jsonPayload);
+    ResponseCache.getInstance().invalidate('support:tickets');
+    return res;
   }
 
-  public async getAnnouncements(params?: { course_id?: string; cohort_id?: string }): Promise<SupportAnnouncementDTO[]> {
+  public async getAnnouncements(params?: {
+    course_id?: string;
+    cohort_id?: string;
+    forceRefresh?: boolean;
+  }): Promise<SupportAnnouncementDTO[]> {
     const query = new URLSearchParams();
     if (params?.course_id) query.append('course_id', params.course_id);
     if (params?.cohort_id) query.append('cohort_id', params.cohort_id);
     const qs = query.toString();
     const url = qs ? `${ApiEndpoints.LMS.SUPPORT_ANNOUNCEMENTS}?${qs}` : ApiEndpoints.LMS.SUPPORT_ANNOUNCEMENTS;
+    const cacheKey = `announcements:${qs || 'all'}`;
 
-    return ResponseCache.getInstance().getOrFetch(`announcements:${qs || 'all'}`, async () => {
+    if (params?.forceRefresh) {
+      ResponseCache.getInstance().invalidate(cacheKey);
+    }
+
+    return ResponseCache.getInstance().getOrFetch(cacheKey, async () => {
       logger.info('Fetching support bulletins and announcements', params);
       try {
         const res = await this.http.get<SupportAnnouncementDTO[]>(url);
@@ -140,17 +160,39 @@ export class SupportTicketService {
   }
 
   public async createAnnouncement(payload: {
-    course_id?: string;
+    course_id?: string | null;
     title: string;
     content: string;
     target_type?: 'SINGLE_COHORT' | 'ALL_ASSIGNED_COHORTS' | 'PLATFORM_WIDE' | 'COURSE_WIDE';
-    cohort_id?: string;
+    cohort_id?: string | null;
     category?: string;
     is_pinned?: boolean;
   }): Promise<SupportAnnouncementDTO> {
     logger.info(`Creating announcement: ${payload.title}`, payload);
     const res = await this.http.post<{ data: SupportAnnouncementDTO } | SupportAnnouncementDTO>(
       ApiEndpoints.LMS.SUPPORT_ANNOUNCEMENTS,
+      payload
+    );
+    ResponseCache.getInstance().invalidate('announcements:');
+    if (res && (res as any).data) return (res as any).data;
+    return res as SupportAnnouncementDTO;
+  }
+
+  public async updateAnnouncement(
+    id: string,
+    payload: {
+      course_id?: string | null;
+      title?: string;
+      content?: string;
+      target_type?: 'SINGLE_COHORT' | 'ALL_ASSIGNED_COHORTS' | 'PLATFORM_WIDE' | 'COURSE_WIDE';
+      cohort_id?: string | null;
+      category?: string;
+      is_pinned?: boolean;
+    }
+  ): Promise<SupportAnnouncementDTO> {
+    logger.info(`Updating announcement: ${id}`, payload);
+    const res = await this.http.patch<{ data: SupportAnnouncementDTO } | SupportAnnouncementDTO>(
+      ApiEndpoints.LMS.SUPPORT_ANNOUNCEMENT_DETAIL(id),
       payload
     );
     ResponseCache.getInstance().invalidate('announcements:');
@@ -169,10 +211,12 @@ export class SupportTicketService {
     response: string,
     status: 'RESOLVED' | 'CLOSED' = 'RESOLVED'
   ): Promise<HelpTicketDTO> {
-    return this.http.patch<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKET_DETAIL(id), {
+    const res = await this.http.patch<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKET_DETAIL(id), {
       response,
       status,
     });
+    ResponseCache.getInstance().invalidate('support:tickets');
+    return res;
   }
 
   public async forwardTicket(
@@ -180,7 +224,9 @@ export class SupportTicketService {
     payload: { assigned_to: string; internal_notes?: string }
   ): Promise<HelpTicketDTO> {
     logger.info(`Forwarding ticket ${id} to user ${payload.assigned_to}`);
-    return this.http.post<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKET_FORWARD(id), payload);
+    const res = await this.http.post<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKET_FORWARD(id), payload);
+    ResponseCache.getInstance().invalidate('support:tickets');
+    return res;
   }
 
   public async updateTicketStatus(
@@ -188,7 +234,9 @@ export class SupportTicketService {
     payload: { status: string; response?: string; internal_notes?: string; assigned_to?: string }
   ): Promise<HelpTicketDTO> {
     logger.info(`Updating ticket status ${id} to ${payload.status}`);
-    return this.http.patch<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKET_STATUS(id), payload);
+    const res = await this.http.patch<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKET_STATUS(id), payload);
+    ResponseCache.getInstance().invalidate('support:tickets');
+    return res;
   }
 
   public async submitFeedback(
@@ -200,22 +248,26 @@ export class SupportTicketService {
     }
   ): Promise<HelpTicketDTO> {
     logger.info(`Submitting feedback for ticket ${id}:`, payload);
-    return this.http.post<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKET_FEEDBACK(id), payload);
+    const res = await this.http.post<HelpTicketDTO>(ApiEndpoints.LMS.SUPPORT_TICKET_FEEDBACK(id), payload);
+    ResponseCache.getInstance().invalidate('support:tickets');
+    return res;
   }
 
   public async getAssignableUsers(): Promise<AssignableUserDTO[]> {
-    logger.info('Fetching assignable users for ticket forwarding');
-    try {
-      const res = await this.http.get<{ results?: AssignableUserDTO[] } | AssignableUserDTO[]>(
-        ApiEndpoints.LMS.SUPPORT_ASSIGNABLE_USERS
-      );
-      if (Array.isArray(res)) return res;
-      if (res && Array.isArray((res as any).data)) return (res as any).data;
-      if (res && Array.isArray((res as any).results)) return (res as any).results;
-      return [];
-    } catch (err) {
-      logger.error('Failed to load assignable users:', err);
-      return [];
-    }
+    return ResponseCache.getInstance().getOrFetch('support:assignable-users', async () => {
+      logger.info('Fetching assignable users for ticket forwarding');
+      try {
+        const res = await this.http.get<{ results?: AssignableUserDTO[] } | AssignableUserDTO[]>(
+          ApiEndpoints.LMS.SUPPORT_ASSIGNABLE_USERS
+        );
+        if (Array.isArray(res)) return res;
+        if (res && Array.isArray((res as any).data)) return (res as any).data;
+        if (res && Array.isArray((res as any).results)) return (res as any).results;
+        return [];
+      } catch (err) {
+        logger.error('Failed to load assignable users:', err);
+        return [];
+      }
+    }, 60_000);
   }
 }

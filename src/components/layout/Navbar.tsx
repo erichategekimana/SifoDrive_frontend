@@ -99,6 +99,15 @@ export const Navbar: React.FC = () => {
           .sifo-nav-mobile-toggle { display: inline-flex !important; }
           .sifo-nav-user-name { max-width: 90px; }
         }
+        @media (max-width: 520px) {
+          .sifo-nav-logo-box { height: 32px !important; padding: 2px 6px !important; }
+          .sifo-nav-logo-img { height: 24px !important; max-width: 84px !important; }
+          .sifo-nav-lang-btn { min-width: auto !important; padding: 5px 8px !important; font-size: 0.78rem !important; }
+          .sifo-nav-theme-btn { padding: 6px !important; }
+          .sifo-nav-profile-link { padding: 4px 6px !important; gap: 0 !important; }
+          .sifo-nav-user-meta { display: none !important; }
+          .sifo-nav-login-btn { padding: 5px 10px !important; font-size: 0.78rem !important; }
+        }
       `}</style>
       <div
         style={{
@@ -141,6 +150,7 @@ export const Navbar: React.FC = () => {
             title="Sifo Drive - Sifo Group Ltd"
           >
             <div
+              className="sifo-nav-logo-box"
               style={{
                 background: '#ffffff',
                 padding: '3px 8px',
@@ -153,6 +163,7 @@ export const Navbar: React.FC = () => {
               }}
             >
               <img
+                className="sifo-nav-logo-img"
                 src="/sifo-group-logo.png"
                 alt="Sifo Group Ltd"
                 style={{
@@ -189,6 +200,7 @@ export const Navbar: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: 'clamp(6px, 1.5vw, 12px)', flexShrink: 0 }}>
           {/* Language Switcher Pill */}
           <button
+            className="sifo-nav-lang-btn"
             onClick={toggleLanguage}
             style={{
               background: theme === 'light' ? '#ffffff' : 'var(--bg-surface-elevated)',
@@ -216,6 +228,7 @@ export const Navbar: React.FC = () => {
 
           {/* Theme Toggle */}
           <button
+            className="sifo-nav-theme-btn"
             onClick={toggleTheme}
             style={{
               background: theme === 'light' ? '#ffffff' : 'var(--bg-surface-elevated)',
@@ -282,6 +295,7 @@ export const Navbar: React.FC = () => {
               )}
               <Link
                 to="/dashboard"
+                className="sifo-nav-profile-link"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -341,7 +355,7 @@ export const Navbar: React.FC = () => {
                     user.getInitials()
                   )}
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', whiteSpace: 'nowrap' }}>
+                <div className="sifo-nav-user-meta" style={{ display: 'flex', flexDirection: 'column', whiteSpace: 'nowrap' }}>
                   <span className="sifo-nav-user-name" style={{ fontSize: '0.85rem', fontWeight: 600, color: isNavActive('/dashboard') ? '#ffffff' : 'var(--text-primary)', whiteSpace: 'nowrap' }}>
                     {user.fullName}
                   </span>
@@ -370,7 +384,7 @@ export const Navbar: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
               <Link
                 to="/login"
-                className={`nav-btn ${location.pathname === '/login' ? 'active' : ''}`}
+                className={`nav-btn sifo-nav-login-btn ${location.pathname === '/login' ? 'active' : ''}`}
                 style={{ fontSize: '0.82rem', padding: '6px 12px' }}
               >
                 <LogIn size={15} />

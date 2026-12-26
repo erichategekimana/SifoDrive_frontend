@@ -187,7 +187,7 @@ export const CertificateVerificationPage: React.FC = () => {
               gap: '12px',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: '1 1 240px' }}>
               <div
                 style={{
                   width: '36px',
@@ -203,7 +203,7 @@ export const CertificateVerificationPage: React.FC = () => {
               >
                 <CheckCircle2 size={22} />
               </div>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 800, fontSize: '0.95rem', color: isDark ? '#38bdf8' : '#0284c7' }}>
                   Authenticity Verified & Cryptographically Signed
                 </div>

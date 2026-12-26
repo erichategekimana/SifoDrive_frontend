@@ -425,14 +425,19 @@ export const useAgentsStaffData = () => {
   };
 
   // Update Commission Rate
-  const handleUpdateCommissionRate = async (rate: ServiceCommissionConfigItem, newFee: number) => {
+  const handleUpdateCommissionRate = async (
+    rate: ServiceCommissionConfigItem,
+    newFee: number,
+    newTiers?: ServiceCommissionConfigItem['commission_tiers'],
+  ) => {
     setIsSubmitting(true);
     try {
       await adminService.updateCommissionRate({
         service_type: rate.service_type,
         commission_fee_rwf: Number(newFee),
+        ...(newTiers ? { commission_tiers: newTiers } : {}),
       });
-      success(`Updated ${rate.service_type} commission fee to ${Number(newFee).toLocaleString()} RWF.`);
+      success(`Updated ${rate.service_type} commission rate.`);
       setEditingRate(null);
       loadAllData();
     } catch (err: any) {

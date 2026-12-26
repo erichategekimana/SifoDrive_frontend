@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { User } from '../core/models/User';
 import { AuthService } from '../core/services/AuthService';
 import { ResponseCache } from '../core/api/ResponseCache';
@@ -34,7 +34,6 @@ interface AuthContextType {
   acceptConsent: (type: 'terms' | 'privacy') => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
-  loginDemoUser: (role?: 'GUEST' | 'STUDENT') => User;
   needsLegalConsent: boolean;
 }
 
@@ -43,14 +42,10 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const authService = AuthService.getInstance();
   const [user, setUser] = useState<User | null>(() => authService.getStoredUser());
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  // Non-blocking boot: when a stored user exists, render immediately and refresh /auth/me/ in background.
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const refreshUser = useCallback(async () => {
-    const stored = authService.getStoredUser();
-    if (stored?.id === 'usr-demo-001') {
-      setIsLoading(false);
-      return;
-    }
     try {
       const freshUser = await authService.getProfile();
       setUser(freshUser);
@@ -64,10 +59,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const handleAuthExpired = () => {
       logger.info('Session expired event received');
+      ResponseCache.getInstance().clear();
       setUser(null);
     };
 
+    const handleStorageSync = (event: StorageEvent) => {
+      if (event.key === 'sifo_tokens' && !event.newValue) {
+        ResponseCache.getInstance().clear();
+        setUser(null);
+      }
+    };
+
     window.addEventListener('sifo:auth-expired', handleAuthExpired);
+    window.addEventListener('storage', handleStorageSync);
 
     // If user exists locally, verify token / refresh profile
     if (user) {
@@ -78,26 +82,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => {
       window.removeEventListener('sifo:auth-expired', handleAuthExpired);
+      window.removeEventListener('storage', handleStorageSync);
     };
   }, []);
 
-  const login = async (phoneNumber: string, password: string) => {
+  const login = useCallback(async (phoneNumber: string, password: string) => {
+    ResponseCache.getInstance().clear();
     const authenticatedUser = await authService.login(phoneNumber, password);
     setUser(authenticatedUser);
     return authenticatedUser;
-  };
+  }, [authService]);
 
-  const requestOtp = async (phoneNumber: string, purpose: 'LOGIN' | 'REGISTRATION' | 'PASSWORD_RESET' = 'LOGIN') => {
+  const requestOtp = useCallback(async (phoneNumber: string, purpose: 'LOGIN' | 'REGISTRATION' | 'PASSWORD_RESET' = 'LOGIN') => {
     await authService.requestOtp(phoneNumber, purpose);
-  };
+  }, [authService]);
 
-  const verifyOtp = async (phoneNumber: string, otpCode: string, purpose: 'LOGIN' | 'REGISTRATION' = 'LOGIN') => {
+  const verifyOtp = useCallback(async (phoneNumber: string, otpCode: string, purpose: 'LOGIN' | 'REGISTRATION' = 'LOGIN') => {
+    ResponseCache.getInstance().clear();
     const authenticatedUser = await authService.verifyOtp(phoneNumber, otpCode, purpose);
     setUser(authenticatedUser);
     return authenticatedUser;
-  };
+  }, [authService]);
 
-  const registerGuest = async (payload: {
+  const registerGuest = useCallback(async (payload: {
     first_name: string;
     last_name: string;
     phone_number: string;
@@ -105,9 +112,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     terms_of_service_accepted: boolean;
   }) => {
     return authService.registerGuest(payload);
-  };
+  }, [authService]);
 
-  const registerStudent = async (payload: {
+  const registerStudent = useCallback(async (payload: {
     first_name: string;
     last_name: string;
     phone_number: string;
@@ -118,9 +125,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     national_id?: string;
   }) => {
     return authService.registerStudent(payload);
-  };
+  }, [authService]);
 
-  const acceptConsent = async (type: 'terms' | 'privacy') => {
+  const acceptConsent = useCallback(async (type: 'terms' | 'privacy') => {
     let updatedUser: User | null = null;
     if (type === 'terms') {
       updatedUser = await authService.acceptTermsOfService();
@@ -134,63 +141,57 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (stored) setUser(stored);
     }
     await refreshUser();
-  };
+  }, [authService, refreshUser]);
 
 
-  const updateProfile = async (payload: Partial<import('../core/models/User').UserDTO> | FormData): Promise<User> => {
+  const updateProfile = useCallback(async (payload: Partial<import('../core/models/User').UserDTO> | FormData): Promise<User> => {
     const updated = await authService.updateProfile(payload);
     setUser(updated);
     return updated;
-  };
+  }, [authService]);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     ResponseCache.getInstance().clear();
     authService.logout();
     setUser(null);
-  };
-
-  const loginDemoUser = (role: 'GUEST' | 'STUDENT' = 'STUDENT') => {
-    const demoUser = new User({
-      id: 'usr-demo-001',
-      phone_number: '+250788123456',
-      first_name: 'Jean',
-      last_name: 'Mugisha',
-      role: role,
-      status: 'ACTIVE',
-      student_id: 'SD-2026-RW-009',
-      terms_accepted: true,
-      privacy_accepted: true,
-    });
-    authService.setStoredUser(demoUser);
-    localStorage.setItem('sifo_tokens', JSON.stringify({
-      access: 'demo-access-token',
-      refresh: 'demo-refresh-token',
-    }));
-    setUser(demoUser);
-    return demoUser;
-  };
+  }, [authService]);
 
   const needsLegalConsent = Boolean(user && (!user.termsAccepted || (user.isStudent() && !user.privacyAccepted)));
 
+  const contextValue = useMemo<AuthContextType>(
+    () => ({
+      user,
+      isAuthenticated: Boolean(user),
+      isLoading,
+      login,
+      requestOtp,
+      verifyOtp,
+      registerGuest,
+      registerStudent,
+      updateProfile,
+      acceptConsent,
+      logout,
+      refreshUser,
+      needsLegalConsent,
+    }),
+    [
+      user,
+      isLoading,
+      login,
+      requestOtp,
+      verifyOtp,
+      registerGuest,
+      registerStudent,
+      updateProfile,
+      acceptConsent,
+      logout,
+      refreshUser,
+      needsLegalConsent,
+    ]
+  );
+
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated: Boolean(user),
-        isLoading,
-        login,
-        requestOtp,
-        verifyOtp,
-        registerGuest,
-        registerStudent,
-        updateProfile,
-        acceptConsent,
-        logout,
-        refreshUser,
-        loginDemoUser,
-        needsLegalConsent,
-      }}
-    >
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );

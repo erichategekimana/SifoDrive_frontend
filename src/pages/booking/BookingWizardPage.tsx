@@ -20,7 +20,7 @@ export const BookingWizardPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [pricing, setPricing] = useState<CategoryPricingItem[]>([]);
-  const [districts, setDistricts] = useState<string[]>([]);
+  const [districts, setDistricts] = useState<Array<string | { code: string; name: string }>>([]);
   const [sites, setSites] = useState<Record<string, string[]>>({});
   const [isLoading, setIsLoading] = useState(true);
 
@@ -111,17 +111,19 @@ export const BookingWizardPage: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '10px 14px',
           background: 'var(--bg-surface-elevated)',
-          padding: '16px 24px',
+          padding: 'clamp(12px, 3vw, 16px) clamp(14px, 3vw, 24px)',
           borderRadius: 'var(--radius-xl)',
           border: '1px solid var(--border-subtle)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
           <div
             style={{
-              width: '32px',
-              height: '32px',
+              width: '30px',
+              height: '30px',
               borderRadius: '50%',
               background: step >= 1 ? 'var(--primary)' : 'var(--border-subtle)',
               color: '#ffffff',
@@ -129,23 +131,24 @@ export const BookingWizardPage: React.FC = () => {
               alignItems: 'center',
               justifyContent: 'center',
               fontWeight: 700,
-              fontSize: '0.85rem',
+              fontSize: '0.82rem',
+              flexShrink: 0,
             }}
           >
             1
           </div>
-          <span style={{ fontWeight: 600, fontSize: '0.9rem', color: step === 1 ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+          <span style={{ fontWeight: 600, fontSize: '0.86rem', color: step === 1 ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
             {t('booking.step1')}
           </span>
         </div>
 
-        <div style={{ width: '40px', height: '1px', background: 'var(--border-subtle)' }} />
+        <div style={{ flex: '1 1 20px', maxWidth: '40px', minWidth: '12px', height: '1px', background: 'var(--border-subtle)' }} />
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
           <div
             style={{
-              width: '32px',
-              height: '32px',
+              width: '30px',
+              height: '30px',
               borderRadius: '50%',
               background: step >= 2 ? 'var(--primary)' : 'var(--border-subtle)',
               color: '#ffffff',
@@ -153,23 +156,24 @@ export const BookingWizardPage: React.FC = () => {
               alignItems: 'center',
               justifyContent: 'center',
               fontWeight: 700,
-              fontSize: '0.85rem',
+              fontSize: '0.82rem',
+              flexShrink: 0,
             }}
           >
             2
           </div>
-          <span style={{ fontWeight: 600, fontSize: '0.9rem', color: step === 2 ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+          <span style={{ fontWeight: 600, fontSize: '0.86rem', color: step === 2 ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
             {t('booking.step2')}
           </span>
         </div>
 
-        <div style={{ width: '40px', height: '1px', background: 'var(--border-subtle)' }} />
+        <div style={{ flex: '1 1 20px', maxWidth: '40px', minWidth: '12px', height: '1px', background: 'var(--border-subtle)' }} />
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
           <div
             style={{
-              width: '32px',
-              height: '32px',
+              width: '30px',
+              height: '30px',
               borderRadius: '50%',
               background: step >= 3 ? 'var(--primary)' : 'var(--border-subtle)',
               color: '#ffffff',
@@ -177,12 +181,13 @@ export const BookingWizardPage: React.FC = () => {
               alignItems: 'center',
               justifyContent: 'center',
               fontWeight: 700,
-              fontSize: '0.85rem',
+              fontSize: '0.82rem',
+              flexShrink: 0,
             }}
           >
             3
           </div>
-          <span style={{ fontWeight: 600, fontSize: '0.9rem', color: step === 3 ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+          <span style={{ fontWeight: 600, fontSize: '0.86rem', color: step === 3 ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
             {t('booking.step3')}
           </span>
         </div>
@@ -234,9 +239,11 @@ export const BookingWizardPage: React.FC = () => {
                 value={selectedDistrict}
                 onChange={(e) => setSelectedDistrict(e.target.value)}
               >
-                {districts.map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
+                {districts.map((d) => {
+                  const val = typeof d === 'string' ? d : d.code;
+                  const label = typeof d === 'string' ? d : d.name;
+                  return <option key={val} value={val}>{label}</option>;
+                })}
               </select>
             </div>
 
@@ -247,9 +254,11 @@ export const BookingWizardPage: React.FC = () => {
                 value={selectedSite}
                 onChange={(e) => setSelectedSite(e.target.value)}
               >
-                {(sites[selectedDistrict] || ['BUSANZA AUTOMATED CENTER', 'KAVUMU TESTING GROUNDS']).map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
+                {(sites[selectedDistrict] || ['BUSANZA AUTOMATED CENTER', 'KAVUMU TESTING GROUNDS']).map((s: any) => {
+                  const val = typeof s === 'string' ? s : s.code || s.name;
+                  const label = typeof s === 'string' ? s : s.name || s.code;
+                  return <option key={val} value={val}>{label}</option>;
+                })}
               </select>
             </div>
           </div>

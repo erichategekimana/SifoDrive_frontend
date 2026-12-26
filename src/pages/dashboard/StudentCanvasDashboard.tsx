@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from '../../context/I18nContext';
-import { StudentAccountService, type ExamEligibilityDTO, type StudentProfileDTO } from '../../core/services/StudentAccountService';
+import { StudentAccountService, type ExamEligibilityDTO } from '../../core/services/StudentAccountService';
 import { LmsService } from '../../core/services/LmsService';
 import { LiveClassService, type LiveClassScheduleItem } from '../../core/services/LiveClassService';
 import { LiveClass } from '../../core/models/LiveClass';
@@ -28,16 +28,23 @@ import { TutorLmsService, type CohortActivityItem } from '../../core/services/Tu
 import { SupportTicketService, type SupportAnnouncementDTO } from '../../core/services/SupportTicketService';
 import { lazyLoad } from '../../routes/lazyLoad';
 import { AdminService, type QuizItem, type StudentAvailableExamItem } from '../../core/services/AdminService';
-import { HttpClient } from '../../core/api/HttpClient';
 
 const StudentSubmitActivityModal = lazyLoad(
   () => import('../../features/lms/components/student/StudentSubmitActivityModal'),
   'StudentSubmitActivityModal'
 );
-
-import { StudentTuitionGate } from '../../features/dashboard/components/StudentTuitionGate';
-import { CohortUpcomingGate } from '../../features/dashboard/components/CohortUpcomingGate';
-import { CohortEndedGate } from '../../features/dashboard/components/CohortEndedGate';
+const StudentTuitionGate = lazyLoad(
+  () => import('../../features/dashboard/components/StudentTuitionGate'),
+  'StudentTuitionGate'
+);
+const CohortUpcomingGate = lazyLoad(
+  () => import('../../features/dashboard/components/CohortUpcomingGate'),
+  'CohortUpcomingGate'
+);
+const CohortEndedGate = lazyLoad(
+  () => import('../../features/dashboard/components/CohortEndedGate'),
+  'CohortEndedGate'
+);
 import { Course } from '../../core/models/Course';
 
 export const StudentCanvasDashboard: React.FC = () => {
@@ -46,7 +53,6 @@ export const StudentCanvasDashboard: React.FC = () => {
   const navigate = useNavigate();
 
   const [eligibility, setEligibility] = useState<ExamEligibilityDTO | null>(null);
-  const [studentProfile, setStudentProfile] = useState<StudentProfileDTO | null>(null);
   const [upcomingClasses, setUpcomingClasses] = useState<LiveClass[]>([]);
   const [schedules, setSchedules] = useState<LiveClassScheduleItem[]>([]);
   const [publishedCourses, setPublishedCourses] = useState<Course[]>([]);
@@ -114,9 +120,9 @@ export const StudentCanvasDashboard: React.FC = () => {
     total_classes?: number;
   } | null>(null);
 
-  const needsTuitionEnrollment = user?.role === 'STUDENT' && user.enrollmentStatus !== 'ENROLLED';
-  const isUpcomingCohort = user?.role === 'STUDENT' && user.enrollmentStatus === 'ENROLLED' && user.cohortPhase === 'UPCOMING';
-  const isEndedCohort = user?.role === 'STUDENT' && user.enrollmentStatus === 'ENROLLED' && user.cohortPhase === 'ENDED';
+  const needsTuitionEnrollment = Boolean(user?.isUnpaidStudent());
+  const isUpcomingCohort = Boolean(user?.isUpcomingCohortStudent());
+  const isEndedCohort = Boolean(user?.isEndedCohortStudent());
 
   useEffect(() => {
     if (needsTuitionEnrollment || isUpcomingCohort || isEndedCohort) {
@@ -125,20 +131,18 @@ export const StudentCanvasDashboard: React.FC = () => {
     }
     const loadAll = async () => {
       try {
-        const [eligData, profData, classesData, schedulesData, coursesData, activitiesData, announcementsData, quizData, attRes, examsData] = await Promise.all([
+        const [eligData, classesData, schedulesData, coursesData, activitiesData, announcementsData, quizData, attRes, examsData] = await Promise.all([
           StudentAccountService.getInstance().getEligibility(),
-          StudentAccountService.getInstance().getProfile(),
           LiveClassService.getInstance().getClasses().catch(() => []),
           LiveClassService.getInstance().getSchedules().catch(() => []),
           LmsService.getInstance().getCourses().catch(() => []),
           TutorLmsService.getInstance().getStudentCohortActivities().catch(() => []),
           SupportTicketService.getInstance().getAnnouncements().catch(() => []),
           AdminService.getInstance().getQuizzes().catch(() => []),
-          HttpClient.getInstance().get<any>('/api/v1/live-classes/my-attendance/').catch(() => null),
+          LiveClassService.getInstance().getAttendanceSummary().catch(() => null),
           AdminService.getInstance().getStudentAvailableExams().catch(() => []),
         ]);
         setEligibility(eligData);
-        setStudentProfile(profData);
         setUpcomingClasses(classesData);
         setSchedules(schedulesData);
         setPublishedCourses(coursesData);
@@ -485,15 +489,27 @@ export const StudentCanvasDashboard: React.FC = () => {
   }, [announcements]);
 
   if (needsTuitionEnrollment) {
-    return <StudentTuitionGate />;
+    return (
+      <Suspense fallback={<Spinner message={t('dashboard.student.loadingHub')} />}>
+        <StudentTuitionGate />
+      </Suspense>
+    );
   }
 
   if (isUpcomingCohort) {
-    return <CohortUpcomingGate />;
+    return (
+      <Suspense fallback={<Spinner message={t('dashboard.student.loadingHub')} />}>
+        <CohortUpcomingGate />
+      </Suspense>
+    );
   }
 
   if (isEndedCohort) {
-    return <CohortEndedGate />;
+    return (
+      <Suspense fallback={<Spinner message={t('dashboard.student.loadingHub')} />}>
+        <CohortEndedGate />
+      </Suspense>
+    );
   }
 
   if (isLoading) {
@@ -528,7 +544,6 @@ export const StudentCanvasDashboard: React.FC = () => {
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '6px', marginBottom: 0 }}>
             {t('dashboard.student.headerSubtitle', {
               id: user?.studentId || (user as any)?.student_id || 'Pending Enrollment',
-              streak: studentProfile?.current_streak_days ?? 0,
             })}
           </p>
         </div>
@@ -808,7 +823,7 @@ export const StudentCanvasDashboard: React.FC = () => {
                 {t('dashboard.student.courseWork')}
               </h2>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px 16px', maxWidth: '100%' }}>
                 {/* Toggle Summary Counts */}
                 <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.85rem' }}>
                   <input
@@ -833,6 +848,7 @@ export const StudentCanvasDashboard: React.FC = () => {
                     padding: '6px 12px',
                     fontSize: '0.85rem',
                     color: 'var(--text-primary)',
+                    maxWidth: '100%',
                   }}
                 >
                   <option value="ALL">{t('dashboard.student.allCourses')}</option>
@@ -847,7 +863,7 @@ export const StudentCanvasDashboard: React.FC = () => {
 
             {/* 3 Metric Stat Boxes: Due, Missing, Submitted */}
             {showSummaryCounts && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '24px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(110px, 100%), 1fr))', gap: 'clamp(10px, 2.5vw, 16px)', marginBottom: '24px' }}>
                 {/* Due (Blue) */}
                 <div
                   style={{
@@ -1762,7 +1778,7 @@ export const StudentCanvasDashboard: React.FC = () => {
                   gap: '4px',
                 }}
               >
-                <span>View All</span>
+                <span>{t('announcements.viewAll')}</span>
                 <span>→</span>
               </Link>
             </div>
@@ -1793,78 +1809,17 @@ export const StudentCanvasDashboard: React.FC = () => {
                       onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <div
-                            style={{
-                              width: '24px',
-                              height: '24px',
-                              borderRadius: '50%',
-                              background: '#0055A5',
-                              color: '#ffffff',
-                              fontSize: '0.7rem',
-                              fontWeight: 700,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              overflow: 'hidden',
-                              flexShrink: 0,
-                            }}
-                          >
-                            {(ann as any).author_photo ? (
-                              <img
-                                src={(ann as any).author_photo}
-                                alt={ann.author_name || ann.author}
-                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                              />
-                            ) : (
-                              (ann.author_name || ann.author || 'SF').substring(0, 2).toUpperCase()
-                            )}
-                          </div>
-                          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                            {ann.author_name || ann.author}
-                          </span>
-                        </div>
+                        <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                          {ann.author_name || ann.author}
+                        </span>
                         <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                           {ann.date || (ann.created_at ? new Date(ann.created_at).toLocaleDateString() : '')}
                         </span>
                       </div>
 
-                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0055A5' }}>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                         {ann.title}
                       </div>
-
-                      {ann.target_type === 'SINGLE_COHORT' && ann.cohort_name ? (
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            fontSize: '0.68rem',
-                            fontWeight: 700,
-                            color: '#0055A5',
-                            backgroundColor: 'rgba(0, 85, 165, 0.08)',
-                            padding: '1px 6px',
-                            borderRadius: '4px',
-                            margin: '4px 0',
-                          }}
-                        >
-                          {ann.cohort_name}
-                        </span>
-                      ) : (
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            fontSize: '0.68rem',
-                            fontWeight: 700,
-                            color: '#15803D',
-                            backgroundColor: '#F0FDF4',
-                            border: '1px solid #BBF7D0',
-                            padding: '1px 6px',
-                            borderRadius: '4px',
-                            margin: '4px 0',
-                          }}
-                        >
-                          all
-                        </span>
-                      )}
 
                       <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '4px 0 0 0', lineHeight: 1.4 }}>
                         {ann.content && ann.content.length > 120 ? `${ann.content.slice(0, 120)}...` : ann.content}
@@ -1884,8 +1839,7 @@ export const StudentCanvasDashboard: React.FC = () => {
                       gap: '6px',
                     }}
                   >
-                    <span>View All Announcements</span>
-                    <span>({announcements.length})</span>
+                    <span>{t('announcements.viewAllCount', { count: announcements.length })}</span>
                   </Link>
                 </>
               )}

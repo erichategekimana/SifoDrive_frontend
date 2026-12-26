@@ -19,6 +19,9 @@ export interface ExamPackageConfig {
   description: string;
   isActive: boolean;
   interval?: string; // For Enterprise time-based
+  weekly_price_rwf?: number;
+  monthly_price_rwf?: number;
+  annual_price_rwf?: number;
 }
 
 
@@ -75,6 +78,9 @@ const DEFAULT_EXAM_PACKAGES: ExamPackageConfig[] = [
     max_exams: 999999,
     default_exams: 1,
     price_per_exam_rwf: 50000,
+    weekly_price_rwf: 15000,
+    monthly_price_rwf: 50000,
+    annual_price_rwf: 500000,
     interval: 'Monthly / Academy',
     description: 'Unlimited practice exam attempts for driving schools, academies, and institutional cohorts.',
     isActive: true,
@@ -473,33 +479,112 @@ export const ExamPlansSection: React.FC = () => {
                     </p>
 
                     {/* Price Rate input */}
-                    <div style={{ marginBottom: '14px' }}>
-                      <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                        {isEnterprise ? 'Price (RWF) / Duration' : 'Rate per Exam (RWF)'}
-                      </label>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <input
-                          type="number"
-                          step={50}
-                          value={pkg.price_per_exam_rwf}
-                          onChange={(e) => handleUpdateExamPrice(pkg.key, Number(e.target.value))}
-                          style={{
-                            width: '100%',
-                            padding: '8px 12px',
-                            borderRadius: '8px',
-                            background: 'var(--bg-surface-elevated)',
-                            border: '1px solid var(--border-medium)',
-                            color: 'var(--text-primary)',
-                            fontSize: '0.92rem',
-                            fontWeight: 700,
-                            outline: 'none',
-                          }}
-                        />
-                        <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 700 }}>
-                          {isEnterprise ? '/ Month' : 'RWF'}
-                        </span>
+                    {isEnterprise ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '14px' }}>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.68rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '2px' }}>
+                            Weekly (RWF)
+                          </label>
+                          <input
+                            type="number"
+                            step={500}
+                            value={pkg.weekly_price_rwf ?? 15000}
+                            onChange={(e) => {
+                              const val = Number(e.target.value);
+                              setExamPackages((prev) => prev.map((p) => (p.key === pkg.key ? { ...p, weekly_price_rwf: val } : p)));
+                            }}
+                            style={{
+                              width: '100%',
+                              padding: '6px 8px',
+                              borderRadius: '6px',
+                              background: 'var(--bg-surface-elevated)',
+                              border: '1px solid var(--border-medium)',
+                              color: 'var(--text-primary)',
+                              fontSize: '0.84rem',
+                              fontWeight: 700,
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.68rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '2px' }}>
+                            Monthly (RWF)
+                          </label>
+                          <input
+                            type="number"
+                            step={500}
+                            value={pkg.monthly_price_rwf ?? pkg.price_per_exam_rwf ?? 50000}
+                            onChange={(e) => {
+                              const val = Number(e.target.value);
+                              setExamPackages((prev) =>
+                                prev.map((p) => (p.key === pkg.key ? { ...p, monthly_price_rwf: val, price_per_exam_rwf: val } : p))
+                              );
+                            }}
+                            style={{
+                              width: '100%',
+                              padding: '6px 8px',
+                              borderRadius: '6px',
+                              background: 'var(--bg-surface-elevated)',
+                              border: '1px solid var(--border-medium)',
+                              color: 'var(--text-primary)',
+                              fontSize: '0.84rem',
+                              fontWeight: 700,
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.68rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '2px' }}>
+                            Annual (RWF)
+                          </label>
+                          <input
+                            type="number"
+                            step={1000}
+                            value={pkg.annual_price_rwf ?? 500000}
+                            onChange={(e) => {
+                              const val = Number(e.target.value);
+                              setExamPackages((prev) => prev.map((p) => (p.key === pkg.key ? { ...p, annual_price_rwf: val } : p)));
+                            }}
+                            style={{
+                              width: '100%',
+                              padding: '6px 8px',
+                              borderRadius: '6px',
+                              background: 'var(--bg-surface-elevated)',
+                              border: '1px solid var(--border-medium)',
+                              color: 'var(--text-primary)',
+                              fontSize: '0.84rem',
+                              fontWeight: 700,
+                            }}
+                          />
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div style={{ marginBottom: '14px' }}>
+                        <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                          Rate per Exam (RWF)
+                        </label>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <input
+                            type="number"
+                            step={50}
+                            value={pkg.price_per_exam_rwf}
+                            onChange={(e) => handleUpdateExamPrice(pkg.key, Number(e.target.value))}
+                            style={{
+                              width: '100%',
+                              padding: '8px 12px',
+                              borderRadius: '8px',
+                              background: 'var(--bg-surface-elevated)',
+                              border: '1px solid var(--border-medium)',
+                              color: 'var(--text-primary)',
+                              fontSize: '0.92rem',
+                              fontWeight: 700,
+                              outline: 'none',
+                            }}
+                          />
+                          <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 700 }}>
+                            RWF
+                          </span>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Exam range configuration (for non-enterprise) */}
                     {!isEnterprise ? (

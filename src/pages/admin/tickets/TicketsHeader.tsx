@@ -3,6 +3,7 @@ import { RefreshCw, Radio, Plus } from 'lucide-react';
 
 interface TicketsHeaderProps {
   isSystemAdmin: boolean;
+  canManageBulletins?: boolean;
   onRefresh: () => void;
   onOpenBroadcastStudio: () => void;
   onNewTicket: () => void;
@@ -10,10 +11,12 @@ interface TicketsHeaderProps {
 
 export const TicketsHeader: React.FC<TicketsHeaderProps> = ({
   isSystemAdmin,
+  canManageBulletins,
   onRefresh,
   onOpenBroadcastStudio,
   onNewTicket,
 }) => {
+  const showBroadcastButton = canManageBulletins ?? isSystemAdmin;
   return (
     <div
       style={{
@@ -62,21 +65,17 @@ export const TicketsHeader: React.FC<TicketsHeaderProps> = ({
           <span>Refresh</span>
         </button>
 
-        {/* EXCLUSIVE FEATURE FOR SYSTEM ADMIN ONLY: Navigate to Broadcast Studio */}
-        {isSystemAdmin && (
+        {/* Broadcast Studio shortcut for System Admin & Training Admin */}
+        {showBroadcastButton && (
           <button
             onClick={onOpenBroadcastStudio}
-            className="btn btn-sm"
+            className="btn btn-secondary btn-sm"
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              backgroundColor: '#7C3AED',
-              color: '#FFFFFF',
-              border: '1px solid #6D28D9',
-              boxShadow: '0 2px 6px rgba(124, 58, 237, 0.25)',
             }}
-            title="Open Broadcast Studio to manage platform updates, help messages, and announcements"
+            title="Open Broadcast Studio to manage announcements"
           >
             <Radio size={15} />
             <span>Broadcast Studio</span>

@@ -498,11 +498,13 @@ export const NewsroomPage: React.FC = () => {
                 </div>
               </div>
 
-                          <div
+              <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '8px',
                   borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(226, 232, 240, 0.8)',
                   padding: '14px clamp(18px, 4vw, 26px) 22px clamp(18px, 4vw, 26px)',
                 }}

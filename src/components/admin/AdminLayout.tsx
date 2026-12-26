@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { Sun, Moon, LogOut, Clock, Activity, Shield, GraduationCap } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -6,19 +6,23 @@ import { useTheme } from '../../context/ThemeContext';
 import { useTranslation } from '../../context/I18nContext';
 import { AdminSidebar } from './AdminSidebar';
 import { Badge } from '../common/Badge';
+import { Spinner } from '../common/Spinner';
 
-export const AdminLayout: React.FC = () => {
-  const { user, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
-  const { language, setLanguage } = useTranslation();
-  const navigate = useNavigate();
-  const [timeStr, setTimeStr] = useState<string>('');
+const KigaliLiveClock: React.FC = React.memo(() => {
+  const [timeStr, setTimeStr] = useState<string>(() =>
+    new Date().toLocaleTimeString('en-US', {
+      timeZone: 'Africa/Kigali',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    })
+  );
 
   useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
+    const interval = setInterval(() => {
       setTimeStr(
-        now.toLocaleTimeString('en-US', {
+        new Date().toLocaleTimeString('en-US', {
           timeZone: 'Africa/Kigali',
           hour: '2-digit',
           minute: '2-digit',
@@ -26,11 +30,38 @@ export const AdminLayout: React.FC = () => {
           hour12: false,
         })
       );
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
+    }, 1000);
     return () => clearInterval(interval);
   }, []);
+
+  return (
+    <div
+      className="admin-topbar-secondary"
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
+        padding: '6px 12px',
+        borderRadius: 'var(--radius-full)',
+        background: 'var(--bg-surface-elevated)',
+        border: '1px solid var(--border-subtle)',
+        fontSize: '0.78rem',
+        fontWeight: 600,
+        color: 'var(--text-secondary)',
+      }}
+      title="Kigali Time (CAT UTC+2)"
+    >
+      <Clock size={14} color="var(--primary-light)" />
+      <span>{timeStr} CAT</span>
+    </div>
+  );
+});
+
+export const AdminLayout: React.FC = () => {
+  const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const { language, setLanguage } = useTranslation();
+  const navigate = useNavigate();
 
   const handleLogout = () => {
     logout();
@@ -41,7 +72,7 @@ export const AdminLayout: React.FC = () => {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-base)' }}>
       {/* Admin Top Header */}
       <header
-        className="glass-panel"
+        className="glass-panel admin-topbar"
         style={{
           position: 'sticky',
           top: 0,
@@ -54,10 +85,13 @@ export const AdminLayout: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: '12px',
+          width: '100%',
+          maxWidth: '100vw',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <Link to={user?.isBoardReviewer() ? '/dashboard' : '/admin'} style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none' }} title="Sifo Drive - Sifo Group Ltd">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+          <Link to={user?.isBoardReviewer() ? '/dashboard' : '/admin'} style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none', minWidth: 0 }} title="Sifo Drive - Sifo Group Ltd">
             <div
               style={{
                 background: '#ffffff',
@@ -68,6 +102,7 @@ export const AdminLayout: React.FC = () => {
                 alignItems: 'center',
                 justifyContent: 'center',
                 height: '36px',
+                flexShrink: 0,
               }}
             >
               <img
@@ -82,7 +117,7 @@ export const AdminLayout: React.FC = () => {
                 }}
               />
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div className="admin-topbar-role-pill" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span
                 style={{
                   padding: '2px 8px',
@@ -101,6 +136,7 @@ export const AdminLayout: React.FC = () => {
                   fontSize: '0.68rem',
                   fontWeight: 700,
                   letterSpacing: '0.04em',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 {user?.isBoardReviewer() ? 'BOARD REVIEW' : user?.isTrainingAdmin() ? "INDIRERWE Y'AMASOMO" : 'ADMIN CONSOLE'}
@@ -110,30 +146,14 @@ export const AdminLayout: React.FC = () => {
         </div>
 
         {/* Status Center & User Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          {/* Live Clock (Kigali CAT) */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 12px',
-              borderRadius: 'var(--radius-full)',
-              background: 'var(--bg-surface-elevated)',
-              border: '1px solid var(--border-subtle)',
-              fontSize: '0.78rem',
-              fontWeight: 600,
-              color: 'var(--text-secondary)',
-            }}
-            title="Kigali Time (CAT UTC+2)"
-          >
-            <Clock size={14} color="var(--primary-light)" />
-            <span>{timeStr || 'Loading...'} CAT</span>
-          </div>
+        <div className="admin-topbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
+          {/* Live Clock (Kigali CAT) — isolated component to avoid re-rendering AdminLayout every second */}
+          <KigaliLiveClock />
 
-          {/* Backend API Status Indicator (hidden for Board Reviewer) */}
+          {/* Backend API Status Indicator (hidden for Board Reviewer & mobile) */}
           {!user?.isBoardReviewer() && (
             <div
+              className="admin-topbar-secondary"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -160,13 +180,13 @@ export const AdminLayout: React.FC = () => {
                 border: '1px solid var(--border-subtle)',
                 borderRadius: 'var(--radius-md)',
                 padding: '6px 10px',
-                minWidth: '76px',
+                minWidth: '64px',
                 justifyContent: 'center',
                 cursor: 'pointer',
                 color: 'var(--text-primary)',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px',
+                gap: '4px',
                 fontSize: '0.78rem',
                 fontWeight: 700,
                 flexShrink: 0,
@@ -191,6 +211,7 @@ export const AdminLayout: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              flexShrink: 0,
             }}
             title="Toggle theme"
           >
@@ -200,14 +221,16 @@ export const AdminLayout: React.FC = () => {
           {/* Admin User Profile */}
           {user && (
             <div
+              className="admin-topbar-profile"
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
-                padding: '6px 14px',
+                padding: '6px 12px',
                 borderRadius: 'var(--radius-lg)',
                 background: 'var(--bg-surface-elevated)',
                 border: '1px solid var(--border-subtle)',
+                flexShrink: 0,
               }}
             >
               <div
@@ -223,11 +246,12 @@ export const AdminLayout: React.FC = () => {
                   justifyContent: 'center',
                   fontWeight: 700,
                   fontSize: '0.8rem',
+                  flexShrink: 0,
                 }}
               >
                 {user?.isTrainingAdmin() ? <GraduationCap size={16} /> : <Shield size={16} />}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <div className="admin-topbar-profile-text" style={{ display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {user.fullName}
                 </span>
@@ -247,7 +271,7 @@ export const AdminLayout: React.FC = () => {
                   color: 'var(--text-muted)',
                   display: 'flex',
                   padding: '4px',
-                  marginLeft: '4px',
+                  marginLeft: '2px',
                 }}
                 title="Log Out"
               >
@@ -262,7 +286,9 @@ export const AdminLayout: React.FC = () => {
       <div className="app-shell-body" style={{ display: 'flex', flex: 1, minHeight: 'calc(100vh - 64px)' }}>
         <AdminSidebar />
         <main className="app-shell-main" style={{ flex: 1, padding: '32px 36px', overflowY: 'auto', background: 'var(--bg-base)', minWidth: 0 }}>
-          <Outlet />
+          <Suspense fallback={<div style={{ minHeight: '50vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spinner /></div>}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

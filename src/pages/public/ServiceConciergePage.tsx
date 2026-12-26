@@ -13,6 +13,10 @@ import { Footer } from '../../components/layout/Footer';
 import { PublicPageBackground } from '../../components/layout/PublicPageBackground';
 import { useTranslation } from '../../context/I18nContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import { HttpClient } from '../../core/api/HttpClient';
+import { ApiEndpoints } from '../../core/api/ApiEndpoints';
 import { usePublicAgentServices } from '../../hooks/usePublicAgentServices';
 import {
   DEFAULT_AGENT_SERVICE_STEPS,
@@ -30,6 +34,8 @@ import type { BookingFormFieldKey } from '../../features/settings/types';
 export const ServiceConciergePage: React.FC = () => {
   const { language } = useTranslation();
   const { theme } = useTheme();
+  const { isAuthenticated } = useAuth();
+  const { success: toastSuccess, error: toastError } = useToast();
   const isDark = theme === 'dark';
   const isRw = language === 'rw';
   const { agentServicesConfig } = usePublicAgentServices();
@@ -111,6 +117,7 @@ export const ServiceConciergePage: React.FC = () => {
     notes: '',
   });
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [manuallyAdvancedSteps, setManuallyAdvancedSteps] = useState<Record<string, boolean>>({});
 
   const selectedServiceOption = useMemo(() => {
@@ -329,12 +336,44 @@ export const ServiceConciergePage: React.FC = () => {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isProcessCompleted) {
+    if (!isProcessCompleted || isSubmitting) {
       return;
     }
-    setSubmitted(true);
+    if (!isAuthenticated) {
+      toastError(isRw ? 'Nyamuneka banza winjire muri konti yawe kugira ngo wohereze ubusabe.' : 'Please log in first to submit your booking request.');
+      return;
+    }
+
+    const parts = (formState.fullName || '').trim().split(/\s+/);
+    const firstName = parts[0] || 'Applicant';
+    const lastName = parts.slice(1).join(' ') || firstName;
+
+    setIsSubmitting(true);
+    try {
+      const res = await HttpClient.getInstance().post<any>(ApiEndpoints.BOOKING.APPLY, {
+        first_name: firstName,
+        last_name: lastName,
+        phone_number: formState.phone.trim(),
+        national_id: formState.nationalId.trim() || undefined,
+        date_of_birth: formState.dateOfBirth || undefined,
+        license_category: formState.category || undefined,
+        provisional_license_number: formState.provisionalLicenseNumber.trim() || undefined,
+        preferred_district: formState.preferredDistrict || undefined,
+        testing_center: formState.testingCenter || undefined,
+        working_site: formState.workingSite || undefined,
+        teacher_name: formState.teacher || undefined,
+      });
+      const ticket = res?.data?.ticket_number || res?.ticket_number;
+      toastSuccess(ticket ? `Booking submitted (${ticket}).` : 'Booking submitted.');
+      setSubmitted(true);
+    } catch (err: any) {
+      const msg = err?.response?.data?.detail || err?.message || 'Failed to submit booking request.';
+      toastError(typeof msg === 'string' ? msg : JSON.stringify(msg));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -843,22 +882,27 @@ export const ServiceConciergePage: React.FC = () => {
               <div style={{ marginTop: '8px' }}>
                 <button
                   type="submit"
-                  disabled={!isProcessCompleted}
+                  disabled={!isProcessCompleted || isSubmitting}
                   className="btn btn-primary btn-lg"
                   style={{
                     width: '100%',
+                    maxWidth: '100%',
                     justifyContent: 'center',
                     fontWeight: 700,
                     borderRadius: 'var(--radius-xl)',
-                    opacity: isProcessCompleted ? 1 : 0.45,
-                    cursor: isProcessCompleted ? 'pointer' : 'not-allowed',
-                    filter: isProcessCompleted ? 'none' : 'grayscale(40%)',
-                    boxShadow: isProcessCompleted ? '0 4px 16px rgba(2, 132, 199, 0.4)' : 'none',
+                    whiteSpace: 'normal',
+                    textAlign: 'center',
+                    padding: 'clamp(12px, 2.5vw, 14px) clamp(16px, 4vw, 28px)',
+                    fontSize: 'clamp(0.92rem, 2.5vw, 1.05rem)',
+                    opacity: isProcessCompleted && !isSubmitting ? 1 : 0.45,
+                    cursor: isProcessCompleted && !isSubmitting ? 'pointer' : 'not-allowed',
+                    filter: isProcessCompleted && !isSubmitting ? 'none' : 'grayscale(40%)',
+                    boxShadow: isProcessCompleted && !isSubmitting ? '0 4px 16px rgba(2, 132, 199, 0.4)' : 'none',
                     transition: 'all 0.2s ease',
                   }}
                 >
-                  <Send size={18} />
-                  <span>{submitBtnText}</span>
+                  <Send size={18} style={{ flexShrink: 0 }} />
+                  <span>{isSubmitting ? (isRw ? 'Birakoherezwa...' : 'Submitting...') : submitBtnText}</span>
                 </button>
               </div>
             </form>

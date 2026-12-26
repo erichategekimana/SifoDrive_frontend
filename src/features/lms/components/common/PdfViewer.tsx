@@ -31,8 +31,11 @@ export function normalizePdfUrl(rawUrl?: string | null): string {
   if (!trimmed) return '';
 
   // Blob or Data URLs (e.g. from local file input)
-  if (trimmed.startsWith('blob:') || trimmed.startsWith('data:')) {
+  if (trimmed.startsWith('blob:') || /^data:application\/pdf;base64,/i.test(trimmed)) {
     return trimmed;
+  }
+  if (trimmed.startsWith('data:') || trimmed.toLowerCase().startsWith('javascript:')) {
+    return '';
   }
 
   // Google Drive preview link conversion
@@ -68,8 +71,11 @@ export function getAbsolutePdfUrl(rawUrl?: string | null): string {
   if (!rawUrl) return '';
   const trimmed = rawUrl.trim();
   if (!trimmed) return '';
-  if (trimmed.startsWith('blob:') || trimmed.startsWith('data:')) {
+  if (trimmed.startsWith('blob:') || /^data:application\/pdf;base64,/i.test(trimmed)) {
     return trimmed;
+  }
+  if (trimmed.startsWith('data:') || trimmed.toLowerCase().startsWith('javascript:')) {
+    return '';
   }
   // If already absolute http/https URL, preserve it directly!
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
@@ -427,6 +433,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
               title={title}
               width="100%"
               height="100%"
+              referrerPolicy="strict-origin-when-cross-origin"
               style={{ border: 'none', display: 'block', width: '100%', height: '100%' }}
               onError={() => setLoadError(true)}
             >

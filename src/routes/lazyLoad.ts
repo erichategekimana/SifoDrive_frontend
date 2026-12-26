@@ -4,6 +4,14 @@ import React from 'react';
  * Scalable and resilient lazy loader for application routes.
  * Supports both named and default exports seamlessly with automatic retry on transient network failures.
  */
+export function lazyLoad<T extends Record<string, any>, K extends keyof T>(
+  importer: () => Promise<T>,
+  exportName: K
+): React.LazyExoticComponent<T[K] extends React.ComponentType<any> ? T[K] : React.ComponentType<any>>;
+export function lazyLoad<T extends Record<string, any>>(
+  importer: () => Promise<T>,
+  exportName?: keyof T
+): React.LazyExoticComponent<React.ComponentType<any>>;
 export function lazyLoad<T extends Record<string, any>>(
   importer: () => Promise<T>,
   exportName?: keyof T

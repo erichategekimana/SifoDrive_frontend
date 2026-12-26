@@ -78,14 +78,16 @@ export const CourseBreadcrumbs: React.FC<CourseBreadcrumbsProps> = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '12px 32px 12px 24px',
+        flexWrap: 'wrap',
+        gap: '10px 14px',
+        padding: '12px clamp(14px, 3vw, 32px) 12px clamp(14px, 3vw, 24px)',
         backgroundColor: '#FFFFFF',
         borderBottom: '1px solid #D0D5DD',
         width: '100%',
         boxSizing: 'border-box',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: '1 1 220px' }}>
         <button
           onClick={() => setNavCollapsed((prev) => !prev)}
           className="canvas-btn"
@@ -133,9 +135,10 @@ export const CourseBreadcrumbs: React.FC<CourseBreadcrumbsProps> = ({
               color: '#1E293B',
               fontWeight: 700,
               cursor: 'pointer',
+              overflowWrap: 'anywhere',
             }}
           >
-            {courseTitle.replace(/\s+/g, '_')}
+            {courseTitle}
           </span>
 
           {activeTab !== 'home' && (

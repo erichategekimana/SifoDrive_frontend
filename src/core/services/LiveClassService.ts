@@ -1,5 +1,6 @@
 import { ApiEndpoints } from '../api/ApiEndpoints';
 import { HttpClient } from '../api/HttpClient';
+import { ResponseCache } from '../api/ResponseCache';
 import { LiveClass, type LiveClassDTO } from '../models/LiveClass';
 import type { LiveClassScheduleItem } from './AdminService';
 export type { LiveClassScheduleItem };
@@ -26,55 +27,63 @@ export class LiveClassService {
    * Fetch master class schedules (one record per recurring course offering)
    */
   public async getSchedules(params?: { cohort?: string }): Promise<LiveClassScheduleItem[]> {
-    logger.info('Fetching live class master schedules');
-    try {
-      let url = ApiEndpoints.LIVE_CLASSES.SCHEDULES;
-      if (params?.cohort) {
-        url += `?cohort=${encodeURIComponent(params.cohort)}`;
+    const cacheKey = `live:schedules:${params?.cohort || 'all'}`;
+    return ResponseCache.getInstance().getOrFetch(cacheKey, async () => {
+      logger.info('Fetching live class master schedules');
+      try {
+        let url = ApiEndpoints.LIVE_CLASSES.SCHEDULES;
+        if (params?.cohort) {
+          url += `?cohort=${encodeURIComponent(params.cohort)}`;
+        }
+        const data = await this.http.get<any>(url);
+        const results = Array.isArray(data) ? data : data?.results || [];
+        return results;
+      } catch (err) {
+        logger.error('Failed to load master schedules:', err);
+        return [];
       }
-      const data = await this.http.get<any>(url);
-      const results = Array.isArray(data) ? data : data?.results || [];
-      return results;
-    } catch (err) {
-      logger.error('Failed to load master schedules:', err);
-      return [];
-    }
+    }, 45_000);
   }
 
   /**
    * Fetch single master schedule detail with child session dates
    */
   public async getScheduleDetail(scheduleId: string): Promise<LiveClassScheduleItem | null> {
-    logger.info(`Fetching live class schedule detail ${scheduleId}`);
-    try {
-      const data = await this.http.get<any>(ApiEndpoints.LIVE_CLASSES.SCHEDULE_DETAIL(scheduleId));
-      return data?.data || data;
-    } catch (err) {
-      logger.error(`Failed to load schedule detail ${scheduleId}:`, err);
-      return null;
-    }
+    return ResponseCache.getInstance().getOrFetch(`live:schedule:${scheduleId}`, async () => {
+      logger.info(`Fetching live class schedule detail ${scheduleId}`);
+      try {
+        const data = await this.http.get<any>(ApiEndpoints.LIVE_CLASSES.SCHEDULE_DETAIL(scheduleId));
+        return data?.data || data;
+      } catch (err) {
+        logger.error(`Failed to load schedule detail ${scheduleId}:`, err);
+        return null;
+      }
+    }, 30_000);
   }
 
   /**
    * Fetch scheduled live classes from database
    */
   public async getClasses(params?: { upcoming?: boolean; cohort?: string; month?: string }): Promise<LiveClass[]> {
-    logger.info('Fetching live classes schedule');
-    try {
-      let url = ApiEndpoints.LIVE_CLASSES.LIST;
-      const queryParts: string[] = [];
-      if (params?.upcoming) queryParts.push('upcoming=true');
-      if (params?.cohort) queryParts.push(`cohort=${encodeURIComponent(params.cohort)}`);
-      if (params?.month) queryParts.push(`month=${encodeURIComponent(params.month)}`);
-      if (queryParts.length > 0) url += `?${queryParts.join('&')}`;
+    const queryParts: string[] = [];
+    if (params?.upcoming) queryParts.push('upcoming=true');
+    if (params?.cohort) queryParts.push(`cohort=${encodeURIComponent(params.cohort)}`);
+    if (params?.month) queryParts.push(`month=${encodeURIComponent(params.month)}`);
+    const qs = queryParts.join('&');
+    const cacheKey = `live:classes:${qs || 'all'}`;
 
-      const data = await this.http.get<any>(url);
-      const results = Array.isArray(data) ? data : data?.results || [];
-      return results.map((dto: LiveClassDTO) => new LiveClass(dto));
-    } catch (err) {
-      logger.error('Failed to load live classes from database:', err);
-      return [];
-    }
+    return ResponseCache.getInstance().getOrFetch(cacheKey, async () => {
+      logger.info('Fetching live classes schedule');
+      try {
+        const url = qs ? `${ApiEndpoints.LIVE_CLASSES.LIST}?${qs}` : ApiEndpoints.LIVE_CLASSES.LIST;
+        const data = await this.http.get<any>(url);
+        const results = Array.isArray(data) ? data : data?.results || [];
+        return results.map((dto: LiveClassDTO) => new LiveClass(dto));
+      } catch (err) {
+        logger.error('Failed to load live classes from database:', err);
+        return [];
+      }
+    }, 30_000);
   }
 
   /**
@@ -87,6 +96,7 @@ export class LiveClassService {
         recording_url: recordingUrl,
         notes: notes || undefined,
       });
+      ResponseCache.getInstance().invalidate('live:');
       const dto: LiveClassDTO = data?.data || data;
       return new LiveClass(dto);
     } catch (err) {
@@ -120,6 +130,7 @@ export class LiveClassService {
         notes: payload.notes || undefined,
         cohort: payload.cohortId || undefined,
       });
+      ResponseCache.getInstance().invalidate('live:');
       const dto: LiveClassDTO = data?.data || data;
       return new LiveClass(dto);
     } catch (err) {
@@ -135,6 +146,7 @@ export class LiveClassService {
     logger.info('Scheduling live class');
     try {
       const data = await this.http.post<any>(ApiEndpoints.LIVE_CLASSES.LIST, payload);
+      ResponseCache.getInstance().invalidate('live:');
       const dto: LiveClassDTO = data?.data || data;
       return new LiveClass(dto);
     } catch (err) {
@@ -150,6 +162,7 @@ export class LiveClassService {
     logger.info(`Updating live class ${classId}`);
     try {
       const data = await this.http.patch<any>(ApiEndpoints.LIVE_CLASSES.DETAIL(classId), payload);
+      ResponseCache.getInstance().invalidate('live:');
       const dto: LiveClassDTO = data?.data || data;
       return new LiveClass(dto);
     } catch (err) {
@@ -165,6 +178,7 @@ export class LiveClassService {
     logger.info(`Deleting live class ${classId}`);
     try {
       await this.http.delete<any>(ApiEndpoints.LIVE_CLASSES.DETAIL(classId));
+      ResponseCache.getInstance().invalidate('live:');
     } catch (err) {
       logger.error('Failed to delete live class:', err);
       throw err;
@@ -174,16 +188,18 @@ export class LiveClassService {
   /**
    * Get attendance summary
    */
-  public async getAttendanceSummary(): Promise<{ attendance_rate: number; total_sessions: number; attended: number }> {
-    try {
-      return await this.http.get(ApiEndpoints.LIVE_CLASSES.MY_ATTENDANCE);
-    } catch {
-      return {
-        attendance_rate: 0,
-        total_sessions: 0,
-        attended: 0,
-      };
-    }
+  public async getAttendanceSummary(): Promise<any> {
+    return ResponseCache.getInstance().getOrFetch('live:my-attendance', async () => {
+      try {
+        return await this.http.get(ApiEndpoints.LIVE_CLASSES.MY_ATTENDANCE);
+      } catch {
+        return {
+          attendance_rate: 0,
+          total_sessions: 0,
+          attended: 0,
+        };
+      }
+    }, 45_000);
   }
 
   /**
@@ -223,6 +239,8 @@ export class LiveClassService {
         ApiEndpoints.LIVE_CLASSES.CLASS_ATTENDANCE_BATCH(classId),
         { records }
       );
+      ResponseCache.getInstance().invalidate('live:');
+      ResponseCache.getInstance().invalidate('tutor:');
       return res?.data || res;
     } catch (err) {
       logger.error(`Failed to batch record attendance for class ${classId}:`, err);

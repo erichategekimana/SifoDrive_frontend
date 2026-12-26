@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Badge } from '../../../../components/common/Badge';
-import type { ServiceCommissionConfigItem } from '../../types';
+import type { CommissionTierRule, ServiceCommissionConfigItem } from '../../../../core/services/AdminService';
 
 interface CommissionRatesSectionProps {
   commissionRates: ServiceCommissionConfigItem[];
@@ -9,7 +9,11 @@ interface CommissionRatesSectionProps {
   newRateFee: number;
   setNewRateFee: (fee: number) => void;
   isSubmitting: boolean;
-  onUpdateCommissionRate: (rate: ServiceCommissionConfigItem, newFee: number) => void;
+  onUpdateCommissionRate: (
+    rate: ServiceCommissionConfigItem,
+    newFee: number,
+    newTiers?: CommissionTierRule[],
+  ) => void;
 }
 
 export const CommissionRatesSection: React.FC<CommissionRatesSectionProps> = ({
@@ -21,6 +25,8 @@ export const CommissionRatesSection: React.FC<CommissionRatesSectionProps> = ({
   isSubmitting,
   onUpdateCommissionRate,
 }) => {
+  const [editingTiers, setEditingTiers] = useState<CommissionTierRule[]>([]);
+
   return (
     <div className="glass-panel" style={{ borderRadius: 'var(--radius-xl)', padding: '20px', border: '1px solid var(--border-subtle)' }}>
       <div style={{ marginBottom: '16px' }}>
@@ -72,11 +78,25 @@ export const CommissionRatesSection: React.FC<CommissionRatesSectionProps> = ({
                     </div>
                   </div>
                 </div>
+
+                {rate.commission_tiers && rate.commission_tiers.length > 0 && !isEditing && (
+                  <div style={{ marginBottom: '12px', padding: '8px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)', fontSize: '0.76rem' }}>
+                    <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>Tier Rules</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {rate.commission_tiers.map((tier) => (
+                        <div key={tier.key} style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-primary)' }}>
+                          <span>{tier.label}</span>
+                          <span style={{ fontWeight: 600 }}>{Number(tier.commission_rwf || 0).toLocaleString()} RWF</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {isEditing ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', paddingTop: '8px', borderTop: '1px solid var(--border-subtle)' }}>
-                  <label style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Commission (RWF):</label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '8px', borderTop: '1px solid var(--border-subtle)' }}>
+                  <label style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Default Commission (RWF):</label>
                   <div style={{ display: 'flex', gap: '6px' }}>
                     <input
                       type="number"
@@ -92,16 +112,48 @@ export const CommissionRatesSection: React.FC<CommissionRatesSectionProps> = ({
                         fontSize: '0.82rem',
                       }}
                     />
+                  </div>
+                  {editingTiers.length > 0 && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '4px' }}>
+                      <label style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Tier Commissions (RWF):</label>
+                      {editingTiers.map((tier, idx) => (
+                        <div key={tier.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                          <span style={{ fontSize: '0.76rem', color: 'var(--text-primary)' }}>{tier.label}</span>
+                          <input
+                            type="number"
+                            value={tier.commission_rwf}
+                            onChange={(e) => {
+                              const val = parseInt(e.target.value) || 0;
+                              setEditingTiers((prev) => prev.map((t, i) => (i === idx ? { ...t, commission_rwf: val } : t)));
+                            }}
+                            style={{
+                              width: '100px',
+                              padding: '4px 8px',
+                              borderRadius: 'var(--radius-md)',
+                              background: 'var(--bg-surface)',
+                              border: '1px solid var(--border-medium)',
+                              color: '#ffffff',
+                              fontSize: '0.8rem',
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', gap: '6px', marginTop: '4px' }}>
                     <button
-                      onClick={() => onUpdateCommissionRate(rate, newRateFee)}
+                      onClick={() => onUpdateCommissionRate(rate, newRateFee, editingTiers.length > 0 ? editingTiers : undefined)}
                       disabled={isSubmitting}
                       className="btn btn-primary btn-sm"
-                      style={{ fontSize: '0.76rem', padding: '4px 10px' }}
+                      style={{ flex: 1, fontSize: '0.76rem', padding: '4px 10px' }}
                     >
                       Save
                     </button>
                     <button
-                      onClick={() => setEditingRate(null)}
+                      onClick={() => {
+                        setEditingRate(null);
+                        setEditingTiers([]);
+                      }}
                       className="btn btn-secondary btn-sm"
                       style={{ fontSize: '0.76rem', padding: '4px 8px' }}
                     >
@@ -114,6 +166,7 @@ export const CommissionRatesSection: React.FC<CommissionRatesSectionProps> = ({
                   onClick={() => {
                     setEditingRate(rate);
                     setNewRateFee(rate.commission_fee_rwf);
+                    setEditingTiers(rate.commission_tiers ? rate.commission_tiers.map((t) => ({ ...t })) : []);
                   }}
                   className="btn btn-secondary btn-sm"
                   style={{ width: '100%', fontSize: '0.76rem', padding: '5px' }}

@@ -58,8 +58,11 @@ export const useAdminUsersData = () => {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setPage(1);
-    fetchUsers();
+    if (page === 1) {
+      fetchUsers();
+    } else {
+      setPage(1);
+    }
   };
 
   const handleCreateUser = async (e: React.FormEvent) => {

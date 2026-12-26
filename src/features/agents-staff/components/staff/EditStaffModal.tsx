@@ -147,7 +147,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
                     checked={editIsApproved}
                     onChange={(e) => setEditIsApproved(e.target.checked)}
                   />
-                  <span>Approved Agent (can onboard clients & facilitate services)</span>
+                  <span>Approved Agent</span>
                 </label>
               )}
 
@@ -155,7 +155,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Allowed Services</label>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    {(['BOOKING', 'SUBSCRIPTION', 'EXAM_PURCHASE', 'LEARNING_FEE', 'OTHER'] as const).map((svc) => {
+                    {(['EXAM_PURCHASE', 'STUDENT_REGISTRATION', 'ENTERPRISE_REGISTRATION', 'BOOKING', 'SUBSCRIPTION', 'LEARNING_FEE', 'OTHER'] as const).map((svc) => {
                       const checked = editAllowedServices.includes(svc);
                       return (
                         <label key={svc} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', color: 'var(--text-primary)', padding: '4px 8px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--bg-surface-elevated)', cursor: 'pointer' }}>

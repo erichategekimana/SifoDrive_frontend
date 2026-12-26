@@ -967,22 +967,57 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
           )}
 
           {/* Main Assessment Body: Left Question / Right Navigation Palette */}
-          <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+          <style>{`
+            .student-quiz-body {
+              flex: 1;
+              display: flex;
+              overflow: hidden;
+            }
+            .student-quiz-main {
+              flex: 1;
+              min-width: 0;
+              overflow-y: auto;
+              padding: clamp(16px, 4vw, 36px) clamp(14px, 4vw, 48px);
+              display: flex;
+              flex-direction: column;
+            }
+            .student-quiz-palette {
+              width: 280px;
+              background-color: #0F172A;
+              border-left: 1px solid rgba(255, 255, 255, 0.08);
+              padding: 24px 20px;
+              display: flex;
+              flex-direction: column;
+              gap: 20px;
+              flex-shrink: 0;
+              overflow-y: auto;
+            }
+            @media (max-width: 860px) {
+              .student-quiz-body {
+                flex-direction: column;
+                overflow-y: auto;
+              }
+              .student-quiz-main {
+                overflow-y: visible;
+                flex: 0 0 auto;
+              }
+              .student-quiz-palette {
+                width: 100%;
+                border-left: none;
+                border-top: 1px solid rgba(255, 255, 255, 0.1);
+                padding: 18px 14px;
+                overflow-y: visible;
+              }
+            }
+          `}</style>
+          <div className="student-quiz-body">
             {/* Left: Question Card (or Work Submission form) */}
-            <div
-              style={{
-                flex: 1,
-                overflowY: 'auto',
-                padding: '36px 48px',
-                display: 'flex',
-                flexDirection: 'column',
-              }}
-            >
+            <div className="student-quiz-main">
               {isLiveTimed ? (
                 questions.length > 0 && currentQuestion ? (
                   <div style={{ maxWidth: '820px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
                     {/* Question Header & Meta */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <span style={{ fontSize: '0.9rem', fontWeight: 800, color: '#38BDF8' }}>
                           QUESTION {currentIndex + 1} OF {questions.length}
@@ -1262,18 +1297,7 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
 
             {/* Right: Question Navigation Palette (for Live Timed) */}
             {isLiveTimed && (
-              <aside
-                style={{
-                  width: '280px',
-                  backgroundColor: '#0F172A',
-                  borderLeft: '1px solid rgba(255, 255, 255, 0.08)',
-                  padding: '24px 20px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '20px',
-                  flexShrink: 0,
-                }}
-              >
+              <aside className="student-quiz-palette">
                 <div>
                   <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#FFFFFF', marginBottom: '4px' }}>
                     Question Navigator
@@ -1398,7 +1422,9 @@ export const StudentQuizRunner: React.FC<StudentQuizRunnerProps> = ({
               borderRadius: '16px',
               maxWidth: '480px',
               width: '100%',
-              padding: '28px',
+              maxHeight: '88vh',
+              overflowY: 'auto',
+              padding: 'clamp(18px, 4vw, 28px)',
               border: '1px solid rgba(255, 255, 255, 0.15)',
             }}
           >

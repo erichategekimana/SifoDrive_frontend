@@ -3,6 +3,8 @@ import { Search, BookOpen, Signpost, X, FileText } from 'lucide-react';
 import { HttpClient } from '../../core/api/HttpClient';
 import { ResponseCache } from '../../core/api/ResponseCache';
 import { Spinner } from '../../components/common/Spinner';
+import { Navbar } from '../../components/layout/Navbar';
+import { useTranslation } from '../../context/I18nContext';
 
 interface TrafficSignRecord {
   id: string;
@@ -47,8 +49,8 @@ const resolveImageSrc = (sign: TrafficSignRecord): string | null => {
 };
 
 export const RoadSignsPage: React.FC = () => {
-  // Pure Kinyarwanda page (matches official Rwandan signs & Igazeti corpus)
-  const isRw = true;
+  const { language } = useTranslation();
+  const isRw = language === 'rw';
 
   const [activeTab, setActiveTab] = useState<'signs' | 'igazeti'>('signs');
 
@@ -240,9 +242,12 @@ export const RoadSignsPage: React.FC = () => {
       style={{
         minHeight: '100vh',
         background: 'var(--canvas-bg-root, #F4F6F9)',
-        padding: '28px 24px 48px',
+        display: 'flex',
+        flexDirection: 'column',
       }}
     >
+      <Navbar />
+      <div style={{ width: '100%', padding: 'clamp(18px, 4vw, 28px) clamp(14px, 4vw, 24px) 48px' }}>
       <div style={{ maxWidth: '1160px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Clean Minimal Header + Tab Switcher */}
       <div
@@ -361,7 +366,7 @@ export const RoadSignsPage: React.FC = () => {
               })}
             </div>
 
-            <div style={{ position: 'relative', minWidth: '240px', flex: '0 1 280px' }}>
+            <div style={{ position: 'relative', minWidth: 0, width: '100%', maxWidth: '280px', flex: '1 1 220px' }}>
               <Search size={15} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
               <input
                 type="text"
@@ -405,7 +410,7 @@ export const RoadSignsPage: React.FC = () => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))',
                 gap: '14px',
               }}
             >
@@ -534,7 +539,7 @@ export const RoadSignsPage: React.FC = () => {
               {isRw ? 'Nta ngingo z\'Igazeti zibonetse.' : 'No Gazette articles found.'}
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))', gap: '12px' }}>
               {filteredArticles.map((art) => (
                 <button
                   key={art.id}
@@ -600,9 +605,9 @@ export const RoadSignsPage: React.FC = () => {
             style={{
               width: '100%',
               maxWidth: '680px',
-              maxHeight: '82vh',
+              maxHeight: '85vh',
               overflowY: 'auto',
-              padding: '24px',
+              padding: 'clamp(16px, 4vw, 24px)',
               borderRadius: '14px',
               background: 'var(--bg-surface)',
               border: '1px solid var(--border-medium)',
@@ -615,19 +620,20 @@ export const RoadSignsPage: React.FC = () => {
             ) : selectedArticle ? (
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '14px' }}>
-                  <div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--text-muted)' }}>
                       {selectedArticle.article_label}
                       {selectedArticle.source_page ? ` • p. ${selectedArticle.source_page}` : ''}
                     </div>
-                    <h2 style={{ fontSize: '1.15rem', fontWeight: 800, margin: '4px 0 0 0', color: 'var(--text-primary)' }}>
+                    <h2 style={{ fontSize: '1.15rem', fontWeight: 800, margin: '4px 0 0 0', color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>
                       {selectedArticle.title}
                     </h2>
                   </div>
                   <button
                     type="button"
+                    aria-label="Close article"
                     onClick={() => setSelectedArticle(null)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', flexShrink: 0, padding: '4px' }}
                   >
                     <X size={20} />
                   </button>
@@ -638,6 +644,7 @@ export const RoadSignsPage: React.FC = () => {
                     lineHeight: 1.7,
                     color: 'var(--text-primary)',
                     whiteSpace: 'pre-wrap',
+                    overflowWrap: 'anywhere',
                     paddingTop: '12px',
                     borderTop: '1px solid var(--border-subtle)',
                   }}
@@ -649,6 +656,7 @@ export const RoadSignsPage: React.FC = () => {
           </div>
         </div>
       )}
+      </div>
       </div>
     </div>
   );

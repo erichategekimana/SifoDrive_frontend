@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  UserPlus,
-  Plus,
   RefreshCw,
   CheckCircle2,
   XCircle,
@@ -23,6 +22,7 @@ type AgentTab = 'overview' | 'clients' | 'bookings' | 'commissions';
 
 export const AgentDashboard: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { success: toastSuccess, error: toastError } = useToast();
   const agentService = AgentKioskService.getInstance();
 
@@ -223,23 +223,35 @@ export const AgentDashboard: React.FC = () => {
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button
             type="button"
-            onClick={() => setShowOnboardModal(true)}
+            onClick={() => navigate('/pricing')}
             disabled={!dashboard?.is_approved}
-            className="btn btn-secondary btn-sm"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            className="btn btn-primary btn-sm"
           >
-            <UserPlus size={15} />
-            <span>{t('dashboard.agent.onboardClientBtn')}</span>
+            <span>Buy Exams</span>
           </button>
           <button
             type="button"
-            onClick={() => setShowServiceModal(true)}
-            disabled={!dashboard?.is_approved || permittedServices.length === 0}
-            className="btn btn-primary btn-sm"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            onClick={() => navigate('/register')}
+            disabled={!dashboard?.is_approved}
+            className="btn btn-secondary btn-sm"
           >
-            <Plus size={15} />
-            <span>{t('dashboard.agent.facilitateBtn')}</span>
+            <span>Register Student</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/partner-with-us#enroll-institution')}
+            disabled={!dashboard?.is_approved}
+            className="btn btn-secondary btn-sm"
+          >
+            <span>Register Enterprise</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/booking')}
+            disabled={!dashboard?.is_approved}
+            className="btn btn-secondary btn-sm"
+          >
+            <span>Booking</span>
           </button>
           <button
             type="button"

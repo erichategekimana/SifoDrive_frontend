@@ -3,7 +3,6 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { useLmsStudioData } from '../../../features/lms/hooks/useLmsStudioData';
 import { QuizBuilderModal } from '../../../features/lms/components/quiz/QuizBuilderModal';
-import { AdminService } from '../../../core/services/AdminService';
 
 export const AdminQuizBuilderPage: React.FC = () => {
   const navigate = useNavigate();
@@ -15,8 +14,9 @@ export const AdminQuizBuilderPage: React.FC = () => {
   const isTrainingAdmin = user?.isTrainingAdmin();
   const isSystemAdmin = user?.isSystemAdmin();
 
-  const { courses, questions, refetch } = useLmsStudioData();
-  const adminService = AdminService.getInstance();
+  const { courses, questions, refetch } = useLmsStudioData({
+    include: ['courses', 'questions'],
+  });
 
   const isEditMode = Boolean(id);
 
@@ -34,12 +34,10 @@ export const AdminQuizBuilderPage: React.FC = () => {
         initialIsFinalExam={isFinalExamParam}
         onClose={() => navigate('/admin/quizzes')}
         onSuccess={() => {
-          refetch();
           navigate('/admin/quizzes');
         }}
         fetchBankQuestions={async () => {
-          await adminService.getQuestions();
-          refetch();
+          await refetch();
         }}
         isLoadingBankQuestions={false}
       />

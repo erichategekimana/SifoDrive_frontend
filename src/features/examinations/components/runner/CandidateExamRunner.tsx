@@ -1409,7 +1409,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           minHeight: '100vh',
           background: 'radial-gradient(ellipse at top, #0f172a 0%, #030712 100%)',
           color: '#f8fafc',
-          padding: '32px 20px',
+          padding: 'clamp(16px, 4vw, 32px) clamp(12px, 3vw, 20px)',
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
@@ -1422,13 +1422,13 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
             background: 'rgba(15, 23, 42, 0.75)',
             backdropFilter: 'blur(16px)',
             border: '1px solid rgba(255, 255, 255, 0.1)',
-            borderRadius: '24px',
-            padding: '36px',
+            borderRadius: 'clamp(16px, 3vw, 24px)',
+            padding: 'clamp(18px, 4vw, 36px)',
             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
           }}
         >
           {/* Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '28px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '24px' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
                 <span
@@ -1526,7 +1526,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           )}
 
           {/* Grid: Camera Preview on Left, Diagnostics on Right */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px', marginBottom: '28px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 'clamp(16px, 3vw, 24px)', marginBottom: '24px' }}>
             {/* Live Camera View */}
             <div
               style={{
@@ -1940,6 +1940,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
 
     return (
       <div
+        className="exam-runner-shell"
         style={{
           minHeight: '100vh',
           backgroundColor: '#ffffff',
@@ -1947,37 +1948,147 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           display: 'flex',
           flexDirection: 'column',
           fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
+          overflowX: 'hidden',
         }}
       >
+        <style>{`
+          .exam-runner-header {
+            min-height: 64px;
+            background-color: #0284c7;
+            border-bottom: 1px solid #0369a1;
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            padding: 10px 24px;
+            color: #ffffff;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+          }
+          .exam-runner-header-inner {
+            max-width: 960px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+          }
+          .exam-runner-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1 1 auto;
+          }
+          .exam-runner-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.95);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .exam-runner-timer {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-weight: 700;
+            flex-shrink: 0;
+          }
+          .exam-runner-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+          }
+          .exam-runner-question-indent {
+            margin-left: 24px;
+          }
+          .exam-runner-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 0.96rem;
+            font-weight: 400;
+            line-height: 1.5;
+            cursor: pointer;
+            padding: 10px 12px;
+            border-radius: 8px;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+            user-select: none;
+            min-height: 44px;
+            overflow-wrap: anywhere;
+          }
+          .exam-runner-pip {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 180px;
+          }
+          @media (max-width: 768px) {
+            .exam-runner-header {
+              padding: 10px 14px;
+            }
+            .exam-runner-header-inner {
+              flex-wrap: wrap;
+              gap: 8px 10px;
+            }
+            .exam-runner-brand {
+              flex: 1 1 calc(100% - 120px);
+            }
+            .exam-runner-controls {
+              width: 100%;
+              justify-content: space-between;
+              padding-top: 8px;
+              border-top: 1px solid rgba(255, 255, 255, 0.18);
+              gap: 8px;
+            }
+            .exam-runner-question-indent {
+              margin-left: 0;
+            }
+            .exam-runner-pip {
+              width: 132px;
+              bottom: 12px;
+              right: 12px;
+            }
+          }
+          @media (max-width: 480px) {
+            .exam-runner-title {
+              font-size: 0.82rem;
+            }
+            .exam-runner-timer {
+              padding: 5px 11px;
+              font-size: 0.92rem;
+            }
+            .exam-runner-nav-actions {
+              width: 100%;
+            }
+            .exam-runner-nav-actions > button,
+            .exam-runner-nav-actions > div {
+              flex: 1 1 auto;
+            }
+            .exam-runner-nav-actions > div > button {
+              width: 100%;
+              justify-content: center;
+            }
+            .exam-runner-submit-modal-actions {
+              flex-direction: column-reverse !important;
+            }
+            .exam-runner-submit-modal-actions > button {
+              width: 100%;
+              padding: 11px 16px !important;
+            }
+          }
+        `}</style>
+
         {/* Top Sticky App Bar: Blue Header */}
-        <header
-          style={{
-            height: '64px',
-            backgroundColor: '#0284c7',
-            borderBottom: '1px solid #0369a1',
-            position: 'sticky',
-            top: 0,
-            zIndex: 40,
-            display: 'flex',
-            alignItems: 'center',
-            padding: '0 24px',
-            color: '#ffffff',
-            boxShadow: '0 2px 4px rgba(0, 0, 0, 0.08)',
-          }}
-        >
-          <div
-            style={{
-              maxWidth: '960px',
-              width: '100%',
-              margin: '0 auto',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '12px',
-            }}
-          >
+        <header className="exam-runner-header">
+          <div className="exam-runner-header-inner">
             {/* Left: Brand & Exam Title */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div className="exam-runner-brand">
               <div
                 style={{
                   background: '#ffffff',
@@ -1987,16 +2098,17 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                   alignItems: 'center',
                   justifyContent: 'center',
                   height: '28px',
+                  flexShrink: 0,
                 }}
               >
                 <img
                   src="/sifo-group-logo.png"
                   alt="Sifo Group"
-                  style={{ height: '22px', width: 'auto', maxWidth: '90px', objectFit: 'contain', display: 'block' }}
+                  style={{ height: '22px', width: 'auto', maxWidth: '84px', objectFit: 'contain', display: 'block' }}
                 />
               </div>
-              <span style={{ color: 'rgba(255, 255, 255, 0.6)' }}>/</span>
-              <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'rgba(255, 255, 255, 0.95)' }}>
+              <span style={{ color: 'rgba(255, 255, 255, 0.6)', flexShrink: 0 }}>/</span>
+              <span className="exam-runner-title">
                 {session?.exam_title &&
                 session.exam_title !== 'Official Rwanda Traffic Theory Examination' &&
                 session.exam_title !== 'Official Driving Theory Examination' &&
@@ -2009,31 +2121,27 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
 
             {/* Center: Live Countdown Timer */}
             <div
+              className="exam-runner-timer"
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
                 backgroundColor: isWarningTime ? '#fee2e2' : 'rgba(255, 255, 255, 0.2)',
                 border: isWarningTime ? '1px solid #f87171' : '1px solid rgba(255, 255, 255, 0.3)',
-                padding: '6px 16px',
-                borderRadius: '999px',
                 color: isWarningTime ? '#dc2626' : '#ffffff',
-                fontWeight: 700,
                 animation: isWarningTime ? 'pulse 1.5s infinite' : 'none',
               }}
             >
-              <Clock size={16} />
-              <span style={{ fontSize: '1rem', fontVariantNumeric: 'tabular-nums' }}>
+              <Clock size={15} />
+              <span style={{ fontSize: '0.95rem', fontVariantNumeric: 'tabular-nums' }}>
                 {formatTime(timeRemaining)}
               </span>
             </div>
 
             {/* Right: Answered Progress, Language Dropdown & Fullscreen Toggle */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <span style={{ fontSize: '0.85rem', color: 'rgba(255, 255, 255, 0.9)', fontWeight: 600 }}>
+            <div className="exam-runner-controls">
+              <span style={{ fontSize: '0.84rem', color: 'rgba(255, 255, 255, 0.92)', fontWeight: 600, whiteSpace: 'nowrap' }}>
                 {answeredCount}/{session?.total_questions || session?.questions?.length || 20} {language === 'RW' ? 'byasubijwe' : language === 'FR' ? 'répondues' : 'answered'}
               </span>
 
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               {/* Language: locked during proctored student exam, selectable otherwise */}
               {isStudentProctored ? (
                 <span
@@ -2099,12 +2207,14 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    flexShrink: 0,
                   }}
                   title="Fullscreen"
                 >
                   {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
                 </button>
               )}
+              </div>
             </div>
           </div>
         </header>
@@ -2217,10 +2327,11 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                         {/* QUESTION HEADER (Bolded) */}
                         <div
                           style={{
-                            fontSize: '1.05rem',
+                            fontSize: 'clamp(0.98rem, 2.5vw, 1.08rem)',
                             fontWeight: 800,
                             color: '#111827',
                             lineHeight: 1.5,
+                            overflowWrap: 'anywhere',
                           }}
                         >
                           <span style={{ marginRight: '8px' }}>{seq}.</span>
@@ -2229,13 +2340,15 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
 
                         {/* Question Image (Traffic diagram / sign if present) */}
                         {q.image && (
-                          <div style={{ marginLeft: '24px', marginTop: '4px', marginBottom: '4px' }}>
+                          <div className="exam-runner-question-indent" style={{ marginTop: '4px', marginBottom: '4px' }}>
                             <img
                               src={q.image}
                               alt={`Question ${seq} diagram`}
                               style={{
-                                maxHeight: '190px',
+                                maxHeight: '220px',
                                 maxWidth: '100%',
+                                width: 'auto',
+                                height: 'auto',
                                 objectFit: 'contain',
                                 borderRadius: '6px',
                                 border: '1px solid #e5e7eb',
@@ -2245,10 +2358,10 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                           </div>
                         )}
 
-                        {/* ANSWERS (Indented under the question, unbolded, user chooses an option) */}
+                        {/* ANSWERS (Indented under the question on desktop, full width on mobile) */}
                         <div
+                          className="exam-runner-question-indent"
                           style={{
-                            marginLeft: '24px',
                             display: 'flex',
                             flexDirection: 'column',
                             gap: '8px',
@@ -2264,21 +2377,12 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                             return (
                               <label
                                 key={optKey}
+                                className="exam-runner-option"
                                 onClick={() => handleSelectOption(seq, optKey)}
                                 style={{
-                                  display: 'flex',
-                                  alignItems: 'baseline',
-                                  gap: '10px',
-                                  fontSize: '0.95rem',
-                                  fontWeight: 400,
                                   color: isSelected ? '#0369a1' : '#374151',
-                                  lineHeight: 1.45,
-                                  cursor: 'pointer',
-                                  padding: '6px 8px',
-                                  borderRadius: '6px',
-                                  backgroundColor: isSelected ? '#f0f9ff' : 'transparent',
-                                  transition: 'background-color 0.15s ease',
-                                  userSelect: 'none',
+                                  border: isSelected ? '1px solid #7dd3fc' : '1px solid #e5e7eb',
+                                  backgroundColor: isSelected ? '#f0f9ff' : '#ffffff',
                                 }}
                               >
                                 <input
@@ -2288,15 +2392,15 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                                   onChange={() => handleSelectOption(seq, optKey)}
                                   style={{
                                     accentColor: '#0284c7',
-                                    width: '16px',
-                                    height: '16px',
+                                    width: '18px',
+                                    height: '18px',
                                     cursor: 'pointer',
                                     flexShrink: 0,
-                                    alignSelf: 'center',
+                                    marginTop: '3px',
                                   }}
                                 />
-                                <span style={{ fontWeight: 600, minWidth: '18px' }}>{optKey}.</span>
-                                <span style={{ flex: 1 }}>{optText}</span>
+                                <span style={{ fontWeight: 700, minWidth: '20px', flexShrink: 0 }}>{optKey}.</span>
+                                <span style={{ flex: 1, minWidth: 0 }}>{optText}</span>
                               </label>
                             );
                           })}
@@ -2308,6 +2412,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
 
                 {useOneByOne && (
                   <div
+                    className="exam-runner-nav-actions"
                     style={{
                       marginTop: '24px',
                       paddingTop: '20px',
@@ -2457,11 +2562,8 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           <>
             <video ref={screenVideoRef} autoPlay playsInline muted style={{ display: 'none' }} />
             <div
+              className="exam-runner-pip"
               style={{
-                position: 'fixed',
-                bottom: '20px',
-                right: '20px',
-                width: '180px',
                 backgroundColor: '#ffffff',
                 border: '1px solid #e5e7eb',
                 borderRadius: '12px',
@@ -2681,7 +2783,10 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                   : 'Once submitted, your answers will be automatically graded and cannot be modified.'}
               </p>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '6px' }}>
+              <div
+                className="exam-runner-submit-modal-actions"
+                style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '10px', marginTop: '6px' }}
+              >
                 <button
                   type="button"
                   onClick={() => setShowSubmitConfirm(false)}
@@ -2756,7 +2861,9 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
               borderRadius: '20px',
               maxWidth: '460px',
               width: '100%',
-              padding: '36px 28px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              padding: 'clamp(22px, 5vw, 36px) clamp(18px, 4vw, 28px)',
               textAlign: 'center',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
               position: 'relative',
@@ -2839,7 +2946,9 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
             borderRadius: '20px',
             maxWidth: '460px',
             width: '100%',
-            padding: '36px 28px',
+            maxHeight: '90vh',
+            overflowY: 'auto',
+            padding: 'clamp(22px, 5vw, 36px) clamp(18px, 4vw, 28px)',
             textAlign: 'center',
             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
             position: 'relative',
@@ -2871,7 +2980,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           {/* Title: 'Congratulations!' / 'Urakoze Cyane!' if passed, or 'Failed' / 'Ntabwo Watsinze' */}
           <h2
             style={{
-              fontSize: '2rem',
+              fontSize: 'clamp(1.5rem, 5vw, 2rem)',
               fontWeight: 900,
               margin: isPassed ? '0 0 8px 0' : '0 0 24px 0',
               color: isPassed ? '#059669' : '#dc2626',
@@ -2925,7 +3034,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
 
             <div
               style={{
-                fontSize: '2.8rem',
+                fontSize: 'clamp(2.2rem, 8vw, 2.8rem)',
                 fontWeight: 900,
                 color: '#111827',
                 lineHeight: 1,
@@ -3032,20 +3141,20 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           minHeight: '100vh',
           background: 'radial-gradient(ellipse at top, #0f172a 0%, #030712 100%)',
           color: '#f8fafc',
-          padding: '40px 20px',
+          padding: 'clamp(20px, 4vw, 40px) clamp(12px, 3vw, 20px)',
         }}
       >
         {/* Graded Exam Score Popup Modal */}
         {renderScoreModal()}
-        <div style={{ maxWidth: '960px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '28px' }}>
+        <div style={{ maxWidth: '960px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'clamp(18px, 3vw, 28px)' }}>
           {/* Top Banner */}
           <div
             style={{
               background: 'rgba(15, 23, 42, 0.75)',
               backdropFilter: 'blur(16px)',
               border: '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '24px',
-              padding: '32px',
+              borderRadius: 'clamp(16px, 3vw, 24px)',
+              padding: 'clamp(20px, 4vw, 32px)',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -3113,7 +3222,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                     ? (language === 'FR' ? 'EXAMEN RÉUSSI' : t('examLifecycle.results.examPassedBadge'))
                     : (language === 'FR' ? 'EXAMEN ÉCHOUÉ' : t('examLifecycle.results.examNotClearedBadge'))}
                 </div>
-                <h1 style={{ fontSize: '2rem', fontWeight: 800, margin: '0 0 8px 0', color: '#ffffff' }}>
+                <h1 style={{ fontSize: 'clamp(1.35rem, 4.5vw, 2rem)', fontWeight: 800, margin: '0 0 8px 0', color: '#ffffff' }}>
                   {language === 'FR' ? 'Votre Note :' : `${t('examLifecycle.results.yourScore')}:`} {score} / {totalQ} ({Math.round((score / totalQ) * 100)}%)
                 </h1>
                 <p style={{ color: '#94a3b8', fontSize: '0.92rem', margin: 0, maxWidth: '600px' }}>
@@ -3195,7 +3304,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
           {/* Detailed Question Review Header */}
           {!resultsPending && (
             <>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
             <div>
               <h2 style={{ fontSize: '1.3rem', fontWeight: 800, margin: '0 0 4px 0', color: '#ffffff' }}>
                 {language === 'FR' ? 'Révision des Questions et Explications' : t('examLifecycle.results.questionReviewTitle')}
@@ -3253,15 +3362,15 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                       ? '1px solid rgba(16, 185, 129, 0.3)'
                       : '1px solid rgba(239, 68, 68, 0.3)',
                     borderRadius: '18px',
-                    padding: '24px',
+                    padding: 'clamp(16px, 4vw, 24px)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '16px',
                   }}
                 >
                   {/* Question Title & Tag */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px 12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                       <span
                         style={{
                           background: isCorrect ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
@@ -3312,17 +3421,17 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                         justifyContent: 'center',
                       }}
                     >
-                      <img src={q.image} alt="Traffic sign" style={{ maxHeight: '220px', objectFit: 'contain' }} />
+                      <img src={q.image} alt="Traffic sign" style={{ maxHeight: '220px', maxWidth: '100%', objectFit: 'contain' }} />
                     </div>
                   )}
 
                   {/* Question Text */}
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, color: '#f8fafc', lineHeight: '1.45' }}>
+                  <h3 style={{ fontSize: 'clamp(0.96rem, 2.5vw, 1.05rem)', fontWeight: 700, margin: 0, color: '#f8fafc', lineHeight: '1.45', overflowWrap: 'anywhere' }}>
                     {getQuestionText(q)}
                   </h3>
 
                   {/* Options List */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '10px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '10px' }}>
                     {(['A', 'B', 'C', 'D'] as const).map((optKey) => {
                       const optText = getOptionText(q, optKey.toLowerCase() as any);
                       if (!optText) return null;

@@ -1,53 +1,82 @@
 import React from 'react';
-import { Sparkles, Wrench, HelpCircle, Megaphone } from 'lucide-react';
+import { Sparkles, Wrench, HelpCircle, Megaphone, BookOpen, GraduationCap } from 'lucide-react';
 
 export interface CategoryMeta {
-  label: string;
+  labelKey: string;
+  fallbackLabel: string;
   icon: React.ReactNode;
   badgeBg: string;
   badgeColor: string;
   border: string;
-  gradient: string;
 }
 
+export const BROADCAST_CATEGORIES = [
+  'SYSTEM_ANNOUNCEMENT',
+  'PLATFORM_UPDATE',
+  'TRAINING',
+  'COURSE',
+  'HELP_SUPPORT',
+  'MAINTENANCE',
+] as const;
+
+export type BroadcastCategory = (typeof BROADCAST_CATEGORIES)[number];
+
 export const getCategoryMeta = (cat: string): CategoryMeta => {
-  switch (cat) {
+  switch ((cat || '').toUpperCase()) {
     case 'PLATFORM_UPDATE':
       return {
-        label: 'Platform Update',
+        labelKey: 'broadcast.catPlatformUpdate',
+        fallbackLabel: 'Platform Update',
         icon: <Sparkles size={13} />,
-        badgeBg: '#EDE9FE',
-        badgeColor: '#6D28D9',
-        border: '#DDD6FE',
-        gradient: 'linear-gradient(135deg, #7C3AED 0%, #4F46E5 100%)',
+        badgeBg: 'rgba(15, 23, 42, 0.06)',
+        badgeColor: 'var(--text-primary)',
+        border: 'var(--border-subtle)',
       };
     case 'MAINTENANCE':
       return {
-        label: 'Maintenance Notice',
+        labelKey: 'broadcast.catMaintenance',
+        fallbackLabel: 'Maintenance',
         icon: <Wrench size={13} />,
         badgeBg: '#FEF3C7',
-        badgeColor: '#B45309',
+        badgeColor: '#92400E',
         border: '#FDE68A',
-        gradient: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
       };
     case 'HELP_SUPPORT':
       return {
-        label: 'Help & Support',
+        labelKey: 'broadcast.catHelpSupport',
+        fallbackLabel: 'Support',
         icon: <HelpCircle size={13} />,
-        badgeBg: '#DBEAFE',
-        badgeColor: '#1D4ED8',
-        border: '#BFDBFE',
-        gradient: 'linear-gradient(135deg, #2563EB 0%, #0284C7 100%)',
+        badgeBg: 'rgba(2, 132, 199, 0.08)',
+        badgeColor: '#0369A1',
+        border: 'rgba(2, 132, 199, 0.2)',
+      };
+    case 'TRAINING':
+      return {
+        labelKey: 'broadcast.catTraining',
+        fallbackLabel: 'Training',
+        icon: <GraduationCap size={13} />,
+        badgeBg: 'rgba(2, 132, 199, 0.08)',
+        badgeColor: '#0369A1',
+        border: 'rgba(2, 132, 199, 0.2)',
+      };
+    case 'COURSE':
+      return {
+        labelKey: 'broadcast.catCourse',
+        fallbackLabel: 'Course',
+        icon: <BookOpen size={13} />,
+        badgeBg: 'var(--bg-surface-elevated)',
+        badgeColor: 'var(--text-secondary)',
+        border: 'var(--border-subtle)',
       };
     case 'SYSTEM_ANNOUNCEMENT':
     default:
       return {
-        label: 'Official Announcement',
+        labelKey: 'broadcast.catOfficial',
+        fallbackLabel: 'Announcement',
         icon: <Megaphone size={13} />,
-        badgeBg: '#D1FAE5',
-        badgeColor: '#047857',
-        border: '#A7F3D0',
-        gradient: 'linear-gradient(135deg, #059669 0%, #0D9488 100%)',
+        badgeBg: 'var(--bg-surface-elevated)',
+        badgeColor: 'var(--text-primary)',
+        border: 'var(--border-subtle)',
       };
   }
 };

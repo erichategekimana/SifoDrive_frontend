@@ -1,14 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { useTranslation } from '../../../context/I18nContext';
 import { Spinner } from '../../../components/common/Spinner';
 import { useLmsStudioData } from '../../../features/lms/hooks/useLmsStudioData';
-import { CurriculaSection } from '../../../features/lms/components/CurriculaSection';
-import { CohortsSection } from '../../../features/lms/components/CohortsSection';
-import { LearnersSection } from '../../../features/lms/components/LearnersSection';
-import { TutorsSection } from '../../../features/lms/components/TutorsSection';
 import { CoursesHeader } from './CoursesHeader';
 import { CoursesTabsNav, type LMSStudioSection } from './CoursesTabsNav';
+import { lazyLoad } from '../../../routes/lazyLoad';
+
+const CurriculaSection = lazyLoad(() => import('../../../features/lms/components/CurriculaSection'), 'CurriculaSection');
+const CohortsSection = lazyLoad(() => import('../../../features/lms/components/CohortsSection'), 'CohortsSection');
+const LearnersSection = lazyLoad(() => import('../../../features/lms/components/LearnersSection'), 'LearnersSection');
+const TutorsSection = lazyLoad(() => import('../../../features/lms/components/TutorsSection'), 'TutorsSection');
 
 export const AdminCoursesPage: React.FC = () => {
   const { user } = useAuth();
@@ -28,7 +30,9 @@ export const AdminCoursesPage: React.FC = () => {
     isLoading,
     isRefetching,
     refetch,
-  } = useLmsStudioData();
+  } = useLmsStudioData({
+    include: ['curricula', 'courses', 'cohorts', 'tutors', 'students', 'guests'],
+  });
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -58,7 +62,7 @@ export const AdminCoursesPage: React.FC = () => {
           <Spinner message="Loading LMS Studio data..." />
         </div>
       ) : (
-        <>
+        <Suspense fallback={<div style={{ padding: '48px 0', display: 'flex', justifyContent: 'center' }}><Spinner /></div>}>
           {activeSection === 'curricula' && (
             <CurriculaSection
               curricula={curricula}
@@ -96,7 +100,7 @@ export const AdminCoursesPage: React.FC = () => {
               refetch={refetch}
             />
           )}
-        </>
+        </Suspense>
       )}
     </div>
   );

@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { UserPlus, Phone, Lock, User as UserIcon, KeyRound, ArrowRight, AlertCircle, RotateCcw, Mail } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { HttpClient } from '../../core/api/HttpClient';
+import { ApiEndpoints } from '../../core/api/ApiEndpoints';
 import { useToast } from '../../context/ToastContext';
 import { useTranslation } from '../../context/I18nContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -12,7 +14,8 @@ import { Input } from '../../components/common/Input';
 import { AppError } from '../../core/errors/AppError';
 
 export const RegisterPage: React.FC = () => {
-  const { registerGuest, registerStudent, verifyOtp, requestOtp, isAuthenticated } = useAuth();
+  const { registerGuest, registerStudent, verifyOtp, requestOtp, isAuthenticated, user: currentUser } = useAuth();
+  const isAgentUser = currentUser?.isAgent() ?? false;
   const { success, error } = useToast();
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -20,10 +23,10 @@ export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && !isAgentUser) {
       navigate('/dashboard', { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, isAgentUser, navigate]);
 
   const [accountType, setAccountType] = useState<'GUEST' | 'STUDENT'>('STUDENT');
   const [step, setStep] = useState<'FORM' | 'OTP'>('FORM');
@@ -117,9 +120,26 @@ export const RegisterPage: React.FC = () => {
 
     setIsLoading(true);
     try {
-      const user = await verifyOtp(phoneNumber, otpCode.trim(), 'REGISTRATION');
-      success(`${t('dashboard.greeting')} ${user.fullName}!`);
-      navigate('/dashboard');
+      if (isAgentUser) {
+        await HttpClient.getInstance().post(
+          ApiEndpoints.AUTH.OTP_VERIFY,
+          { phone_number: phoneNumber, otp_code: otpCode.trim(), purpose: 'REGISTRATION' },
+        );
+        success(`${firstName.trim() || phoneNumber} verified & logged.`);
+        setStep('FORM');
+        setFirstName('');
+        setLastName('');
+        setPhoneNumber('');
+        setPassword('');
+        setEmail('');
+        setOtpCode('');
+        setTermsAccepted(false);
+        setPrivacyAccepted(false);
+      } else {
+        const user = await verifyOtp(phoneNumber, otpCode.trim(), 'REGISTRATION');
+        success(`${t('dashboard.greeting')} ${user.fullName}!`);
+        navigate('/dashboard');
+      }
     } catch (err: any) {
       const msg = err instanceof AppError ? err.getFriendlyMessage() : err.message || t('common.errorOccurred');
       setErrorMessage(msg);
@@ -260,7 +280,7 @@ export const RegisterPage: React.FC = () => {
                 marginBottom: '20px',
               }}
             >
-              <AlertCircle size={18} />
+              <AlertCircle size={18} style={{ flexShrink: 0 }} />
               <span>{errorMessage}</span>
             </div>
           )}

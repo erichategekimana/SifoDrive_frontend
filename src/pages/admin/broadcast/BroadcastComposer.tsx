@@ -4,154 +4,294 @@ import {
   Sparkles,
   Wrench,
   HelpCircle,
-  Megaphone,
   Pin,
   Send,
   AlertCircle,
   CheckCircle2,
   Eye,
-  Shield,
+  X,
+  Save,
 } from 'lucide-react';
-import { getCategoryMeta } from './BroadcastCategoryMeta';
+import { BROADCAST_CATEGORIES, getCategoryMeta, type BroadcastCategory } from './BroadcastCategoryMeta';
+import { useTranslation } from '../../../context/I18nContext';
+
+export interface BroadcastCohortOption {
+  id: string;
+  name: string;
+  code?: string;
+}
+
+export interface BroadcastCourseOption {
+  id: string;
+  title: string;
+}
+
+export type AdminTargetType = 'PLATFORM_WIDE' | 'SINGLE_COHORT' | 'COURSE_WIDE';
 
 interface BroadcastComposerProps {
+  editingId: string | null;
   title: string;
   setTitle: (val: string) => void;
-  category: 'PLATFORM_UPDATE' | 'HELP_SUPPORT' | 'SYSTEM_ANNOUNCEMENT' | 'MAINTENANCE';
-  setCategory: (val: 'PLATFORM_UPDATE' | 'HELP_SUPPORT' | 'SYSTEM_ANNOUNCEMENT' | 'MAINTENANCE') => void;
+  category: BroadcastCategory;
+  setCategory: (val: BroadcastCategory) => void;
+  targetType: AdminTargetType;
+  setTargetType: (val: AdminTargetType) => void;
+  cohortId: string;
+  setCohortId: (val: string) => void;
+  courseId: string;
+  setCourseId: (val: string) => void;
+  cohorts: BroadcastCohortOption[];
+  courses: BroadcastCourseOption[];
   content: string;
   setContent: (val: string) => void;
   isPinned: boolean;
   setIsPinned: (val: boolean) => void;
   isPublishing: boolean;
   publishError: string | null;
-  publishSuccess: boolean;
+  publishSuccessMessage: string | null;
   onPublish: (e: React.FormEvent) => void;
   onClear: () => void;
+  onCancelEdit: () => void;
   onApplyTemplate: (type: 'UPDATE' | 'MAINTENANCE' | 'SUPPORT') => void;
   userFullName?: string;
 }
 
 export const BroadcastComposer: React.FC<BroadcastComposerProps> = ({
+  editingId,
   title,
   setTitle,
   category,
   setCategory,
+  targetType,
+  setTargetType,
+  cohortId,
+  setCohortId,
+  courseId,
+  setCourseId,
+  cohorts,
+  courses,
   content,
   setContent,
   isPinned,
   setIsPinned,
   isPublishing,
   publishError,
-  publishSuccess,
+  publishSuccessMessage,
   onPublish,
   onClear,
+  onCancelEdit,
   onApplyTemplate,
   userFullName,
 }) => {
+  const { t } = useTranslation();
   const currentCategoryMeta = getCategoryMeta(category);
 
+  const selectedCohortName = cohorts.find((c) => c.id === cohortId)?.name;
+  const selectedCourseTitle = courses.find((c) => c.id === courseId)?.title;
+
+  const previewTargetLabel =
+    targetType === 'SINGLE_COHORT'
+      ? selectedCohortName || t('broadcast.selectCohort')
+      : targetType === 'COURSE_WIDE'
+      ? selectedCourseTitle || t('broadcast.selectCourse')
+      : t('broadcast.targetPlatformWide');
+
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1.25fr 0.95fr', gap: '22px', alignItems: 'start' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '20px', alignItems: 'start' }}>
       {/* Left Column: Composer Controls */}
       <div
         style={{
           backgroundColor: 'var(--bg-surface)',
           border: '1px solid var(--border-subtle)',
           borderRadius: 'var(--radius-xl)',
-          padding: '24px',
+          padding: '22px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '18px',
-          boxShadow: 'var(--shadow-sm)',
+          gap: '16px',
         }}
       >
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Radio size={18} color="#7C3AED" />
-              Broadcast Composer
-            </h3>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-              Platform Scope: <strong style={{ color: '#059669' }}>ALL USERS</strong>
-            </span>
-          </div>
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>
-            Design and launch notifications for immediate broadcast to students, tutors, and staff in the Support tab.
-          </p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <h2 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Radio size={17} color="var(--primary)" />
+            <span>{editingId ? t('broadcast.editingHeading') : t('broadcast.composerHeading')}</span>
+          </h2>
+          {editingId && (
+            <button
+              type="button"
+              onClick={onCancelEdit}
+              className="btn btn-secondary btn-sm"
+              style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem' }}
+            >
+              <X size={13} />
+              <span>{t('common.cancel')}</span>
+            </button>
+          )}
         </div>
 
-        {/* Quick Templates Ribbon */}
-        <div style={{ backgroundColor: 'var(--bg-base)', padding: '10px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)' }}>
-          <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-            Quick Starter Presets
+        {/* Quick Templates */}
+        {!editingId && (
+          <div style={{ backgroundColor: 'var(--bg-base)', padding: '10px 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)' }}>
+            <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+              {t('broadcast.presetsLabel')}
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => onApplyTemplate('UPDATE')}
+                className="btn btn-secondary btn-sm"
+                style={{ fontSize: '0.74rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '5px' }}
+              >
+                <Sparkles size={12} />
+                <span>{t('broadcast.catPlatformUpdate')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onApplyTemplate('MAINTENANCE')}
+                className="btn btn-secondary btn-sm"
+                style={{ fontSize: '0.74rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '5px' }}
+              >
+                <Wrench size={12} />
+                <span>{t('broadcast.catMaintenance')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onApplyTemplate('SUPPORT')}
+                className="btn btn-secondary btn-sm"
+                style={{ fontSize: '0.74rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '5px' }}
+              >
+                <HelpCircle size={12} />
+                <span>{t('broadcast.catHelpSupport')}</span>
+              </button>
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => onApplyTemplate('UPDATE')}
-              className="btn btn-secondary btn-sm"
-              style={{ fontSize: '0.72rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '5px' }}
-            >
-              <Sparkles size={12} color="#7C3AED" />
-              <span>Platform Update</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onApplyTemplate('MAINTENANCE')}
-              className="btn btn-secondary btn-sm"
-              style={{ fontSize: '0.72rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '5px' }}
-            >
-              <Wrench size={12} color="#D97706" />
-              <span>Maintenance Alert</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onApplyTemplate('SUPPORT')}
-              className="btn btn-secondary btn-sm"
-              style={{ fontSize: '0.72rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '5px' }}
-            >
-              <HelpCircle size={12} color="#0284C7" />
-              <span>Support Advisory</span>
-            </button>
-          </div>
-        </div>
+        )}
 
-        <form onSubmit={onPublish} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {/* Category Selector Chips */}
+        <form onSubmit={onPublish} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+          {/* Audience Target Selector */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '8px' }}>
-              Notice Category / Channel
+            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
+              {t('broadcast.audienceLabel')}
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
-              {[
-                { id: 'PLATFORM_UPDATE', label: 'Platform Update', icon: <Sparkles size={14} />, desc: 'New feature releases & improvements' },
-                { id: 'HELP_SUPPORT', label: 'Help & Support', icon: <HelpCircle size={14} />, desc: 'Guidance, FAQs & support desk notice' },
-                { id: 'SYSTEM_ANNOUNCEMENT', label: 'Official Announcement', icon: <Megaphone size={14} />, desc: 'General academy policies & alerts' },
-                { id: 'MAINTENANCE', label: 'System Maintenance', icon: <Wrench size={14} />, desc: 'Scheduled downtime & upgrades' },
-              ].map((catItem) => {
-                const isSelected = category === catItem.id;
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '8px' }}>
+              {([
+                { id: 'PLATFORM_WIDE', label: t('broadcast.targetPlatformWide') },
+                { id: 'SINGLE_COHORT', label: t('broadcast.targetSingleCohort') },
+                { id: 'COURSE_WIDE', label: t('broadcast.targetCourseWide') },
+              ] as const).map((opt) => {
+                const selected = targetType === opt.id;
                 return (
-                  <div
-                    key={catItem.id}
-                    onClick={() => setCategory(catItem.id as any)}
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setTargetType(opt.id)}
                     style={{
-                      padding: '10px 12px',
+                      padding: '8px 10px',
                       borderRadius: 'var(--radius-md)',
-                      border: `1.5px solid ${isSelected ? '#7C3AED' : 'var(--border-subtle)'}`,
-                      backgroundColor: isSelected ? 'rgba(124, 58, 237, 0.08)' : 'var(--bg-base)',
+                      border: `1.5px solid ${selected ? 'var(--primary)' : 'var(--border-subtle)'}`,
+                      backgroundColor: selected ? 'rgba(0, 85, 165, 0.08)' : 'var(--bg-base)',
+                      color: selected ? 'var(--primary)' : 'var(--text-primary)',
+                      fontWeight: selected ? 700 : 500,
+                      fontSize: '0.8rem',
                       cursor: 'pointer',
-                      transition: 'all 0.15s ease',
+                      textAlign: 'left',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontWeight: 700, fontSize: '0.8rem', color: isSelected ? '#7C3AED' : 'var(--text-primary)' }}>
-                      {catItem.icon}
-                      <span>{catItem.label}</span>
-                    </div>
-                    <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                      {catItem.desc}
-                    </div>
-                  </div>
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {targetType === 'SINGLE_COHORT' && (
+              <div style={{ marginTop: '10px' }}>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                  {t('broadcast.cohortLabel')} <span style={{ color: '#DC2626' }}>*</span>
+                </label>
+                <select
+                  value={cohortId}
+                  onChange={(e) => setCohortId(e.target.value)}
+                  required
+                  style={{
+                    width: '100%',
+                    padding: '9px 12px',
+                    fontSize: '0.84rem',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--border-subtle)',
+                    backgroundColor: 'var(--bg-base)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <option value="">{t('broadcast.selectCohort')}</option>
+                  {cohorts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}{c.code ? ` (${c.code})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {targetType === 'COURSE_WIDE' && (
+              <div style={{ marginTop: '10px' }}>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                  {t('broadcast.courseLabel')} <span style={{ color: '#DC2626' }}>*</span>
+                </label>
+                <select
+                  value={courseId}
+                  onChange={(e) => setCourseId(e.target.value)}
+                  required
+                  style={{
+                    width: '100%',
+                    padding: '9px 12px',
+                    fontSize: '0.84rem',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--border-subtle)',
+                    backgroundColor: 'var(--bg-base)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <option value="">{t('broadcast.selectCourse')}</option>
+                  {courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {/* Category Selector */}
+          <div>
+            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
+              {t('broadcast.categoryLabel')}
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px' }}>
+              {BROADCAST_CATEGORIES.map((catId) => {
+                const meta = getCategoryMeta(catId);
+                const isSelected = category === catId;
+                return (
+                  <button
+                    key={catId}
+                    type="button"
+                    onClick={() => setCategory(catId)}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: 'var(--radius-md)',
+                      border: `1.5px solid ${isSelected ? 'var(--primary)' : 'var(--border-subtle)'}`,
+                      backgroundColor: isSelected ? 'rgba(0, 85, 165, 0.08)' : 'var(--bg-base)',
+                      color: isSelected ? 'var(--primary)' : 'var(--text-primary)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      fontWeight: isSelected ? 700 : 500,
+                      fontSize: '0.78rem',
+                    }}
+                  >
+                    {meta.icon}
+                    <span>{t(meta.labelKey) || meta.fallbackLabel}</span>
+                  </button>
                 );
               })}
             </div>
@@ -160,18 +300,18 @@ export const BroadcastComposer: React.FC<BroadcastComposerProps> = ({
           {/* Title Input */}
           <div>
             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-              Headline / Title <span style={{ color: '#EF4444' }}>*</span>
+              {t('broadcast.headlineLabel')} <span style={{ color: '#DC2626' }}>*</span>
             </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Platform Update: Version 2.4 Calendar & Evaluation Tools"
+              placeholder={t('broadcast.headlinePlaceholder')}
               required
               style={{
                 width: '100%',
-                padding: '10px 14px',
-                fontSize: '0.88rem',
+                padding: '10px 12px',
+                fontSize: '0.86rem',
                 borderRadius: 'var(--radius-md)',
                 border: '1px solid var(--border-subtle)',
                 backgroundColor: 'var(--bg-base)',
@@ -180,13 +320,13 @@ export const BroadcastComposer: React.FC<BroadcastComposerProps> = ({
             />
           </div>
 
-          {/* Pinned Priority Checkbox */}
+          {/* Pinned Toggle */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '10px 14px',
+              padding: '10px 12px',
               backgroundColor: isPinned ? '#FFFBEB' : 'var(--bg-base)',
               border: `1px solid ${isPinned ? '#FDE68A' : 'var(--border-subtle)'}`,
               borderRadius: 'var(--radius-md)',
@@ -195,38 +335,34 @@ export const BroadcastComposer: React.FC<BroadcastComposerProps> = ({
             onClick={() => setIsPinned(!isPinned)}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Pin size={16} color={isPinned ? '#D97706' : '#6B7280'} />
-              <div>
-                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: isPinned ? '#B45309' : 'var(--text-primary)' }}>
-                  Pin to Top of Support Tab
-                </div>
-                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                  Highlights notice at the top with prominent priority badge for all users.
-                </div>
-              </div>
+              <Pin size={15} color={isPinned ? '#B45309' : 'var(--text-muted)'} />
+              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: isPinned ? '#92400E' : 'var(--text-primary)' }}>
+                {t('broadcast.pinToggle')}
+              </span>
             </div>
             <input
               type="checkbox"
               checked={isPinned}
+              onClick={(e) => e.stopPropagation()}
               onChange={(e) => setIsPinned(e.target.checked)}
-              style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: '#7C3AED' }}
+              style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: 'var(--primary)' }}
             />
           </div>
 
-          {/* Content Body Textarea */}
+          {/* Message Body */}
           <div>
             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-              Detailed Message Content <span style={{ color: '#EF4444' }}>*</span>
+              {t('broadcast.contentLabel')} <span style={{ color: '#DC2626' }}>*</span>
             </label>
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              rows={8}
-              placeholder="Enter detailed notice content, bullet points, recommendations, or instructions..."
+              rows={7}
+              placeholder={t('broadcast.contentPlaceholder')}
               required
               style={{
                 width: '100%',
-                padding: '12px 14px',
+                padding: '10px 12px',
                 fontSize: '0.84rem',
                 lineHeight: 1.5,
                 borderRadius: 'var(--radius-md)',
@@ -242,7 +378,7 @@ export const BroadcastComposer: React.FC<BroadcastComposerProps> = ({
           {publishError && (
             <div
               style={{
-                padding: '10px 14px',
+                padding: '10px 12px',
                 backgroundColor: '#FEF2F2',
                 border: '1px solid #FCA5A5',
                 borderRadius: 'var(--radius-md)',
@@ -258,10 +394,10 @@ export const BroadcastComposer: React.FC<BroadcastComposerProps> = ({
             </div>
           )}
 
-          {publishSuccess && (
+          {publishSuccessMessage && (
             <div
               style={{
-                padding: '10px 14px',
+                padding: '10px 12px',
                 backgroundColor: '#ECFDF5',
                 border: '1px solid #A7F3D0',
                 borderRadius: 'var(--radius-md)',
@@ -272,189 +408,139 @@ export const BroadcastComposer: React.FC<BroadcastComposerProps> = ({
                 gap: '8px',
               }}
             >
-              <CheckCircle2 size={16} />
-              <span>Broadcast published successfully to Support tab!</span>
+              <CheckCircle2 size={15} />
+              <span>{publishSuccessMessage}</span>
             </div>
           )}
 
-          {/* Submit & Reset Buttons */}
-          <div style={{ display: 'flex', gap: '10px', paddingTop: '4px' }}>
+          <div style={{ display: 'flex', gap: '10px', paddingTop: '2px', flexWrap: 'wrap' }}>
             <button
               type="submit"
               disabled={isPublishing}
               className="btn btn-primary"
               style={{
                 flex: 1,
+                minWidth: '160px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '8px',
-                backgroundColor: '#7C3AED',
-                borderColor: '#6D28D9',
                 padding: '10px 16px',
-                boxShadow: '0 2px 8px rgba(124, 58, 237, 0.3)',
               }}
             >
-              <Send size={15} />
-              <span>{isPublishing ? 'Publishing Broadcast...' : 'Broadcast to All Users'}</span>
+              {editingId ? <Save size={15} /> : <Send size={15} />}
+              <span>
+                {isPublishing
+                  ? t('broadcast.publishing')
+                  : editingId
+                  ? t('broadcast.saveChanges')
+                  : t('broadcast.publishAction')}
+              </span>
             </button>
             <button
               type="button"
-              onClick={onClear}
+              onClick={editingId ? onCancelEdit : onClear}
               className="btn btn-secondary"
               style={{ padding: '10px 16px' }}
             >
-              Clear
+              {editingId ? t('common.cancel') : t('broadcast.clearAction')}
             </button>
           </div>
         </form>
       </div>
 
-      {/* Right Column: Live Interactive Support Tab Simulator */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <div
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 'var(--radius-xl)',
-            padding: '20px',
-            boxShadow: 'var(--shadow-sm)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Eye size={16} color="#7C3AED" />
-              <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                Real-Time Support Tab Simulation
-              </span>
-            </div>
-            <span style={{ fontSize: '0.68rem', backgroundColor: '#EFF6FF', color: '#1D4ED8', padding: '2px 8px', borderRadius: '10px', fontWeight: 700 }}>
-              Live Preview
+      {/* Right Column: Live Preview */}
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 'var(--radius-xl)',
+          padding: '20px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '14px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Eye size={16} color="var(--primary)" />
+            <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              {t('broadcast.previewHeading')}
             </span>
           </div>
-          <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0 0 16px 0', lineHeight: 1.4 }}>
-            This is exactly how students, tutors, agents, and staff will see this announcement in the right-hand column of their <strong>Support & Inquiries</strong> tab.
-          </p>
-
-          {/* Simulated Card Frame */}
-          <div
-            style={{
-              border: '1px solid #E2E8F0',
-              borderRadius: '10px',
-              overflow: 'hidden',
-              backgroundColor: '#FFFFFF',
-              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
-            }}
-          >
-            {/* Header of Simulated Bulletins Card */}
-            <div
-              style={{
-                padding: '10px 14px',
-                backgroundColor: '#F8FAFC',
-                borderBottom: '1px solid #E2E8F0',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <Shield size={15} color="#0055A5" />
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0055A5' }}>
-                Announcements
-              </span>
-            </div>
-
-            {/* Simulated Notice Item */}
-            <div
-              style={{
-                padding: '16px',
-                backgroundColor: isPinned ? '#FFFDF0' : '#FFFFFF',
-                borderLeft: isPinned ? '4px solid #F59E0B' : '4px solid transparent',
-              }}
-            >
-              {/* Category Pill & Pinned Badge */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span
-                    style={{
-                      fontSize: '0.64rem',
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      padding: '2px 8px',
-                      borderRadius: '4px',
-                      backgroundColor: currentCategoryMeta.badgeBg,
-                      color: currentCategoryMeta.badgeColor,
-                      border: `1px solid ${currentCategoryMeta.border}`,
-                      letterSpacing: '0.02em',
-                    }}
-                  >
-                    {currentCategoryMeta.label}
-                  </span>
-                  {isPinned && (
-                    <span
-                      style={{
-                        fontSize: '0.62rem',
-                        fontWeight: 700,
-                        padding: '2px 6px',
-                        borderRadius: '4px',
-                        backgroundColor: '#FEF3C7',
-                        color: '#B45309',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '3px',
-                      }}
-                    >
-                      <Pin size={10} />
-                      <span>Important</span>
-                    </span>
-                  )}
-                </div>
-                <span style={{ fontSize: '0.68rem', color: '#9CA3AF' }}>Just Now</span>
-              </div>
-
-              {/* Simulated Headline */}
-              <h4 style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1F2937', margin: '0 0 6px 0', lineHeight: 1.3 }}>
-                {title.trim() || 'Headline will appear here...'}
-              </h4>
-
-              {/* Simulated Author Subtitle */}
-              <div style={{ fontSize: '0.72rem', color: '#6B7280', marginBottom: '8px' }}>
-                Posted by Super Admin • {userFullName || 'Academy Directorate'}
-              </div>
-
-              {/* Simulated Content Body */}
-              <p
-                style={{
-                  fontSize: '0.82rem',
-                  color: '#4B5563',
-                  lineHeight: 1.45,
-                  margin: 0,
-                  whiteSpace: 'pre-line',
-                }}
-              >
-                {content.trim() || 'Detailed broadcast message content and guidance will appear here formatted with line breaks and highlights.'}
-              </p>
-            </div>
-          </div>
+          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+            {previewTargetLabel}
+          </span>
         </div>
 
-        {/* Platform Broadcast Protocol Card */}
         <div
           style={{
-            backgroundColor: 'var(--bg-surface)',
             border: '1px solid var(--border-subtle)',
-            borderRadius: 'var(--radius-xl)',
-            padding: '18px',
+            borderRadius: 'var(--radius-lg)',
+            padding: '16px',
+            backgroundColor: 'var(--bg-base)',
+            borderLeft: isPinned ? '3px solid var(--primary)' : '1px solid var(--border-subtle)',
           }}
         >
-          <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 8px 0', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Shield size={14} color="#7C3AED" />
-            Broadcast Delivery Policy
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              <span
+                style={{
+                  fontSize: '0.66rem',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  padding: '2px 7px',
+                  borderRadius: '4px',
+                  backgroundColor: currentCategoryMeta.badgeBg,
+                  color: currentCategoryMeta.badgeColor,
+                  border: `1px solid ${currentCategoryMeta.border}`,
+                }}
+              >
+                {t(currentCategoryMeta.labelKey) || currentCategoryMeta.fallbackLabel}
+              </span>
+              {isPinned && (
+                <span
+                  style={{
+                    fontSize: '0.66rem',
+                    fontWeight: 700,
+                    padding: '2px 7px',
+                    borderRadius: '4px',
+                    backgroundColor: '#FEF3C7',
+                    color: '#92400E',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '3px',
+                  }}
+                >
+                  <Pin size={10} />
+                  <span>{t('broadcast.pinnedBadge')}</span>
+                </span>
+              )}
+            </div>
+            <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+              {t('broadcast.justNow')}
+            </span>
+          </div>
+
+          <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 6px 0', lineHeight: 1.35 }}>
+            {title.trim() || t('broadcast.previewTitlePlaceholder')}
           </h4>
-          <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-            <li><strong>Instant Propagation:</strong> Bulletins appear without delay in the Support tab.</li>
-            <li><strong>Role Security:</strong> Training Admins cannot broadcast or remove bulletins.</li>
-            <li><strong>Pinned Position:</strong> Pinned bulletins always stay at the top of user feeds.</li>
-          </ul>
+
+          <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginBottom: '8px' }}>
+            {userFullName || 'Admin'} • {previewTargetLabel}
+          </div>
+
+          <p
+            style={{
+              fontSize: '0.84rem',
+              color: 'var(--text-secondary)',
+              lineHeight: 1.5,
+              margin: 0,
+              whiteSpace: 'pre-line',
+            }}
+          >
+            {content.trim() || t('broadcast.previewContentPlaceholder')}
+          </p>
         </div>
       </div>
     </div>

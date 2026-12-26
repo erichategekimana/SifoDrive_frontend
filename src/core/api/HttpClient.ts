@@ -10,7 +10,10 @@ export class HttpClient {
   private static instance: HttpClient;
   private readonly storage: LocalStorageService;
   private isRefreshing = false;
-  private refreshSubscribers: Array<(token: string) => void> = [];
+  private refreshSubscribers: Array<{
+    resolve: (token: string) => void;
+    reject: (err: unknown) => void;
+  }> = [];
 
   private constructor() {
     this.storage = LocalStorageService.getInstance();
@@ -44,31 +47,46 @@ export class HttpClient {
       }
     }
 
-    // Attach Candidate Access Token for Ready Room / Credits / History
-    try {
-      const candidateToken =
-        sessionStorage.getItem('sifo_candidate_access_token') ||
-        localStorage.getItem('sifo_candidate_access_token');
-      if (candidateToken && !headers.has('X-Candidate-Token')) {
-        headers.set('X-Candidate-Token', candidateToken);
-      }
-    } catch {}
+    // Only attach candidate / exam session headers on Sifo exam API routes (never leak to unrelated endpoints)
+    const isExamApiRoute = url.includes('/exams/') || url.includes('/examinations/');
+    if (isExamApiRoute) {
+      try {
+        const candidateToken =
+          sessionStorage.getItem('sifo_candidate_access_token') ||
+          localStorage.getItem('sifo_candidate_access_token');
+        if (candidateToken && !headers.has('X-Candidate-Token')) {
+          headers.set('X-Candidate-Token', candidateToken);
+        }
+      } catch {}
 
-    // Attach Examination Session Token for Active Runner / Results / Proctoring
-    try {
-      const examToken =
-        sessionStorage.getItem('sifo_active_exam_token') ||
-        sessionStorage.getItem('sifo_exam_session_token');
-      if (examToken && !headers.has('X-Exam-Token')) {
-        headers.set('X-Exam-Token', examToken);
+      try {
+        const examToken =
+          sessionStorage.getItem('sifo_active_exam_token') ||
+          sessionStorage.getItem('sifo_exam_session_token');
+        if (examToken && !headers.has('X-Exam-Token')) {
+          headers.set('X-Exam-Token', examToken);
+        }
+      } catch {}
+    }
+
+    const controller = new AbortController();
+    const externalSignal = options.signal;
+    const onExternalAbort = () => controller.abort();
+    if (externalSignal) {
+      if (externalSignal.aborted) {
+        controller.abort();
+      } else {
+        externalSignal.addEventListener('abort', onExternalAbort, { once: true });
       }
-    } catch {}
+    }
+    const timeoutId = setTimeout(() => controller.abort(), 30_000);
 
     try {
       logger.debug(`[${options.method || 'GET'}] ${url}`);
       const response = await fetch(url, {
         ...options,
         headers,
+        signal: controller.signal,
       });
 
       // Handle 204 No Content
@@ -78,7 +96,7 @@ export class HttpClient {
 
       // Handle 401 Unauthorized with Automatic Refresh
       if (response.status === 401 && requiresAuth && !isRetry) {
-        logger.warn(`Received 401 for ${url}, attempting token refresh`);
+        logger.warn(`Received 401 for ${url.split('?')[0]}, attempting token refresh`);
         try {
           const newAccessToken = await this.handleTokenRefresh();
           // Retry the original request with the new token
@@ -88,9 +106,6 @@ export class HttpClient {
         } catch (refreshErr) {
           logger.error('Token refresh failed:', refreshErr);
           const tokens = this.storage.getItem<TokenPair>('sifo_tokens');
-          if (tokens?.access === 'demo-access-token') {
-            throw new AuthError('Demo session active');
-          }
           if (tokens?.refresh) {
             this.storage.removeItem('sifo_tokens');
             this.storage.removeItem('sifo_user');
@@ -132,11 +147,19 @@ export class HttpClient {
       if (err instanceof AppError) {
         throw err;
       }
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw new NetworkError('Request timed out or was cancelled.');
+      }
       if (err instanceof TypeError && err.message.includes('fetch')) {
         throw new NetworkError();
       }
       logger.error('Unhandled request exception:', err);
       throw new AppError(err instanceof Error ? err.message : 'Unknown network failure');
+    } finally {
+      clearTimeout(timeoutId);
+      if (externalSignal) {
+        externalSignal.removeEventListener('abort', onExternalAbort);
+      }
     }
   }
 
@@ -150,46 +173,80 @@ export class HttpClient {
     }
 
     if (this.isRefreshing) {
-      return new Promise<string>((resolve) => {
-        this.refreshSubscribers.push((newToken: string) => {
-          resolve(newToken);
-        });
+      return new Promise<string>((resolve, reject) => {
+        this.refreshSubscribers.push({ resolve, reject });
       });
     }
 
     this.isRefreshing = true;
+    const originalRefresh = tokens.refresh;
+
+    const performRefresh = async (): Promise<string> => {
+      // Re-read storage inside lock in case another tab already rotated the token
+      const latestTokens = this.storage.getItem<TokenPair>('sifo_tokens');
+      if (!latestTokens?.refresh) {
+        throw new AuthError('Session logged out during token refresh');
+      }
+      if (latestTokens.refresh !== originalRefresh && latestTokens.access) {
+        return latestTokens.access;
+      }
+
+      logger.info('Refreshing access token...');
+      const refreshController = new AbortController();
+      const refreshTimer = setTimeout(() => refreshController.abort(), 15_000);
+      try {
+        const response = await fetch(ApiEndpoints.AUTH.TOKEN_REFRESH, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh: latestTokens.refresh }),
+          signal: refreshController.signal,
+        });
+
+        if (!response.ok) {
+          throw new AuthError('Failed to refresh token', 'token_refresh_failed', response.status);
+        }
+
+        const json = await response.json();
+        const newAccess = json.access || (json.data && json.data.access);
+        if (!newAccess) {
+          throw new AuthError('Malformed token refresh response');
+        }
+
+        // Guard against logout-vs-refresh race: never revive a session if user logged out in-flight
+        const currentAfterFetch = this.storage.getItem<TokenPair>('sifo_tokens');
+        if (!currentAfterFetch?.refresh) {
+          throw new AuthError('Session cleared during refresh');
+        }
+
+        this.storage.setItem('sifo_tokens', {
+          access: newAccess,
+          refresh: json.refresh || latestTokens.refresh,
+        });
+
+        logger.info('Access token refreshed successfully');
+        return newAccess;
+      } finally {
+        clearTimeout(refreshTimer);
+      }
+    };
 
     try {
-      logger.info('Refreshing access token...');
-      const response = await fetch(ApiEndpoints.AUTH.TOKEN_REFRESH, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh: tokens.refresh }),
-      });
-
-      if (!response.ok) {
-        throw new AuthError('Failed to refresh token', 'token_refresh_failed', response.status);
-      }
-
-      const json = await response.json();
-      const newAccess = json.access || (json.data && json.data.access);
-      if (!newAccess) {
-        throw new AuthError('Malformed token refresh response');
-      }
-
-      // Update storage
-      this.storage.setItem('sifo_tokens', {
-        access: newAccess,
-        refresh: json.refresh || tokens.refresh, // simplejwt may rotate refresh
-      });
-
-      logger.info('Access token refreshed successfully');
+      const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: { request: <R>(name: string, cb: () => Promise<R>) => Promise<R> } }).locks : undefined;
+      const newAccess = locks
+        ? await locks.request('sifo_jwt_refresh', performRefresh)
+        : await performRefresh();
 
       // Notify waiting requests
-      this.refreshSubscribers.forEach((callback) => callback(newAccess));
+      const subscribers = this.refreshSubscribers;
       this.refreshSubscribers = [];
+      subscribers.forEach((sub) => sub.resolve(newAccess));
 
       return newAccess;
+    } catch (err) {
+      const subscribers = this.refreshSubscribers;
+      this.refreshSubscribers = [];
+      subscribers.forEach((sub) => sub.reject(err));
+      throw err;
     } finally {
       this.isRefreshing = false;
     }
@@ -199,9 +256,17 @@ export class HttpClient {
    * Maps server error JSON to typed AppError subclass.
    */
   private handleErrorResponse(status: number, json: unknown): never {
-    const errEnv = json as ApiErrorResponse;
+    const errEnv = json as ApiErrorResponse & { message?: string; detail?: string };
     const errorBlock = errEnv?.error;
-    const message = errorBlock?.message || 'A server error occurred.';
+    let fallbackMessage: string | undefined = errEnv?.message || errEnv?.detail;
+    if (!fallbackMessage && json && typeof json === 'object' && !Array.isArray(json)) {
+      const firstFieldErr = Object.values(json as Record<string, unknown>).find(
+        (v) => typeof v === 'string' || (Array.isArray(v) && typeof v[0] === 'string')
+      );
+      if (typeof firstFieldErr === 'string') fallbackMessage = firstFieldErr;
+      else if (Array.isArray(firstFieldErr) && typeof firstFieldErr[0] === 'string') fallbackMessage = firstFieldErr[0];
+    }
+    const message = errorBlock?.message || fallbackMessage || 'A server error occurred.';
     const code = errorBlock?.code || 'server_error';
     const details = errorBlock?.details;
 

@@ -1,18 +1,22 @@
 import React from 'react';
 
 interface NotificationsTabsNavProps {
-  activeTab: 'LOGS' | 'SINGLE_SMS' | 'TEMPLATES' | 'GATEWAY';
-  onTabChange: (tab: 'LOGS' | 'SINGLE_SMS' | 'TEMPLATES' | 'GATEWAY') => void;
+  activeTab: 'LOGS' | 'SINGLE_SMS' | 'TEMPLATES' | 'API_KEYS' | 'GATEWAY';
+  onTabChange: (tab: 'LOGS' | 'SINGLE_SMS' | 'TEMPLATES' | 'API_KEYS' | 'GATEWAY') => void;
   logsCount: number;
+  templatesCount?: number;
+  apiKeysCount?: number;
 }
 
 export const NotificationsTabsNav: React.FC<NotificationsTabsNavProps> = ({
   activeTab,
   onTabChange,
   logsCount,
+  templatesCount,
+  apiKeysCount,
 }) => {
   return (
-    <div style={{ display: 'flex', gap: '12px', borderBottom: '1px solid var(--border-subtle)' }}>
+    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', borderBottom: '1px solid var(--border-subtle)' }}>
       <button
         onClick={() => onTabChange('LOGS')}
         style={{
@@ -56,7 +60,22 @@ export const NotificationsTabsNav: React.FC<NotificationsTabsNavProps> = ({
           cursor: 'pointer',
         }}
       >
-        SMS Templates
+        Automated SMS & Templates{typeof templatesCount === 'number' ? ` (${templatesCount})` : ''}
+      </button>
+      <button
+        onClick={() => onTabChange('API_KEYS')}
+        style={{
+          padding: '10px 18px',
+          background: 'transparent',
+          border: 'none',
+          borderBottom: activeTab === 'API_KEYS' ? '2px solid var(--primary)' : '2px solid transparent',
+          color: activeTab === 'API_KEYS' ? 'var(--primary-light)' : 'var(--text-secondary)',
+          fontWeight: 700,
+          fontSize: '0.9rem',
+          cursor: 'pointer',
+        }}
+      >
+        API Keys & Apps{typeof apiKeysCount === 'number' ? ` (${apiKeysCount})` : ''}
       </button>
       <button
         onClick={() => onTabChange('GATEWAY')}

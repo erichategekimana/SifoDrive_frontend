@@ -32,9 +32,9 @@ export const NotificationsHeader: React.FC<NotificationsHeaderProps> = ({
                 borderRadius: '999px',
                 fontSize: '0.75rem',
                 fontWeight: 700,
-                background: 'rgba(16, 185, 129, 0.15)',
-                color: 'var(--success)',
-                border: '1px solid rgba(16, 185, 129, 0.3)',
+                background: gatewayStatus.warning ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)',
+                color: gatewayStatus.warning ? '#B45309' : 'var(--success)',
+                border: gatewayStatus.warning ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid rgba(16, 185, 129, 0.3)',
               }}
             >
               <span
@@ -42,10 +42,12 @@ export const NotificationsHeader: React.FC<NotificationsHeaderProps> = ({
                   width: '6px',
                   height: '6px',
                   borderRadius: '50%',
-                  background: 'var(--success)',
+                  background: gatewayStatus.warning ? '#D97706' : 'var(--success)',
                 }}
               />
-              Pindo Gateway Live
+              {gatewayStatus.warning
+                ? `${gatewayStatus.provider || 'Gateway'} • Sender ID Required`
+                : `${gatewayStatus.provider || 'Gateway'} Online`}
             </span>
           ) : (
             <span
@@ -70,13 +72,10 @@ export const NotificationsHeader: React.FC<NotificationsHeaderProps> = ({
                   background: 'var(--danger)',
                 }}
               />
-              Gateway Checking
+              {gatewayStatus ? 'Gateway Offline' : 'Checking Gateway'}
             </span>
           )}
         </div>
-        <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-          Rwanda Pindo SMS gateway management, delivery receipts, single SMS dispatch, and mass broadcasts.
-        </p>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>

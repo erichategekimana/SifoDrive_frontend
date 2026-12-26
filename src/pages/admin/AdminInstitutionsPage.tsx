@@ -12,16 +12,15 @@ import {
 import { Badge } from '../../components/common/Badge';
 import type {
   PartnerInstitutionSubmission,
-  PublicPartnerWithUsConfig,
 } from '../../features/settings/types';
-import { DEFAULT_PUBLIC_PARTNER_WITH_US } from '../../features/settings/hooks/useAdminSettingsData';
 import {
   getPlatformConfigSnapshot,
-  persistPlatformConfigToLocal,
   subscribePlatformConfig,
 } from '../../utils/platformConfigStore';
 import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
+import { HttpClient } from '../../core/api/HttpClient';
+import { ApiEndpoints } from '../../core/api/ApiEndpoints';
 
 export const AdminInstitutionsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -29,6 +28,7 @@ export const AdminInstitutionsPage: React.FC = () => {
   const { showToast } = useToast();
   const isDark = theme === 'dark';
 
+  const httpClient = HttpClient.getInstance();
   const [institutions, setInstitutions] = useState<PartnerInstitutionSubmission[]>(() => {
     const list = getPlatformConfigSnapshot().publicPartnerWithUs?.institutionSubmissions;
     return Array.isArray(list) ? list : [];
@@ -46,78 +46,106 @@ export const AdminInstitutionsPage: React.FC = () => {
     notes: '',
   });
 
+  const mapApiRegistration = (r: any): PartnerInstitutionSubmission => ({
+    id: r.id,
+    institutionName: r.institution_name || '',
+    contactPerson: r.contact_person || '',
+    phone: r.phone_number || '',
+    email: r.email || '',
+    institutionType: r.institution_type || 'auto_school',
+    studentVolume: r.student_volume || '',
+    notes: r.notes || undefined,
+    status: (r.status || 'PENDING') as 'PENDING' | 'APPROVED' | 'REJECTED',
+    createdAt: r.created_at || new Date().toISOString(),
+  });
+
+  const loadInstitutions = async () => {
+    try {
+      const res = await httpClient.get<any>(ApiEndpoints.ENTERPRISE.REGISTRATIONS);
+      const list = Array.isArray(res) ? res : res?.data || res?.results || [];
+      setInstitutions(list.map(mapApiRegistration));
+    } catch {
+      // keep existing state on error
+    }
+  };
+
   useEffect(() => {
+    loadInstitutions();
     return subscribePlatformConfig((cfg) => {
-      if (cfg.publicPartnerWithUs) {
-        setInstitutions(
-          Array.isArray(cfg.publicPartnerWithUs.institutionSubmissions)
-            ? cfg.publicPartnerWithUs.institutionSubmissions
-            : []
-        );
+      if (cfg.publicPartnerWithUs && institutions.length === 0) {
+        const list = cfg.publicPartnerWithUs.institutionSubmissions;
+        if (Array.isArray(list) && list.length > 0) {
+          setInstitutions(list);
+        }
       }
     });
   }, []);
 
   const persistInstitutions = (next: PartnerInstitutionSubmission[], toastMsg?: string) => {
     setInstitutions(next);
-    try {
-      const snapshot = getPlatformConfigSnapshot();
-      const existing = snapshot.publicPartnerWithUs || DEFAULT_PUBLIC_PARTNER_WITH_US;
-      const nextPartner: PublicPartnerWithUsConfig = { ...existing, institutionSubmissions: next };
-      const nextConfig = { ...snapshot, publicPartnerWithUs: nextPartner };
-      persistPlatformConfigToLocal(nextConfig);
-      window.dispatchEvent(new CustomEvent('sifo_platform_config_updated', { detail: nextConfig }));
-      if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-        const ch = new BroadcastChannel('sifo_platform_sync');
-        ch.postMessage({ publicPartnerWithUs: nextPartner });
-        ch.close();
-      }
-      fetch('/platform-settings-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nextConfig),
-      }).catch(() => {});
-    } catch (err) {
-      console.warn('Failed to persist institutions', err);
-    }
     if (toastMsg) showToast(toastMsg, 'success');
   };
 
-  const handleUpdateStatus = (id: string, status: 'APPROVED' | 'REJECTED') => {
-    const next = institutions.map((s) => (s.id === id ? { ...s, status } : s));
-    persistInstitutions(next, status === 'APPROVED' ? 'Institution approved' : 'Institution rejected');
+  const handleUpdateStatus = async (id: string, status: 'APPROVED' | 'REJECTED') => {
+    try {
+      await httpClient.patch(`${ApiEndpoints.ENTERPRISE.REGISTRATIONS}${id}/`, { status });
+      const next = institutions.map((s) => (s.id === id ? { ...s, status } : s));
+      persistInstitutions(next, status === 'APPROVED' ? 'Institution approved' : 'Institution rejected');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update institution status', 'error');
+    }
   };
 
-  const handleDelete = (id: string) => {
-    const next = institutions.filter((s) => s.id !== id);
-    persistInstitutions(next, 'Institution removed');
+  const handleDelete = async (id: string) => {
+    try {
+      await httpClient.delete(`${ApiEndpoints.ENTERPRISE.REGISTRATIONS}${id}/`);
+      const next = institutions.filter((s) => s.id !== id);
+      persistInstitutions(next, 'Institution removed');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to remove institution', 'error');
+    }
   };
 
-  const handleAddInstitution = (e: React.FormEvent) => {
+  const handleAddInstitution = async (e: React.FormEvent) => {
     e.preventDefault();
-    const entry: PartnerInstitutionSubmission = {
-      id: `inst-sub-${Date.now()}`,
-      institutionName: newInst.institutionName.trim(),
-      contactPerson: newInst.contactPerson.trim(),
-      phone: newInst.phone.trim(),
-      email: newInst.email.trim(),
-      institutionType: newInst.institutionType,
-      studentVolume: newInst.studentVolume,
-      notes: newInst.notes.trim() || undefined,
-      status: 'APPROVED',
-      createdAt: new Date().toISOString(),
-    };
-    persistInstitutions([entry, ...institutions], 'Institution added');
-    setNewInst({
-      institutionName: '',
-      contactPerson: '',
-      phone: '',
-      email: '',
-      institutionType: 'auto_school',
-      studentVolume: '50-200',
-      notes: '',
-    });
-    setShowAddForm(false);
+    try {
+      const res = await httpClient.post<any>(ApiEndpoints.ENTERPRISE.REGISTRATIONS, {
+        institution_name: newInst.institutionName.trim(),
+        contact_person: newInst.contactPerson.trim(),
+        phone_number: newInst.phone.trim(),
+        email: newInst.email.trim(),
+        institution_type: newInst.institutionType,
+        student_volume: newInst.studentVolume,
+        notes: newInst.notes.trim(),
+        status: 'APPROVED',
+      });
+      const created = res?.data || res;
+      const entry = created?.id ? mapApiRegistration(created) : {
+        id: `inst-sub-${Date.now()}`,
+        institutionName: newInst.institutionName.trim(),
+        contactPerson: newInst.contactPerson.trim(),
+        phone: newInst.phone.trim(),
+        email: newInst.email.trim(),
+        institutionType: newInst.institutionType,
+        studentVolume: newInst.studentVolume,
+        notes: newInst.notes.trim() || undefined,
+        status: 'APPROVED' as const,
+        createdAt: new Date().toISOString(),
+      };
+      persistInstitutions([entry, ...institutions], 'Institution added');
+      setNewInst({
+        institutionName: '',
+        contactPerson: '',
+        phone: '',
+        email: '',
+        institutionType: 'auto_school',
+        studentVolume: '50-200',
+        notes: '',
+      });
+      setShowAddForm(false);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to add institution', 'error');
+    }
   };
 
   const filtered = useMemo(() => {

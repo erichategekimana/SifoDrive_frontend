@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { Course } from '../../../../../core/models/Course';
 import { SupportTicketService, type SupportAnnouncementDTO } from '../../../../../core/services/SupportTicketService';
 import { AdminService, type QuizSubmissionItem } from '../../../../../core/services/AdminService';
@@ -10,7 +10,7 @@ import {
   type CohortStudentItem,
   type StudentActivitySubmissionItem,
 } from '../../../../../core/services/TutorLmsService';
-import { HttpClient } from '../../../../../core/api/HttpClient';
+import { LiveClassService } from '../../../../../core/services/LiveClassService';
 import { StudentAccountService } from '../../../../../core/services/StudentAccountService';
 import type { CourseAssignmentItem } from '../types';
 import { parseRubrics } from '../utils/rubricUtils';
@@ -48,7 +48,9 @@ export function useCourseWorkspaceData({
     localStorage.setItem('sifo_tutor_active_cohort', newCohortId);
     const params = new URLSearchParams(window.location.search);
     params.set('cohort', newCohortId);
-    window.location.search = params.toString();
+    const nextUrl = `${window.location.pathname}?${params.toString()}${window.location.hash}`;
+    window.history.replaceState(null, '', nextUrl);
+    setActiveCohortId(newCohortId);
   };
 
   const activeCohort = tutorCohorts.find((c) => c.id === activeCohortId) || tutorCohorts[0] || null;
@@ -124,8 +126,8 @@ export function useCourseWorkspaceData({
   useEffect(() => {
     if (isTutor) return;
     let isMounted = true;
-    HttpClient.getInstance()
-      .get<any>('/api/v1/live-classes/my-attendance/')
+    LiveClassService.getInstance()
+      .getAttendanceSummary()
       .then((res) => {
         if (!isMounted) return;
         const summary = res?.data?.summary || res?.summary;
@@ -274,13 +276,27 @@ export function useCourseWorkspaceData({
 
   // Announcements state
   const [showPostAnnouncementModal, setShowPostAnnouncementModal] = useState(false);
+  const [editingAnnouncementId, setEditingAnnouncementId] = useState<string | null>(null);
   const [announcementTitle, setAnnouncementTitle] = useState('');
   const [announcementContent, setAnnouncementContent] = useState('');
-  const [announcementTargetType, setAnnouncementTargetType] = useState<'SINGLE_COHORT' | 'ALL_ASSIGNED_COHORTS'>('ALL_ASSIGNED_COHORTS');
+  const [announcementTargetType, setAnnouncementTargetType] = useState<'SINGLE_COHORT' | 'ALL_ASSIGNED_COHORTS' | 'COURSE_WIDE'>(
+    isTrainingAdmin ? 'COURSE_WIDE' : 'ALL_ASSIGNED_COHORTS'
+  );
   const [announcementCohortId, setAnnouncementCohortId] = useState<string>('');
+  const [announcementIsPinned, setAnnouncementIsPinned] = useState(false);
   const [submittingAnnouncement, setSubmittingAnnouncement] = useState(false);
   const [loadingAnnouncements, setLoadingAnnouncements] = useState(false);
-  const [localAnnouncements, setLocalAnnouncements] = useState<SupportAnnouncementDTO[]>(initialAnnouncements);
+  const [localAnnouncements, setLocalAnnouncements] = useState<SupportAnnouncementDTO[]>(
+    initialAnnouncements.filter((a) => a.course_id === course.id || a.course === course.id)
+  );
+
+  const sortLocalAnnouncements = (list: SupportAnnouncementDTO[]) =>
+    [...list].sort((a, b) => {
+      if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
+      const da = a.created_at || a.date || '';
+      const db = b.created_at || b.date || '';
+      return db.localeCompare(da);
+    });
 
   const fetchAnnouncements = useCallback(async () => {
     try {
@@ -289,7 +305,7 @@ export function useCourseWorkspaceData({
         course_id: course.id,
         cohort_id: isTutor && activeCohortId ? activeCohortId : undefined,
       });
-      setLocalAnnouncements(data || []);
+      setLocalAnnouncements(sortLocalAnnouncements(data || []));
     } catch (err) {
       console.error('Failed to load announcements:', err);
     } finally {
@@ -309,6 +325,34 @@ export function useCourseWorkspaceData({
     }
   }, [activeCohortId, tutorCohorts, announcementCohortId]);
 
+  const handleOpenNewAnnouncement = () => {
+    setEditingAnnouncementId(null);
+    setAnnouncementTitle('');
+    setAnnouncementContent('');
+    setAnnouncementTargetType(isTrainingAdmin ? 'COURSE_WIDE' : 'ALL_ASSIGNED_COHORTS');
+    setAnnouncementCohortId(activeCohortId || (tutorCohorts[0]?.id ?? ''));
+    setAnnouncementIsPinned(false);
+    setShowPostAnnouncementModal(true);
+  };
+
+  const handleOpenEditAnnouncement = (ann: SupportAnnouncementDTO) => {
+    setEditingAnnouncementId(ann.id);
+    setAnnouncementTitle(ann.title);
+    setAnnouncementContent(ann.content);
+    const resolvedTarget: 'SINGLE_COHORT' | 'ALL_ASSIGNED_COHORTS' | 'COURSE_WIDE' =
+      ann.target_type === 'SINGLE_COHORT'
+        ? 'SINGLE_COHORT'
+        : ann.target_type === 'COURSE_WIDE' && isTrainingAdmin
+        ? 'COURSE_WIDE'
+        : isTrainingAdmin
+        ? 'COURSE_WIDE'
+        : 'ALL_ASSIGNED_COHORTS';
+    setAnnouncementTargetType(resolvedTarget);
+    setAnnouncementCohortId(ann.cohort_id || ann.cohort || activeCohortId || (tutorCohorts[0]?.id ?? ''));
+    setAnnouncementIsPinned(Boolean(ann.is_pinned));
+    setShowPostAnnouncementModal(true);
+  };
+
   const handleCreateAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!announcementTitle.trim() || !announcementContent.trim()) return;
@@ -317,26 +361,59 @@ export function useCourseWorkspaceData({
       setSubmittingAnnouncement(true);
       const chosenCohortId = announcementTargetType === 'SINGLE_COHORT'
         ? (announcementCohortId || activeCohortId || (tutorCohorts[0]?.id ?? ''))
-        : undefined;
+        : null;
 
-      const created = await SupportTicketService.getInstance().createAnnouncement({
-        course_id: course.id,
-        title: announcementTitle.trim(),
-        content: announcementContent.trim(),
-        target_type: announcementTargetType,
-        cohort_id: chosenCohortId,
-      });
+      if (editingAnnouncementId) {
+        const updated = await SupportTicketService.getInstance().updateAnnouncement(editingAnnouncementId, {
+          course_id: course.id,
+          title: announcementTitle.trim(),
+          content: announcementContent.trim(),
+          target_type: announcementTargetType,
+          cohort_id: chosenCohortId,
+          is_pinned: announcementIsPinned,
+        });
+        setLocalAnnouncements((prev) =>
+          sortLocalAnnouncements(prev.map((a) => (a.id === updated.id ? updated : a)))
+        );
+        showToastSuccess('Announcement updated successfully.');
+      } else {
+        const created = await SupportTicketService.getInstance().createAnnouncement({
+          course_id: course.id,
+          title: announcementTitle.trim(),
+          content: announcementContent.trim(),
+          target_type: announcementTargetType,
+          cohort_id: chosenCohortId,
+          is_pinned: announcementIsPinned,
+        });
+        setLocalAnnouncements((prev) => sortLocalAnnouncements([created, ...prev]));
+        showToastSuccess('Announcement posted successfully.');
+      }
 
-      setLocalAnnouncements((prev) => [created, ...prev]);
+      setEditingAnnouncementId(null);
       setAnnouncementTitle('');
       setAnnouncementContent('');
+      setAnnouncementIsPinned(false);
       setShowPostAnnouncementModal(false);
-      showToastSuccess('Announcement posted successfully.');
     } catch (err: any) {
-      console.error('Failed to post announcement:', err);
-      showToastError(err?.message || 'Failed to post announcement.');
+      console.error('Failed to save announcement:', err);
+      showToastError(err?.message || 'Failed to save announcement.');
     } finally {
       setSubmittingAnnouncement(false);
+    }
+  };
+
+  const handleTogglePinAnnouncement = async (ann: SupportAnnouncementDTO) => {
+    try {
+      const updated = await SupportTicketService.getInstance().updateAnnouncement(ann.id, {
+        is_pinned: !ann.is_pinned,
+      });
+      setLocalAnnouncements((prev) =>
+        sortLocalAnnouncements(prev.map((a) => (a.id === updated.id ? updated : a)))
+      );
+      showToastSuccess(updated.is_pinned ? 'Announcement pinned.' : 'Announcement unpinned.');
+    } catch (err: any) {
+      console.error('Failed to update announcement pin state:', err);
+      showToastError(err?.message || 'Failed to update announcement.');
     }
   };
 
@@ -354,9 +431,13 @@ export function useCourseWorkspaceData({
 
   // Real cohort students loaded from database
   const [cohortStudents, setCohortStudents] = useState<CohortStudentItem[]>([]);
+  const cohortStudentsRef = useRef<CohortStudentItem[]>([]);
+  useEffect(() => {
+    cohortStudentsRef.current = cohortStudents;
+  }, [cohortStudents]);
 
   useEffect(() => {
-    if (!activeCohortId) {
+    if (!isTutor || !activeCohortId) {
       setCohortStudents([]);
       return;
     }
@@ -375,7 +456,7 @@ export function useCourseWorkspaceData({
     return () => {
       isCancelled = true;
     };
-  }, [activeCohortId]);
+  }, [isTutor, activeCohortId]);
 
   const [assignmentFilter, setAssignmentFilter] = useState<'all' | 'completed' | 'pending'>('all');
   const [assignmentsData, setAssignmentsData] = useState<CourseAssignmentItem[]>([]);
@@ -515,16 +596,17 @@ export function useCourseWorkspaceData({
       });
 
       if (targetQuizzes.length > 0) {
-        let currentStudents = cohortStudents;
-        if (currentStudents.length === 0 && activeCohortId) {
+        let currentStudents = cohortStudentsRef.current;
+        if (isTutor && currentStudents.length === 0 && activeCohortId) {
           try {
             currentStudents = await TutorLmsService.getInstance().getCohortStudents(activeCohortId);
+            cohortStudentsRef.current = currentStudents;
             setCohortStudents(currentStudents);
           } catch {}
         }
 
         let cohortQuizMap: Record<string, any> = {};
-        if (activeCohortId) {
+        if (activeCohortId && isTutor) {
           try {
             const cQuizzes = await TutorLmsService.getInstance().getCohortQuizzes(activeCohortId, course.id);
             if (Array.isArray(cQuizzes)) {
@@ -538,6 +620,23 @@ export function useCourseWorkspaceData({
         const quizSubmissionsMap: Record<string, QuizSubmissionItem[]> = {};
         await Promise.all(
           targetQuizzes.map(async (quiz) => {
+            // For students, GET /lms/quizzes/ already embeds my_submission (avoids N extra requests per quiz)
+            if (!isTutor && (quiz as any).my_submission !== undefined) {
+              const mySub = (quiz as any).my_submission;
+              quizSubmissionsMap[quiz.id] = mySub
+                ? [
+                    {
+                      ...mySub,
+                      student: user?.id,
+                      student_name: user?.fullName || '',
+                      student_phone: user?.phoneNumber || '',
+                      created_at: mySub.submitted_at || mySub.created_at,
+                      total_score: quiz.total_score || quiz.calculated_total_points || 20,
+                    } as QuizSubmissionItem,
+                  ]
+                : [];
+              return;
+            }
             try {
               const subs = await AdminService.getInstance().getQuizSubmissions(
                 quiz.id,
@@ -730,7 +829,7 @@ export function useCourseWorkspaceData({
     } catch (err) {
       console.error('Failed to sync course assignments:', err);
     }
-  }, [course.id, activeCohortId, cohortStudents]);
+  }, [course.id, activeCohortId, isTutor, user?.id]);
 
   useEffect(() => {
     fetchQuizzes();
@@ -806,7 +905,10 @@ export function useCourseWorkspaceData({
     let isMounted = true;
     const syncCohortMaterials = async () => {
       try {
-        const modItems = await TutorLmsService.getInstance().getCohortModules(activeCohortId, course.id);
+        const [modItems, quizItems] = await Promise.all([
+          TutorLmsService.getInstance().getCohortModules(activeCohortId, course.id),
+          TutorLmsService.getInstance().getCohortQuizzes(activeCohortId, course.id),
+        ]);
         if (!isMounted) return;
         if (Array.isArray(modItems)) {
           const map: Record<string, CohortModuleItem> = {};
@@ -816,8 +918,6 @@ export function useCourseWorkspaceData({
           setCohortModulesMap(map);
         }
 
-        const quizItems = await TutorLmsService.getInstance().getCohortQuizzes(activeCohortId, course.id);
-        if (!isMounted) return;
         if (Array.isArray(quizItems) && quizItems.length > 0) {
           const lockMap = new Map<string, boolean>();
           quizItems.forEach((q) => {
@@ -1127,37 +1227,39 @@ export function useCourseWorkspaceData({
     );
     if (activeAsg?.isCohortActivity) {
       fetchCohortActivities();
-    } else {
-      fetchQuizzes();
     }
+    // Non-activity quizzes are already refreshed by the 'sifo_quiz_graded' listener above
   };
 
   const handleAutoGradeCompleted = async (assignmentId: string) => {
     const target = mixedAssignments.find((a) => a.id === assignmentId);
     if (!target) return;
-    for (const sub of target.submissions) {
-      if (sub.completed && !sub.score && sub.submissionId) {
-        const rawScore = (sub as any).rawSubmission?.auto_score ?? (sub as any).rawSubmission?.score;
-        if (rawScore !== null && rawScore !== undefined) {
-          try {
-            if (target.isCohortActivity && activeCohortId) {
-              await TutorLmsService.getInstance().gradeActivitySubmission(
-                activeCohortId,
-                assignmentId,
-                sub.submissionId,
-                { score: Number(rawScore), feedback: 'Evaluated according to activity benchmark.' }
-              );
-            } else {
-              await AdminService.getInstance().gradeQuizSubmission(assignmentId, sub.submissionId, {
-                score: Number(rawScore),
-                feedback: 'Auto-evaluated submission score recorded.',
-              });
-            }
-          } catch (e) {
-            console.warn('Failed to auto-grade submission:', e);
+    const pending = target.submissions.filter((sub) => {
+      if (!sub.completed || sub.score || !sub.submissionId) return false;
+      const rawScore = (sub as any).rawSubmission?.auto_score ?? (sub as any).rawSubmission?.score;
+      return rawScore !== null && rawScore !== undefined;
+    });
+    const CHUNK_SIZE = 5;
+    for (let i = 0; i < pending.length; i += CHUNK_SIZE) {
+      const chunk = pending.slice(i, i + CHUNK_SIZE);
+      await Promise.allSettled(
+        chunk.map(async (sub) => {
+          const rawScore = (sub as any).rawSubmission?.auto_score ?? (sub as any).rawSubmission?.score;
+          if (target.isCohortActivity && activeCohortId) {
+            await TutorLmsService.getInstance().gradeActivitySubmission(
+              activeCohortId,
+              assignmentId,
+              sub.submissionId!,
+              { score: Number(rawScore), feedback: 'Evaluated according to activity benchmark.' }
+            );
+          } else {
+            await AdminService.getInstance().gradeQuizSubmission(assignmentId, sub.submissionId!, {
+              score: Number(rawScore),
+              feedback: 'Auto-evaluated submission score recorded.',
+            });
           }
-        }
-      }
+        })
+      );
     }
     if (target.isCohortActivity) {
       await fetchCohortActivities();
@@ -1183,6 +1285,8 @@ export function useCourseWorkspaceData({
     deletingActivityId,
     showPostAnnouncementModal,
     setShowPostAnnouncementModal,
+    editingAnnouncementId,
+    setEditingAnnouncementId,
     announcementTitle,
     setAnnouncementTitle,
     announcementContent,
@@ -1191,10 +1295,15 @@ export function useCourseWorkspaceData({
     setAnnouncementTargetType,
     announcementCohortId,
     setAnnouncementCohortId,
+    announcementIsPinned,
+    setAnnouncementIsPinned,
     submittingAnnouncement,
     loadingAnnouncements,
     localAnnouncements,
+    handleOpenNewAnnouncement,
+    handleOpenEditAnnouncement,
     handleCreateAnnouncement,
+    handleTogglePinAnnouncement,
     handleDeleteAnnouncement,
     cohortStudents,
     assignmentFilter,

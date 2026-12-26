@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   User as UserIcon,
@@ -17,7 +17,7 @@ import { CanvasChildSidebar, type ChildSidebarItem } from './CanvasChildSidebar'
 import { CanvasHistoryDrawer } from './CanvasHistoryDrawer';
 import { CanvasTopBar } from './CanvasTopBar';
 import { ZigzagPatternOverlay } from '../layout/AuthStripeBackground';
-import { ConsentModal } from '../legal/ConsentModal';
+import { Spinner } from '../common/Spinner';
 
 import { LmsService } from '../../core/services/LmsService';
 import { CourseGroupService } from '../../core/services/CourseGroupService';
@@ -47,13 +47,8 @@ export const CanvasLayout: React.FC = () => {
   const [activeDrawer, setActiveDrawer] = useState<'courses' | 'groups' | 'history' | null>(null);
 
   const isGuest = user?.role === 'GUEST';
-  const isPreActiveStudent =
-    user?.role === 'STUDENT' &&
-    (user.enrollmentStatus !== 'ENROLLED' || user.cohortPhase === 'UPCOMING');
-  const isEndedCohort =
-    user?.role === 'STUDENT' &&
-    user.enrollmentStatus === 'ENROLLED' &&
-    user.cohortPhase === 'ENDED';
+  const isPreActiveStudent = Boolean(user?.isUnpaidStudent() || user?.isUpcomingCohortStudent());
+  const isEndedCohort = Boolean(user?.isEndedCohortStudent());
 
   // Real published course items loaded dynamically from database
   const [coursesList, setCoursesList] = useState<ChildSidebarItem[]>([]);
@@ -71,7 +66,7 @@ export const CanvasLayout: React.FC = () => {
       try {
         const [courses, groups] = await Promise.all([
           LmsService.getInstance().getCourses().catch(() => []),
-          CourseGroupService.getInstance().getAllGroups().catch(() => []),
+          isGuest ? Promise.resolve([]) : CourseGroupService.getInstance().getAllGroups().catch(() => []),
         ]);
         if (!isMounted) return;
 
@@ -105,7 +100,7 @@ export const CanvasLayout: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [isPreActiveStudent]);
+  }, [isPreActiveStudent, isGuest]);
 
   // Automatically log meaningful student/tutor visits into Recent History
   useEffect(() => {
@@ -322,8 +317,6 @@ export const CanvasLayout: React.FC = () => {
 
   return (
     <div className="canvas-root" style={{ display: 'flex', minHeight: '100vh', overflow: 'hidden' }}>
-      <ConsentModal />
-
       {/* 1. Leftmost Canvas Blue Rail (86px) */}
       <nav
         className="canvas-primary-rail"
@@ -395,6 +388,7 @@ export const CanvasLayout: React.FC = () => {
               >
                 {tab.id === 'account' ? (
                   <div
+                    className="canvas-rail-account-avatar"
                     style={{
                       width: '34px',
                       height: '34px',
@@ -507,6 +501,13 @@ export const CanvasLayout: React.FC = () => {
       </nav>
 
       {/* 2. Slide-out Child-Sidebar (Drawer) for Courses, Groups, or History */}
+      {activeDrawer && (
+        <div
+          className="canvas-mobile-backdrop"
+          onClick={() => setActiveDrawer(null)}
+          aria-hidden="true"
+        />
+      )}
       {activeDrawer === 'courses' && (
         <CanvasChildSidebar
           type="courses"
@@ -552,7 +553,9 @@ export const CanvasLayout: React.FC = () => {
                 : '28px 36px',
           }}
         >
-          <Outlet />
+          <Suspense fallback={<div style={{ minHeight: '50vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spinner /></div>}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

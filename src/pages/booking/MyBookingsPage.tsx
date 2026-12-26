@@ -19,23 +19,7 @@ export const MyBookingsPage: React.FC = () => {
   const loadBookings = async () => {
     try {
       const list = await BookingService.getInstance().getMyBookings();
-      if (list.length === 0) {
-        // Fallback demo ticket
-        setBookings([
-          new Booking({
-            id: 'bk-demo-1',
-            ticket_number: 'TK-IREMBO-2026-B88',
-            category: 'B',
-            preferred_district: 'KICUKIRO',
-            preferred_site: 'BUSANZA AUTOMATED CENTER',
-            application_fee_rwf: 15000,
-            status: 'PROCESSING',
-            created_at: new Date().toISOString(),
-          }),
-        ]);
-      } else {
-        setBookings(list);
-      }
+      setBookings(list);
     } catch (err) {
       console.error('Failed to load bookings:', err);
     } finally {

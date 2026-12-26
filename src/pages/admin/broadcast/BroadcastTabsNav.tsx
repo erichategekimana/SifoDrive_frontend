@@ -1,46 +1,50 @@
 import React from 'react';
 import { Radio, Layers } from 'lucide-react';
+import { useTranslation } from '../../../context/I18nContext';
 
 interface BroadcastTabsNavProps {
   studioTab: 'composer' | 'manage';
   onTabChange: (tab: 'composer' | 'manage') => void;
   announcementsCount: number;
+  isEditing?: boolean;
 }
 
 export const BroadcastTabsNav: React.FC<BroadcastTabsNavProps> = ({
   studioTab,
   onTabChange,
   announcementsCount,
+  isEditing,
 }) => {
+  const { t } = useTranslation();
+
   return (
-    <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '4px' }}>
+    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '6px' }}>
       <button
         onClick={() => onTabChange('composer')}
         style={{
-          padding: '8px 18px',
-          fontSize: '0.85rem',
-          fontWeight: 700,
+          padding: '8px 16px',
+          fontSize: '0.84rem',
+          fontWeight: 600,
           borderRadius: 'var(--radius-md)',
           border: 'none',
           cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
-          backgroundColor: studioTab === 'composer' ? '#7C3AED' : 'transparent',
+          backgroundColor: studioTab === 'composer' ? 'var(--primary)' : 'transparent',
           color: studioTab === 'composer' ? '#FFFFFF' : 'var(--text-secondary)',
-          boxShadow: studioTab === 'composer' ? '0 2px 6px rgba(124, 58, 237, 0.25)' : 'none',
         }}
       >
         <Radio size={15} />
-        <span>Broadcast Composer & Live Preview</span>
+        <span>{isEditing ? t('broadcast.tabEdit') : t('broadcast.tabCompose')}</span>
       </button>
 
       <button
         onClick={() => onTabChange('manage')}
         style={{
-          padding: '8px 18px',
-          fontSize: '0.85rem',
-          fontWeight: 700,
+          padding: '8px 16px',
+          fontSize: '0.84rem',
+          fontWeight: 600,
           borderRadius: 'var(--radius-md)',
           border: 'none',
           cursor: 'pointer',
@@ -52,7 +56,7 @@ export const BroadcastTabsNav: React.FC<BroadcastTabsNavProps> = ({
         }}
       >
         <Layers size={15} />
-        <span>Active Bulletins Feed & Archive ({announcementsCount})</span>
+        <span>{t('broadcast.tabManage', { count: announcementsCount })}</span>
       </button>
     </div>
   );

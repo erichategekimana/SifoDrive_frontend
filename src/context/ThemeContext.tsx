@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { LocalStorageService } from '../core/storage/LocalStorageService';
 
@@ -42,24 +42,29 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     storage.setItem(ADMIN_THEME_KEY, adminTheme);
   }, [adminTheme, storage]);
 
-  const toggleTheme = () => {
+  const toggleTheme = useCallback(() => {
     if (isAdminRoute) {
       setAdminTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
     } else {
       setPublicTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
     }
-  };
+  }, [isAdminRoute]);
 
-  const setTheme = (newTheme: Theme) => {
+  const setTheme = useCallback((newTheme: Theme) => {
     if (isAdminRoute) {
       setAdminTheme(newTheme);
     } else {
       setPublicTheme(newTheme);
     }
-  };
+  }, [isAdminRoute]);
+
+  const contextValue = useMemo<ThemeContextType>(
+    () => ({ theme, toggleTheme, setTheme }),
+    [theme, toggleTheme, setTheme]
+  );
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+    <ThemeContext.Provider value={contextValue}>
       {children}
     </ThemeContext.Provider>
   );

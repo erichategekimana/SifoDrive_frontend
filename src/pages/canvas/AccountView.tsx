@@ -449,7 +449,7 @@ export const AccountView: React.FC = () => {
   );
 
   return (
-    <div style={{ maxWidth: '820px', margin: 0, padding: '28px 36px 56px' }}>
+    <div style={{ maxWidth: '820px', margin: 0, padding: 'clamp(16px, 4vw, 28px) clamp(14px, 4vw, 36px) 84px' }}>
       {/* Clean Header + Horizontal Segmented Tabs */}
       <div
         style={{
@@ -477,6 +477,8 @@ export const AccountView: React.FC = () => {
           role="tablist"
           style={{
             display: 'inline-flex',
+            flexWrap: 'wrap',
+            maxWidth: '100%',
             background: cardBg,
             border: `1px solid ${borderCol}`,
             borderRadius: '10px',
@@ -1259,10 +1261,12 @@ export const AccountView: React.FC = () => {
             style={{
               width: '100%',
               maxWidth: '420px',
+              maxHeight: '88vh',
+              overflowY: 'auto',
               background: cardBg,
               borderRadius: '14px',
               border: `1px solid ${borderCol}`,
-              padding: '24px',
+              padding: 'clamp(16px, 4vw, 24px)',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>

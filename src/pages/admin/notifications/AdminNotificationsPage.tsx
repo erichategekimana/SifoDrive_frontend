@@ -7,6 +7,7 @@ import {
   SMSLogsSection,
   SingleSMSDispatchSection,
   SMSTemplatesSection,
+  SMSApiKeysSection,
   SMSGatewayStatusSection,
   SMSLogDetailModal,
 } from '../../../features/notifications';
@@ -16,6 +17,10 @@ export const AdminNotificationsPage: React.FC = () => {
   const {
     logsData,
     templates,
+    apiClients,
+    revealedApiKey,
+    setRevealedApiKey,
+    savingApiKeyId,
     gatewayStatus,
     activeTab,
     setActiveTab,
@@ -27,6 +32,12 @@ export const AdminNotificationsPage: React.FC = () => {
     setPhoneFilter,
     statusFilter,
     setStatusFilter,
+    sourceAppFilter,
+    setSourceAppFilter,
+    sourceAppOptions,
+    page,
+    setPage,
+    pageSize,
     singlePhone,
     setSinglePhone,
     singleMessage,
@@ -38,6 +49,8 @@ export const AdminNotificationsPage: React.FC = () => {
     inspectLog,
     setInspectLog,
     retryingId,
+    isSeedingTemplates,
+    savingTemplateId,
     charCount,
     segments,
     loadData,
@@ -45,6 +58,15 @@ export const AdminNotificationsPage: React.FC = () => {
     handleSendSingleSMS,
     handleRetry,
     handleUseTemplate,
+    handleSeedDefaultTemplates,
+    handleSaveTemplate,
+    handleToggleTemplateActive,
+    handleDeleteTemplate,
+    handleCreateApiClient,
+    handleUpdateApiClient,
+    handleToggleApiClientActive,
+    handleRotateApiClientKey,
+    handleDeleteApiClient,
   } = useNotificationsAdmin();
 
   return (
@@ -69,6 +91,8 @@ export const AdminNotificationsPage: React.FC = () => {
         activeTab={activeTab}
         onTabChange={setActiveTab}
         logsCount={logsData.count}
+        templatesCount={templates.length}
+        apiKeysCount={apiClients.length}
       />
 
       {/* Tab 1: Delivery Audit Logs */}
@@ -80,6 +104,12 @@ export const AdminNotificationsPage: React.FC = () => {
           setPhoneFilter={setPhoneFilter}
           statusFilter={statusFilter}
           setStatusFilter={setStatusFilter}
+          sourceAppFilter={sourceAppFilter}
+          setSourceAppFilter={setSourceAppFilter}
+          sourceAppOptions={sourceAppOptions}
+          page={page}
+          setPage={setPage}
+          pageSize={pageSize}
           retryingId={retryingId}
           onInspect={setInspectLog}
           onRetry={handleRetry}
@@ -96,7 +126,9 @@ export const AdminNotificationsPage: React.FC = () => {
           singleType={singleType}
           setSingleType={setSingleType}
           isSendingSingle={isSendingSingle}
-          senderId={gatewayStatus?.sender_id || 'PindoTest'}
+          senderId={gatewayStatus?.sender_id || '—'}
+          endpointUrl={gatewayStatus?.send_endpoint || gatewayStatus?.endpoint}
+          providerName={gatewayStatus?.provider}
           lastSingleResult={lastSingleResult}
           charCount={charCount}
           segments={segments}
@@ -104,15 +136,36 @@ export const AdminNotificationsPage: React.FC = () => {
         />
       )}
 
-      {/* Tab 3: System Templates */}
+      {/* Tab 3: Automated SMS & Templates */}
       {activeTab === 'TEMPLATES' && (
         <SMSTemplatesSection
           templates={templates}
+          isSeedingTemplates={isSeedingTemplates}
+          savingTemplateId={savingTemplateId}
           onUseTemplate={handleUseTemplate}
+          onSeedDefaults={handleSeedDefaultTemplates}
+          onSaveTemplate={handleSaveTemplate}
+          onToggleTemplateActive={handleToggleTemplateActive}
+          onDeleteTemplate={handleDeleteTemplate}
         />
       )}
 
-      {/* Tab 4: Gateway Diagnostics */}
+      {/* Tab 4: External API Keys & Connected Apps */}
+      {activeTab === 'API_KEYS' && (
+        <SMSApiKeysSection
+          apiClients={apiClients}
+          revealedApiKey={revealedApiKey}
+          onDismissRevealedKey={() => setRevealedApiKey(null)}
+          savingApiKeyId={savingApiKeyId}
+          onCreateClient={handleCreateApiClient}
+          onUpdateClient={handleUpdateApiClient}
+          onToggleActive={handleToggleApiClientActive}
+          onRotateKey={handleRotateApiClientKey}
+          onDeleteClient={handleDeleteApiClient}
+        />
+      )}
+
+      {/* Tab 5: Gateway Diagnostics */}
       {activeTab === 'GATEWAY' && (
         <SMSGatewayStatusSection
           gatewayStatus={gatewayStatus}

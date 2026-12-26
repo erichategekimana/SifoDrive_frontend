@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { I18nService, type SupportedLanguage } from '../core/services/I18nService';
 import { useAuth } from './AuthContext';
 
@@ -48,8 +48,13 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [i18n, language]
   );
 
+  const contextValue = useMemo<I18nContextType>(
+    () => ({ language, setLanguage, t }),
+    [language, setLanguage, t]
+  );
+
   return (
-    <I18nContext.Provider value={{ language, setLanguage, t }}>
+    <I18nContext.Provider value={contextValue}>
       {children}
     </I18nContext.Provider>
   );

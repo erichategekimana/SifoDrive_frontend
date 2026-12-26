@@ -47,6 +47,9 @@ export const ApiEndpoints = {
     PROFILE: `${API_BASE_URL}/auth/enterprise/profile/`,
     STUDENTS: `${API_BASE_URL}/auth/enterprise/students/`,
     BULK_STUDENTS: `${API_BASE_URL}/auth/enterprise/students/bulk/`,
+    REGISTER: `${API_BASE_URL}/auth/enterprise/register/`,
+    REGISTRATIONS: `${API_BASE_URL}/auth/enterprise/registrations/`,
+    AGENT_APPLY: `${API_BASE_URL}/auth/agents/apply/`,
   },
 
   REVIEWER: {
@@ -267,9 +270,13 @@ export const ApiEndpoints = {
     NOTIFICATIONS_SMS_RETRY: (id: string) => `${API_BASE_URL}/notifications/admin/sms-logs/${id}/retry/`,
     NOTIFICATIONS_BROADCAST: `${API_BASE_URL}/notifications/admin/broadcast/`,
     NOTIFICATIONS_TEMPLATES: `${API_BASE_URL}/notifications/admin/templates/`,
+    NOTIFICATIONS_TEMPLATES_SEED: `${API_BASE_URL}/notifications/admin/templates/seed-defaults/`,
     NOTIFICATIONS_TEMPLATE_DETAIL: (id: string) => `${API_BASE_URL}/notifications/admin/templates/${id}/`,
     NOTIFICATIONS_TEST_SMS: `${API_BASE_URL}/notifications/admin/test-sms/`,
     NOTIFICATIONS_GATEWAY_STATUS: `${API_BASE_URL}/notifications/admin/gateway-status/`,
+    NOTIFICATIONS_API_KEYS: `${API_BASE_URL}/notifications/admin/api-keys/`,
+    NOTIFICATIONS_API_KEY_DETAIL: (id: string) => `${API_BASE_URL}/notifications/admin/api-keys/${id}/`,
+    NOTIFICATIONS_API_KEY_ROTATE: (id: string) => `${API_BASE_URL}/notifications/admin/api-keys/${id}/rotate/`,
 
     // Examinations Hub & Certification Pipeline
     EXAM_ANALYTICS: `${API_BASE_URL}/examinations/admin/analytics/`,

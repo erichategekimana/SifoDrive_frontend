@@ -6,6 +6,15 @@ import { defineConfig, type Plugin } from 'vite'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
+const ALLOWED_MEDIA_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.mp4', '.webm', '.pdf'])
+const MAX_UPLOAD_BODY_BYTES = 25 * 1024 * 1024
+const MAX_CONFIG_BODY_BYTES = 10 * 1024 * 1024
+
+function isLocalDevRequest(req: { socket?: { remoteAddress?: string } }): boolean {
+  const addr = req.socket?.remoteAddress || ''
+  return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1'
+}
+
 function platformConfigPlugin(): Plugin {
   const configPath = path.resolve(__dirname, 'public/platform-config.json')
   const uploadsDir = path.resolve(__dirname, 'public/uploads/school-program')
@@ -15,9 +24,27 @@ function platformConfigPlugin(): Plugin {
     configureServer(server) {
       server.middlewares.use('/platform-media-upload', (req, res, next) => {
         if (req.method === 'POST') {
+          if (!isLocalDevRequest(req)) {
+            res.statusCode = 403
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ error: 'Forbidden' }))
+            return
+          }
           let body = ''
-          req.on('data', chunk => { body += chunk })
+          let tooLarge = false
+          req.on('data', chunk => {
+            body += chunk
+            if (body.length > MAX_UPLOAD_BODY_BYTES) {
+              tooLarge = true
+            }
+          })
           req.on('end', () => {
+            if (tooLarge) {
+              res.statusCode = 413
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ error: 'Payload too large' }))
+              return
+            }
             try {
               const { filename, dataUrl } = JSON.parse(body)
               if (!filename || !dataUrl) {
@@ -26,10 +53,17 @@ function platformConfigPlugin(): Plugin {
                 res.end(JSON.stringify({ error: 'Missing filename or dataUrl' }))
                 return
               }
+              const ext = path.extname(String(filename)).toLowerCase()
+              if (!ALLOWED_MEDIA_EXTENSIONS.has(ext)) {
+                res.statusCode = 400
+                res.setHeader('Content-Type', 'application/json')
+                res.end(JSON.stringify({ error: 'Unsupported media file type' }))
+                return
+              }
               if (!fs.existsSync(uploadsDir)) {
                 fs.mkdirSync(uploadsDir, { recursive: true })
               }
-              const matches = dataUrl.match(/^data:([A-Za-z0-9-+/.;=]+);base64,(.+)$/)
+              const matches = String(dataUrl).match(/^data:([A-Za-z0-9-+/.;=]+);base64,(.+)$/)
               if (!matches || matches.length !== 3) {
                 res.statusCode = 400
                 res.setHeader('Content-Type', 'application/json')
@@ -37,10 +71,15 @@ function platformConfigPlugin(): Plugin {
                 return
               }
               const buffer = Buffer.from(matches[2], 'base64')
-              const ext = path.extname(filename) || '.bin'
-              const base = path.basename(filename, ext).replace(/[^a-zA-Z0-9_-]/g, '_')
-              const safeName = `${Date.now()}_${base}${ext}`
-              const targetPath = path.join(uploadsDir, safeName)
+              const base = path.basename(String(filename), ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)
+              const safeName = `${Date.now()}_${base || 'media'}${ext}`
+              const targetPath = path.resolve(uploadsDir, safeName)
+              if (!targetPath.startsWith(uploadsDir + path.sep)) {
+                res.statusCode = 400
+                res.setHeader('Content-Type', 'application/json')
+                res.end(JSON.stringify({ error: 'Invalid target path' }))
+                return
+              }
               fs.writeFileSync(targetPath, buffer)
 
               const publicUrl = `/uploads/school-program/${safeName}`
@@ -72,48 +111,71 @@ function platformConfigPlugin(): Plugin {
           return
         }
         if (req.method === 'POST') {
+          if (!isLocalDevRequest(req)) {
+            res.statusCode = 403
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ error: 'Forbidden' }))
+            return
+          }
           let body = ''
-          req.on('data', chunk => { body += chunk })
+          let tooLarge = false
+          req.on('data', chunk => {
+            body += chunk
+            if (body.length > MAX_CONFIG_BODY_BYTES) {
+              tooLarge = true
+            }
+          })
           req.on('end', () => {
+            if (tooLarge) {
+              res.statusCode = 413
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ error: 'Payload too large' }))
+              return
+            }
             try {
-              // Automatically extract any large inline base64 data URLs to static files
-              let finalBody = body
-              try {
-                const parsed = JSON.parse(body)
-                const extractInlineDataUrl = (val: unknown, prefix: string): unknown => {
-                  if (typeof val === 'string' && val.startsWith('data:') && val.length > 32768) {
-                    const m = val.match(/^data:([A-Za-z0-9-+/.;=]+);base64,(.+)$/)
-                    if (m && m.length === 3) {
-                      if (!fs.existsSync(uploadsDir)) {
-                        fs.mkdirSync(uploadsDir, { recursive: true })
-                      }
-                      const mime = m[1]
-                      const ext = mime.includes('mp4') ? '.mp4' : mime.includes('webm') ? '.webm' : mime.includes('png') ? '.png' : mime.includes('webp') ? '.webp' : '.jpg'
-                      const safeName = `${prefix}_${Date.now()}${ext}`
-                      fs.writeFileSync(path.join(uploadsDir, safeName), Buffer.from(m[2], 'base64'))
-                      return `/uploads/school-program/${safeName}`
-                    }
-                  }
-                  return val
-                }
-                if (parsed?.publicSchoolProgram) {
-                  parsed.publicSchoolProgram.videoUrl = extractInlineDataUrl(parsed.publicSchoolProgram.videoUrl, 'school_video')
-                  parsed.publicSchoolProgram.videoPosterUrl = extractInlineDataUrl(parsed.publicSchoolProgram.videoPosterUrl, 'school_poster')
-                  parsed.publicSchoolProgram.imageBgUrl = extractInlineDataUrl(parsed.publicSchoolProgram.imageBgUrl, 'school_bg')
-                }
-                if (parsed?.publicBackground) {
-                  parsed.publicBackground.imageDataUrl = extractInlineDataUrl(parsed.publicBackground.imageDataUrl, 'public_bg')
-                }
-                finalBody = JSON.stringify(parsed, null, 2)
-              } catch {
-                // Keep raw body if JSON parse fails
+              const parsed = JSON.parse(body)
+              // Never persist applicant PII (National IDs, emails) into public static config
+              if (parsed?.publicPartnerWithUs?.agentSubmissions) {
+                delete parsed.publicPartnerWithUs.agentSubmissions
               }
+              if (Array.isArray(parsed?.publicNewsroom?.comments)) {
+                parsed.publicNewsroom.comments = parsed.publicNewsroom.comments.map((c: Record<string, unknown>) => ({
+                  ...c,
+                  authorEmail: '',
+                }))
+              }
+              const extractInlineDataUrl = (val: unknown, prefix: string): unknown => {
+                if (typeof val === 'string' && val.startsWith('data:') && val.length > 32768) {
+                  const m = val.match(/^data:([A-Za-z0-9-+/.;=]+);base64,(.+)$/)
+                  if (m && m.length === 3) {
+                    if (!fs.existsSync(uploadsDir)) {
+                      fs.mkdirSync(uploadsDir, { recursive: true })
+                    }
+                    const mime = m[1]
+                    const ext = mime.includes('mp4') ? '.mp4' : mime.includes('webm') ? '.webm' : mime.includes('png') ? '.png' : mime.includes('webp') ? '.webp' : '.jpg'
+                    const safeName = `${prefix}_${Date.now()}${ext}`
+                    fs.writeFileSync(path.join(uploadsDir, safeName), Buffer.from(m[2], 'base64'))
+                    return `/uploads/school-program/${safeName}`
+                  }
+                }
+                return val
+              }
+              if (parsed?.publicSchoolProgram) {
+                parsed.publicSchoolProgram.videoUrl = extractInlineDataUrl(parsed.publicSchoolProgram.videoUrl, 'school_video')
+                parsed.publicSchoolProgram.videoPosterUrl = extractInlineDataUrl(parsed.publicSchoolProgram.videoPosterUrl, 'school_poster')
+                parsed.publicSchoolProgram.imageBgUrl = extractInlineDataUrl(parsed.publicSchoolProgram.imageBgUrl, 'school_bg')
+              }
+              if (parsed?.publicBackground) {
+                parsed.publicBackground.imageDataUrl = extractInlineDataUrl(parsed.publicBackground.imageDataUrl, 'public_bg')
+              }
+              const finalBody = JSON.stringify(parsed, null, 2)
               fs.writeFileSync(configPath, finalBody, 'utf-8')
               res.setHeader('Content-Type', 'application/json')
               res.end(JSON.stringify({ success: true }))
             } catch {
-              res.statusCode = 500
-              res.end(JSON.stringify({ error: 'Failed to write config' }))
+              res.statusCode = 400
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ error: 'Invalid config JSON payload' }))
             }
           })
           return
@@ -128,8 +190,7 @@ function platformConfigPlugin(): Plugin {
 export default defineConfig({
   plugins: [react(), platformConfigPlugin()],
   server: {
-    host: '0.0.0.0',
-    allowedHosts: true,
+    host: process.env.VITE_HOST || '127.0.0.1',
     port: 3000,
     watch: {
       usePolling: true,

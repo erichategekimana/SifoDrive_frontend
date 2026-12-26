@@ -99,18 +99,19 @@ export const CanvasHistoryDrawer: React.FC<CanvasHistoryDrawerProps> = ({ userId
             border: '1px solid #767676',
             borderRadius: '2px',
             cursor: 'pointer',
-            padding: '2px',
-            width: '24px',
-            height: '24px',
+            padding: '4px',
+            width: '34px',
+            height: '34px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             color: '#333333',
+            flexShrink: 0,
           }}
           title={isRw ? 'Funga' : 'Close'}
           aria-label={isRw ? 'Funga' : 'Close'}
         >
-          <X size={15} strokeWidth={2.5} />
+          <X size={18} strokeWidth={2.2} />
         </button>
       </div>
 

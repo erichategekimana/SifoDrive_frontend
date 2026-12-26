@@ -83,22 +83,30 @@ export const DefaultHomeSyllabus: React.FC<DefaultHomeSyllabusProps> = ({
           marginBottom: '20px',
         }}
       >
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1.4fr 1fr',
-            minHeight: '260px',
-            position: 'relative',
-          }}
-        >
+        <style>{`
+          .course-hero-split {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            min-height: 260px;
+            position: relative;
+          }
+          @media (max-width: 768px) {
+            .course-hero-split {
+              grid-template-columns: 1fr;
+              min-height: auto;
+            }
+          }
+        `}</style>
+        <div className="course-hero-split">
           {/* Banner Left: Typography & Badges */}
           <div
             style={{
-              padding: '32px 36px',
+              padding: 'clamp(20px, 4vw, 32px) clamp(18px, 4vw, 36px)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
               zIndex: 2,
+              minWidth: 0,
             }}
           >
             <div

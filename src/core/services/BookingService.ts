@@ -78,7 +78,20 @@ export class BookingService {
     applicant_phone: string;
   }): Promise<Booking> {
     logger.info(`Submitting booking application (Category: ${payload.category || 'N/A'})`);
-    const data = await this.http.post<BookingDTO>(ApiEndpoints.BOOKING.APPLY, payload);
+    const parts = (payload.applicant_name || '').trim().split(/\s+/);
+    const firstName = parts[0] || 'Applicant';
+    const lastName = parts.slice(1).join(' ') || firstName;
+    const body = {
+      first_name: firstName,
+      last_name: lastName,
+      phone_number: payload.applicant_phone,
+      national_id: payload.applicant_national_id || undefined,
+      license_category: payload.category || undefined,
+      preferred_district: payload.preferred_district || undefined,
+      working_site: payload.preferred_site || undefined,
+      testing_center: payload.testing_center || undefined,
+    };
+    const data = await this.http.post<BookingDTO>(ApiEndpoints.BOOKING.APPLY, body);
     return new Booking(data);
   }
 

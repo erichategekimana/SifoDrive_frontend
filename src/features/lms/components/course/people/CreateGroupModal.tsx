@@ -55,7 +55,9 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
         style={{
           maxWidth: '500px',
           width: '100%',
-          padding: '28px',
+          maxHeight: '88vh',
+          overflowY: 'auto',
+          padding: 'clamp(16px, 4vw, 28px)',
           backgroundColor: '#FFFFFF',
           borderRadius: '4px',
         }}

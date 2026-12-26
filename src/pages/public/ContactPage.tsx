@@ -642,6 +642,7 @@ export const ContactPage: React.FC = () => {
                     gap: '14px',
                     textDecoration: 'none',
                     padding: '8px 6px',
+                    maxWidth: '100%',
                     transition: 'transform 0.15s ease',
                   }}
                 >
@@ -652,7 +653,7 @@ export const ContactPage: React.FC = () => {
                     <div style={{ fontSize: '1.08rem', fontWeight: 700, color: isDark ? '#ffffff' : '#0f172a' }}>
                       {soc.label}
                     </div>
-                    <div style={{ fontSize: '0.88rem', color: isDark ? '#94a3b8' : '#475569', marginTop: '1px' }}>
+                    <div style={{ fontSize: '0.88rem', color: isDark ? '#94a3b8' : '#475569', marginTop: '1px', overflowWrap: 'anywhere' }}>
                       {soc.handle}
                     </div>
                   </div>

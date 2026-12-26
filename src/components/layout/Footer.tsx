@@ -228,7 +228,7 @@ export const Footer: React.FC = () => {
                 gap: '16px',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
                 <div
                   style={{
                     width: '38px',
@@ -239,6 +239,7 @@ export const Footer: React.FC = () => {
                     alignItems: 'center',
                     justifyContent: 'center',
                     border: '1px solid rgba(56, 189, 248, 0.25)',
+                    flexShrink: 0,
                   }}
                 >
                   {activeModal === 'privacy' ? (
@@ -247,7 +248,7 @@ export const Footer: React.FC = () => {
                     <FileText size={20} color="var(--primary)" />
                   )}
                 </div>
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                     {activeModal === 'privacy' ? legal.privacyPolicy : legal.termsAndConditions}
                   </h3>

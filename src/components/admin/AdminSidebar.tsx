@@ -19,6 +19,7 @@ import {
   Radio,
   HelpCircle,
   Newspaper,
+  Megaphone,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from '../../context/I18nContext';
@@ -39,7 +40,7 @@ export const AdminSidebar: React.FC = () => {
   const systemAdminNavItems: NavItem[] = [
     { to: '/admin', label: t('admin.sidebar.commandCenter'), icon: <LayoutDashboard size={18} />, end: true },
     { to: '/admin/tickets', label: t('admin.sidebar.tickets') || 'Tickets & Inquiries', icon: <LifeBuoy size={18} /> },
-    { to: '/admin/broadcast-studio', label: 'Broadcast Studio', icon: <Radio size={18} /> },
+    { to: '/admin/broadcast-studio', label: t('admin.sidebar.broadcastStudio'), icon: <Radio size={18} /> },
     { to: '/admin/analytics', label: t('admin.sidebar.analytics'), icon: <TrendingUp size={18} /> },
     { to: '/admin/users', label: t('admin.sidebar.users'), icon: <Users size={18} /> },
     { to: '/admin/students', label: 'Students', icon: <GraduationCap size={18} /> },
@@ -57,6 +58,7 @@ export const AdminSidebar: React.FC = () => {
   const trainingAdminNavItems: NavItem[] = [
     { to: '/admin', label: t('admin.sidebar.commandCenter'), icon: <LayoutDashboard size={18} />, end: true },
     { to: '/admin/tickets', label: t('admin.sidebar.tickets') || 'Tickets & Inquiries', icon: <LifeBuoy size={18} /> },
+    { to: '/admin/broadcast-studio', label: t('admin.sidebar.broadcastStudio'), icon: <Radio size={18} /> },
     { to: '/admin/students', label: 'Students', icon: <GraduationCap size={18} /> },
     { to: '/admin/courses', label: t('admin.sidebar.lmsStudio'), icon: <BookOpen size={18} /> },
     { to: '/admin/quizzes', label: 'Quiz Bank', icon: <HelpCircle size={18} /> },
@@ -70,6 +72,7 @@ export const AdminSidebar: React.FC = () => {
   const boardReviewerNavItems: NavItem[] = [
     { to: '/dashboard', label: t('dashboard.reviewer.navReview'), icon: <ShieldCheck size={18} />, end: true },
     { to: '/admin/exam-analytics', label: t('dashboard.reviewer.navAnalytics'), icon: <TrendingUp size={18} /> },
+    { to: '/announcements', label: t('admin.sidebar.announcements'), icon: <Megaphone size={18} /> },
     { to: '/help', label: t('dashboard.reviewer.navSupport'), icon: <LifeBuoy size={18} /> },
     { to: '/profile', label: t('dashboard.reviewer.navProfile'), icon: <UserCheck size={18} /> },
   ];

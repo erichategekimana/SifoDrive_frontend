@@ -75,6 +75,26 @@ h4 { font-size: 1.25rem; }
   .app-shell-main {
     padding: 16px !important;
   }
+
+  .admin-topbar {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+
+  .admin-topbar-actions {
+    gap: 8px !important;
+  }
+
+  .admin-topbar-secondary,
+  .admin-topbar-role-pill,
+  .admin-topbar-profile-text {
+    display: none !important;
+  }
+
+  .admin-topbar-profile {
+    padding: 4px 8px !important;
+    gap: 6px !important;
+  }
 }
 
 a {

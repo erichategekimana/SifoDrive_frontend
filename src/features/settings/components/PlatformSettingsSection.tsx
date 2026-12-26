@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Globe,
@@ -93,9 +93,11 @@ import {
 import { useToast } from '../../../context/ToastContext';
 import { useTranslation } from '../../../context/I18nContext';
 import { useTheme } from '../../../context/ThemeContext';
-import { LogoCropModal } from './LogoCropModal';
-import { PartnerWithUsSettingsSection } from './PartnerWithUsSettingsSection';
-import { ContactSettingsSection } from './ContactSettingsSection';
+import { lazyLoad } from '../../../routes/lazyLoad';
+
+const LogoCropModal = lazyLoad(() => import('./LogoCropModal'), 'LogoCropModal');
+const PartnerWithUsSettingsSection = lazyLoad(() => import('./PartnerWithUsSettingsSection'), 'PartnerWithUsSettingsSection');
+const ContactSettingsSection = lazyLoad(() => import('./ContactSettingsSection'), 'ContactSettingsSection');
 
 interface PlatformSettingsSectionProps {
   platformConfig: PlatformEnvironmentConfig;
@@ -1857,11 +1859,13 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
           </div>
 
           {publicPageTab === 'partner_with_us' && (
-            <PartnerWithUsSettingsSection
-              platformConfig={platformConfig}
-              setPlatformConfig={setPlatformConfig}
-              showToast={showToast}
-            />
+            <Suspense fallback={null}>
+              <PartnerWithUsSettingsSection
+                platformConfig={platformConfig}
+                setPlatformConfig={setPlatformConfig}
+                showToast={showToast}
+              />
+            </Suspense>
           )}
 
           {publicPageTab === 'home' && (
@@ -2858,11 +2862,13 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
           )}
 
           {publicPageTab === 'contact' && (
-            <ContactSettingsSection
-              platformConfig={platformConfig}
-              setPlatformConfig={setPlatformConfig}
-              showToast={showToast}
-            />
+            <Suspense fallback={null}>
+              <ContactSettingsSection
+                platformConfig={platformConfig}
+                setPlatformConfig={setPlatformConfig}
+                showToast={showToast}
+              />
+            </Suspense>
           )}
 
           {publicPageTab === 'home' && (
@@ -6603,20 +6609,24 @@ export const PlatformSettingsSection: React.FC<PlatformSettingsSectionProps> = (
                 </div>
 
                 {/* Interactive Logo Crop Modal (WhatsApp style) */}
-                <LogoCropModal
-                  isOpen={isCropModalOpen}
-                  imageSrc={cropImageSrc}
-                  filename={cropFilename}
-                  companyName={cropItemTarget?.name || ''}
-                  onClose={() => {
-                    setIsCropModalOpen(false);
-                    setCropImageSrc(null);
-                    setCropItemTarget(null);
-                    setTargetLogoItemId(null);
-                  }}
-                  onCropComplete={handleCropComplete}
-                  isRw={isRw}
-                />
+                {isCropModalOpen && (
+                  <Suspense fallback={null}>
+                    <LogoCropModal
+                      isOpen={isCropModalOpen}
+                      imageSrc={cropImageSrc}
+                      filename={cropFilename}
+                      companyName={cropItemTarget?.name || ''}
+                      onClose={() => {
+                        setIsCropModalOpen(false);
+                        setCropImageSrc(null);
+                        setCropItemTarget(null);
+                        setTargetLogoItemId(null);
+                      }}
+                      onCropComplete={handleCropComplete}
+                      isRw={isRw}
+                    />
+                  </Suspense>
+                )}
               </div>
             </div>
           )}

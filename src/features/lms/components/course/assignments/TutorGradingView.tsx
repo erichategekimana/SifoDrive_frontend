@@ -367,7 +367,8 @@ export const TutorGradingView: React.FC<TutorGradingViewProps> = ({
         </div>
 
         {/* Student Submissions Table */}
-        <div className="canvas-card" style={{ padding: 0, overflow: 'hidden' }}>
+        <div className="canvas-card" style={{ padding: 0, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+          <div style={{ minWidth: '720px' }}>
           <div
             style={{
               padding: '12px 18px',
@@ -593,6 +594,7 @@ export const TutorGradingView: React.FC<TutorGradingViewProps> = ({
                 </div>
               ))
             )}
+          </div>
           </div>
         </div>
       </div>

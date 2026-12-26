@@ -40,6 +40,7 @@ export const HelpView: React.FC = () => {
 
   const isTrainingAdmin = user?.role === 'TRAINING_ADMIN' || user?.role === 'SYSTEM_ADMIN';
   const isSystemAdmin = Boolean(user?.isSystemAdmin?.() || user?.role === 'SYSTEM_ADMIN');
+  const canOpenBroadcastStudio = isSystemAdmin || isTrainingAdmin;
   const isTutor = Boolean(user?.isTutor?.() || user?.role === 'TUTOR');
   const isBoardReviewer = user?.role === 'BOARD_REVIEWER';
 
@@ -395,7 +396,7 @@ export const HelpView: React.FC = () => {
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', paddingBottom: '40px' }}>
       {/* Top Header / Banner */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--primary)', margin: 0 }}>
@@ -460,7 +461,7 @@ export const HelpView: React.FC = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(5, 1fr)',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))',
             gap: '14px',
             marginBottom: '24px',
           }}
@@ -498,7 +499,7 @@ export const HelpView: React.FC = () => {
         {/* Support Ticket Form */}
         {showNewTicketForm && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <h2 style={{ fontSize: '1.2rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)', fontFamily: "'Outfit', sans-serif" }}>
                   {t('canvasHelp.submitHeader') || 'Support Ticket'}
@@ -1305,7 +1306,7 @@ export const HelpView: React.FC = () => {
                         </div>
                       )}
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '16px' }}>
                         {/* 1. Solved vs Unsolved */}
                         <div>
                           <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '6px' }}>
@@ -1495,22 +1496,22 @@ export const HelpView: React.FC = () => {
                       {t('canvasHelp.systemBulletins') || 'Announcements'}
                     </span>
                   </div>
-                  {isSystemAdmin && (
+                  {canOpenBroadcastStudio && (
                     <Link
-                      to="/admin/tickets"
+                      to="/admin/broadcast-studio"
                       style={{
                         fontSize: '0.74rem',
                         fontWeight: 600,
-                        color: '#7C3AED',
+                        color: 'var(--primary)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '4px',
                         textDecoration: 'none',
                         fontFamily: "'Outfit', sans-serif",
                       }}
-                      title="Broadcast or manage bulletins in Super Admin console"
+                      title={t('broadcast.openStudio')}
                     >
-                      <span>Broadcast Console</span>
+                      <span>{t('admin.sidebar.broadcastStudio')}</span>
                       <ExternalLink size={12} />
                     </Link>
                   )}
@@ -1556,7 +1557,7 @@ export const HelpView: React.FC = () => {
                                 </span>
                               )}
                             </div>
-                            {isSystemAdmin && (
+                            {ann.can_delete && (
                               <button
                                 onClick={() => handleDeleteAnnouncement(ann.id)}
                                 style={{
@@ -1569,7 +1570,7 @@ export const HelpView: React.FC = () => {
                                   display: 'flex',
                                   alignItems: 'center',
                                 }}
-                                title="Delete bulletin (System Admin only)"
+                                title={t('broadcast.deleteAction')}
                               >
                                 <Trash2 size={13} />
                               </button>

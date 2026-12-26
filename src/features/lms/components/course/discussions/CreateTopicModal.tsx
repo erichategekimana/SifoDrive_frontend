@@ -46,7 +46,9 @@ export const CreateTopicModal: React.FC<CreateTopicModalProps> = ({
           borderRadius: '12px',
           maxWidth: '560px',
           width: '100%',
-          padding: '28px',
+          maxHeight: '88vh',
+          overflowY: 'auto',
+          padding: 'clamp(16px, 4vw, 28px)',
           boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
         }}
         onClick={(e) => e.stopPropagation()}

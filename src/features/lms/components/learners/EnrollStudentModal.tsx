@@ -17,7 +17,7 @@ interface EnrollStudentModalProps {
 export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
   isOpen,
   onClose,
-  cohorts,
+  cohorts: _cohorts,
   tutors,
   onSuccess,
 }) => {
@@ -27,7 +27,6 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
   const [newStudentEmail, setNewStudentEmail] = useState<string>('');
   const [newStudentPassword, setNewStudentPassword] = useState<string>('Student@123');
   const [newStudentRole, setNewStudentRole] = useState<'STUDENT' | 'GUEST'>('STUDENT');
-  const [newStudentCohortId, setNewStudentCohortId] = useState<string>('');
   const [newStudentTutorId, setNewStudentTutorId] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
@@ -53,14 +52,6 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
         role: newStudentRole,
       });
 
-      if (newStudentCohortId && created.id) {
-        try {
-          await adminService.assignStudentsToCohort(newStudentCohortId, [created.id], 'enroll');
-        } catch (cErr) {
-          console.warn('Initial cohort assignment error:', cErr);
-        }
-      }
-
       if (newStudentTutorId && created.id) {
         try {
           await adminService.assignTutorToStudent(created.id, newStudentTutorId);
@@ -69,7 +60,11 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
         }
       }
 
-      success(`Successfully enrolled ${created.full_name || created.first_name} (${created.role}).`);
+      success(
+        newStudentRole === 'STUDENT'
+          ? `Registered ${created.full_name || created.first_name}. Seat reserved pending tuition payment.`
+          : `Successfully registered ${created.full_name || created.first_name} (${created.role}).`
+      );
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -197,7 +192,7 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '12px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
                 Role
@@ -207,42 +202,42 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
                 onChange={(e) => setNewStudentRole(e.target.value as any)}
                 style={{ width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)', color: '#ffffff', fontSize: '0.88rem' }}
               >
-                <option value="STUDENT">Student (Full LMS Access)</option>
-                <option value="GUEST">Guest (Free Materials Only)</option>
+                <option value="STUDENT">Student</option>
+                <option value="GUEST">Guest</option>
               </select>
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                Assign Cohort (Optional)
+                Assign Personal Tutor (Optional)
               </label>
               <select
-                value={newStudentCohortId}
-                onChange={(e) => setNewStudentCohortId(e.target.value)}
+                value={newStudentTutorId}
+                onChange={(e) => setNewStudentTutorId(e.target.value)}
                 style={{ width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)', color: '#ffffff', fontSize: '0.88rem' }}
               >
-                <option value="">-- No Initial Cohort --</option>
-                {cohorts.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name} ({c.code || 'COHORT'})</option>
+                <option value="">-- No Initial Tutor --</option>
+                {tutors.map((t) => (
+                  <option key={t.id} value={t.id}>{t.full_name || 'Tutor'} ({t.phone_number})</option>
                 ))}
               </select>
             </div>
           </div>
 
-          <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-              Assign Personal Tutor (Optional)
-            </label>
-            <select
-              value={newStudentTutorId}
-              onChange={(e) => setNewStudentTutorId(e.target.value)}
-              style={{ width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)', color: '#ffffff', fontSize: '0.88rem' }}
+          {newStudentRole === 'STUDENT' && (
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: 'var(--radius-md)',
+                background: 'rgba(2, 132, 199, 0.1)',
+                border: '1px solid rgba(56, 189, 248, 0.25)',
+                color: 'var(--text-secondary)',
+                fontSize: '0.8rem',
+                lineHeight: 1.45,
+              }}
             >
-              <option value="">-- No Initial Tutor --</option>
-              {tutors.map((t) => (
-                <option key={t.id} value={t.id}>{t.full_name || 'Tutor'} ({t.phone_number})</option>
-              ))}
-            </select>
-          </div>
+              New students start with a seat reservation and must complete tuition payment (or be marked Paid/Conditional in Students) before cohort enrollment unlocks.
+            </div>
+          )}
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px' }}>
             <button type="button" onClick={onClose} className="btn btn-secondary">

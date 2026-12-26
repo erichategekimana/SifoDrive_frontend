@@ -229,12 +229,12 @@ export const GroupsView: React.FC = () => {
     // Initial load
     fetchActiveGroupDetail(routeGroupId);
 
-    // Fast real-time polling every 2.5 seconds
+    // Background polling every 8 seconds while tab is visible (reduces server churn vs 2.5s)
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') {
         fetchActiveGroupDetail(routeGroupId, true);
       }
-    }, 2500);
+    }, 8000);
 
     // Immediate sync on window focus or tab visibility return
     const handleFocusOrVisible = () => {
@@ -321,9 +321,7 @@ export const GroupsView: React.FC = () => {
       setIsQuestionMode(false);
       setTimeout(scrollToBottom, 50);
 
-      // Refresh groups list in background to update latest activity & counts
-      fetchAllGroups();
-      // Silently sync server state
+      // Silently sync server state without flashing the groups list spinner
       fetchActiveGroupDetail(activeGroupDetail.id, true);
     } catch (err: any) {
       toastError(err?.message || 'Failed to send message.');
@@ -555,8 +553,8 @@ export const GroupsView: React.FC = () => {
             style={{
               display: 'flex',
               flexDirection: 'column',
-              height: 'calc(100vh - 220px)',
-              minHeight: '620px',
+              height: 'calc(100vh - 200px)',
+              minHeight: '420px',
               padding: 0,
               overflow: 'hidden',
               border: isDark ? '1px solid #334155' : '1px solid #E2E8F0',
@@ -2071,9 +2069,11 @@ export const GroupsView: React.FC = () => {
             style={{
               width: '100%',
               maxWidth: '520px',
+              maxHeight: '88vh',
+              overflowY: 'auto',
               backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
               borderRadius: '8px',
-              padding: '24px',
+              padding: 'clamp(16px, 4vw, 24px)',
               boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.3)',
               border: isDark ? '1px solid #334155' : '1px solid #E2E8F0',
             }}

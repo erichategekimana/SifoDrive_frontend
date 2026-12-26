@@ -39,8 +39,8 @@ export interface UserDTO {
   termsAccepted?: boolean;
   privacy_accepted?: boolean;
   privacyAccepted?: boolean;
-  enrollment_status?: 'ENROLLED' | 'SEAT_RESERVED' | 'RESERVATION_EXPIRED' | 'UNENROLLED' | 'NOT_APPLICABLE';
-  enrollmentStatus?: 'ENROLLED' | 'SEAT_RESERVED' | 'RESERVATION_EXPIRED' | 'UNENROLLED' | 'NOT_APPLICABLE';
+  enrollment_status?: 'ENROLLED' | 'ENDED' | 'SEAT_RESERVED' | 'RESERVATION_EXPIRED' | 'UNENROLLED' | 'NOT_APPLICABLE';
+  enrollmentStatus?: 'ENROLLED' | 'ENDED' | 'SEAT_RESERVED' | 'RESERVATION_EXPIRED' | 'UNENROLLED' | 'NOT_APPLICABLE';
   tuition_payment_status?: 'UNPAID' | 'CONDITIONAL' | 'PAID' | null;
   tuitionPaymentStatus?: 'UNPAID' | 'CONDITIONAL' | 'PAID' | null;
   tuition_payment_method?: 'MOMO' | 'BANK_TRANSFER' | 'SPONSORED' | null;
@@ -91,7 +91,7 @@ export class User {
   public readonly studentId: string | null;
   public readonly termsAccepted: boolean;
   public readonly privacyAccepted: boolean;
-  public readonly enrollmentStatus: 'ENROLLED' | 'SEAT_RESERVED' | 'RESERVATION_EXPIRED' | 'UNENROLLED' | 'NOT_APPLICABLE';
+  public readonly enrollmentStatus: 'ENROLLED' | 'ENDED' | 'SEAT_RESERVED' | 'RESERVATION_EXPIRED' | 'UNENROLLED' | 'NOT_APPLICABLE';
   public readonly tuitionPaymentStatus: 'UNPAID' | 'CONDITIONAL' | 'PAID' | null;
   public readonly tuitionPaymentMethod: 'MOMO' | 'BANK_TRANSFER' | 'SPONSORED' | null;
   public readonly tuitionPaymentReference: string;
@@ -185,6 +185,33 @@ export class User {
     return this.role === 'STUDENT';
   }
 
+  /**
+   * True when a STUDENT account has not yet satisfied tuition payment
+   * (must see the StudentTuitionGate payment page before accessing learning views).
+   */
+  public isUnpaidStudent(): boolean {
+    if (this.role !== 'STUDENT') return false;
+    if (!this.hasActiveTuition) return true;
+    return ['SEAT_RESERVED', 'RESERVATION_EXPIRED', 'UNENROLLED'].includes(this.enrollmentStatus);
+  }
+
+  public isUpcomingCohortStudent(): boolean {
+    return (
+      this.role === 'STUDENT' &&
+      this.hasActiveTuition &&
+      this.enrollmentStatus === 'ENROLLED' &&
+      this.cohortPhase === 'UPCOMING'
+    );
+  }
+
+  public isEndedCohortStudent(): boolean {
+    return (
+      this.role === 'STUDENT' &&
+      this.hasActiveTuition &&
+      (this.enrollmentStatus === 'ENDED' || this.cohortPhase === 'ENDED')
+    );
+  }
+
   public isTutor(): boolean {
     return this.role === 'TUTOR';
   }
@@ -242,7 +269,7 @@ export class User {
       case 'GUEST': return 'Guest Learner';
       case 'STUDENT': return 'Student';
       case 'TUTOR': return 'Theory Instructor';
-      case 'AGENT': return 'Irembo Agent';
+      case 'AGENT': return 'Sifo Agent';
       case 'TRAINING_ADMIN': return 'Training Administrator';
       case 'BOARD_REVIEWER': return 'Board Reviewer';
       case 'ENTERPRISE_ADMIN': return 'Driving School Director';

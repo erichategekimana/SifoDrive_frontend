@@ -363,13 +363,15 @@ export const PricingPage: React.FC = () => {
   const handleCheckBalance = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setPhoneError(null);
-    const clean = lookupPhone.trim().replace(/\D/g, '');
+    const rawLookup = lookupPhone.trim();
+    const isEmailLookup = rawLookup.includes('@');
+    const clean = isEmailLookup ? rawLookup.toLowerCase() : rawLookup.replace(/\D/g, '');
     if (!clean) {
-      setPhoneError(language === 'rw' ? 'Nyamuneka andika numero ya terefone.' : 'Please enter a phone number to check credits.');
+      setPhoneError(language === 'rw' ? 'Nyamuneka andika numero ya terefone.' : 'Please enter a phone number or email to check credits.');
       return;
     }
 
-    if (clean.length !== 10) {
+    if (!isEmailLookup && clean.length !== 10) {
       setPhoneError(
         language === 'rw'
           ? 'Numero ya terefone igomba kuba igizwe n\'imibare 10 neza (urugero: 0788123456).'
@@ -387,7 +389,7 @@ export const PricingPage: React.FC = () => {
         // Situation 1: Number is not registered at all
         setBalanceStatus('NOT_REGISTERED');
         setIsAccessModalOpen(false);
-      } else if (res.credits <= 0) {
+      } else if (res.credits <= 0 && !res.is_unlimited) {
         // Number has no remaining exams
         setBalanceStatus('IDLE');
         setIsAccessModalOpen(false);
@@ -691,6 +693,8 @@ export const PricingPage: React.FC = () => {
                   alignItems: 'flex-start',
                   gap: '10px',
                   flexWrap: 'wrap',
+                  flex: '1 1 280px',
+                  maxWidth: '440px',
                 }}
               >
                 <div style={{ flex: '1 1 200px', minWidth: 0 }}>
@@ -836,12 +840,14 @@ export const PricingPage: React.FC = () => {
                   const currentDisabled = getDisabledPackageKeys();
                   const isPublicExamPublished = localStorage.getItem('sifo_public_exam_is_published') !== 'false';
                   const source = isPublicExamPublished && packages.length > 0 ? packages : [];
+                  const isAgentOrAdmin = Boolean(user?.isAgent() || user?.isSystemAdmin());
                   const visible = source.filter(
                     (p) =>
                       p.isActive !== false &&
                       (p as any).is_active !== false &&
                       !currentDisabled.has(String(p.key || '').toUpperCase()) &&
-                      p.key !== 'UNLIMITED_PASS'
+                      p.key !== 'UNLIMITED_PASS' &&
+                      (String(p.key || '').toUpperCase() !== 'ENTERPRISE' || isAgentOrAdmin)
                   );
 
                   if (visible.length === 0) {
@@ -1194,6 +1200,8 @@ export const PricingPage: React.FC = () => {
               borderRadius: '24px',
               maxWidth: '480px',
               width: '100%',
+              maxHeight: '90vh',
+              overflowY: 'auto',
               padding: 'clamp(22px, 5vw, 36px) clamp(18px, 4vw, 32px)',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05)',
               position: 'relative',

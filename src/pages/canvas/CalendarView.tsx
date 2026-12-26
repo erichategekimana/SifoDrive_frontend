@@ -77,82 +77,89 @@ export const CalendarView: React.FC = () => {
     return getMonthShort(month);
   }, [month, t]);
 
-  // Fetch real events from Backend (Classes, Quizzes, Activities, Exams)
+  // Fetch real events from Backend in parallel (split month-scoped classes from role-scoped events)
+  const [monthClassEvents, setMonthClassEvents] = useState<CalendarEvent[]>([]);
+  const [staticRoleEvents, setStaticRoleEvents] = useState<CalendarEvent[]>([]);
+
+  const mapClassesToEvents = (classes: any[]): CalendarEvent[] => {
+    const out: CalendarEvent[] = [];
+    classes.forEach((c) => {
+      if (String(c.status || '').toUpperCase() === 'CANCELLED') return;
+      const rawDate = c.scheduledDate || (c as any).scheduled_date || (c as any).scheduled_at;
+      if (!rawDate) return;
+      const dateStr = rawDate.split('T')[0];
+      const parts = dateStr.split('-');
+      const dayNum = parseInt(parts[2], 10);
+      const realCohortName =
+        c.cohortId && c.cohortName && c.cohortName !== 'All Enrolled Students'
+          ? c.cohortName
+          : undefined;
+      out.push({
+        id: `live-${c.id}`,
+        dateStr,
+        day: isNaN(dayNum) ? 1 : dayNum,
+        time: c.getFormattedTimeRange() || `${c.startTime?.slice(0, 5)} - ${c.endTime?.slice(0, 5)}`,
+        title: c.title,
+        category: 'LIVE_CLASS',
+        cohortName: realCohortName,
+        isPlatformWide: !realCohortName,
+        courseCode: realCohortName || t('studentPortal.calendar.classes'),
+        courseTag: t('studentPortal.calendar.classes'),
+        meetLink: c.googleMeetUrl || undefined,
+        description: c.topic || '',
+      });
+    });
+    return out;
+  };
+
+  // Month-scoped live classes (runs only when user changes month)
+  useEffect(() => {
+    let isMounted = true;
+    const activeMonthParam = `${year}-${String(month + 1).padStart(2, '0')}`;
+    LiveClassService.getInstance()
+      .getClasses({ month: activeMonthParam })
+      .then((monthClasses) => {
+        if (isMounted) setMonthClassEvents(mapClassesToEvents(monthClasses || []));
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, [year, month]);
+
+  // Role-scoped events (fetched ONCE in parallel, not re-fetched on month prev/next)
   useEffect(() => {
     let isMounted = true;
     const isTutorRole = user?.role === 'TUTOR';
     const isAdminRole = user?.role === 'SYSTEM_ADMIN' || user?.role === 'TRAINING_ADMIN';
 
-    const fetchEvents = async () => {
+    const fetchStaticEvents = async () => {
       try {
         const eventsList: CalendarEvent[] = [];
         const http = HttpClient.getInstance();
 
-        // 1. Fetch live classes for active month + upcoming (non-cancelled)
-        const activeMonthParam = `${year}-${String(month + 1).padStart(2, '0')}`;
-        const [monthClasses, upcomingClasses] = await Promise.all([
-          LiveClassService.getInstance().getClasses({ month: activeMonthParam }).catch(() => []),
-          LiveClassService.getInstance().getClasses({ upcoming: true }).catch(() => []),
-        ]);
-        const classesMap = new Map<string, any>();
-        [...(monthClasses || []), ...(upcomingClasses || [])].forEach((c) => {
-          if (c?.id) classesMap.set(String(c.id), c);
-        });
-        const classes = Array.from(classesMap.values());
-        if (classes.length > 0) {
-          classes.forEach((c) => {
-            if (String(c.status || '').toUpperCase() === 'CANCELLED') return;
-            const rawDate = c.scheduledDate || (c as any).scheduled_date || (c as any).scheduled_at;
-            if (rawDate) {
-              const dateStr = rawDate.split('T')[0];
-              const parts = dateStr.split('-');
-              const dayNum = parseInt(parts[2], 10);
-              // Only attach a real cohort name — ignore generic 'All Enrolled Students' fallback
-              const realCohortName =
-                c.cohortId && c.cohortName && c.cohortName !== 'All Enrolled Students'
-                  ? c.cohortName
-                  : undefined;
-              eventsList.push({
-                id: `live-${c.id}`,
-                dateStr,
-                day: isNaN(dayNum) ? 1 : dayNum,
-                time: c.getFormattedTimeRange() || `${c.startTime?.slice(0, 5)} - ${c.endTime?.slice(0, 5)}`,
-                title: c.title,
-                category: 'LIVE_CLASS',
-                cohortName: realCohortName,
-                isPlatformWide: !realCohortName,
-                courseCode: realCohortName || t('studentPortal.calendar.classes'),
-                courseTag: t('studentPortal.calendar.classes'),
-                meetLink: c.googleMeetUrl || undefined,
-                description: c.topic || '',
-              });
-            }
-          });
-        }
-
         if (isTutorRole) {
-          // Load ALL assigned cohorts so the Cohort filter dropdown always shows every assigned cohort
-          const assignedCohorts = await TutorLmsService.getInstance()
-            .getTutorCohorts()
-            .catch(() => []);
-          if (isMounted) {
-            const todayIso = toLocalDateKey(new Date());
-            setTutorCohorts(
-              assignedCohorts
-                .filter((c: any) => Boolean(c?.name))
-                .map((c: any) => ({
-                  name: c.name,
-                  isEnded:
-                    String(c.status || '').toLowerCase() === 'ended' ||
-                    Boolean(c.end_date && String(c.end_date).slice(0, 10) < todayIso),
-                }))
-            );
-          }
+          const [upcomingClasses, assignedCohorts, deadlines] = await Promise.all([
+            LiveClassService.getInstance().getClasses({ upcoming: true }).catch(() => []),
+            TutorLmsService.getInstance().getTutorCohorts().catch(() => []),
+            TutorLmsService.getInstance().getTutorDeadlines().catch(() => []),
+          ]);
 
-          // 2 & 3 (Tutor): Fetch real cohort-scoped activities & cohort-scheduled quizzes (with extensions)
-          const deadlines = await TutorLmsService.getInstance()
-            .getTutorDeadlines()
-            .catch(() => []);
+          if (!isMounted) return;
+          eventsList.push(...mapClassesToEvents(upcomingClasses || []));
+
+          const todayIso = toLocalDateKey(new Date());
+          setTutorCohorts(
+            assignedCohorts
+              .filter((c: any) => Boolean(c?.name))
+              .map((c: any) => ({
+                name: c.name,
+                isEnded:
+                  String(c.status || '').toLowerCase() === 'ended' ||
+                  Boolean(c.end_date && String(c.end_date).slice(0, 10) < todayIso),
+              }))
+          );
+
           deadlines.forEach((item: any) => {
             const targetDate = item.extended_deadline || item.due_date;
             if (!targetDate) return;
@@ -175,66 +182,67 @@ export const CalendarView: React.FC = () => {
             });
           });
         } else {
-          // 2. Fetch student cohort activities / assignments
-          const actRes: any = await http.get('/api/v1/lms/cohorts/activities/').catch(() => null);
-          const activities = Array.isArray(actRes?.data) ? actRes.data : Array.isArray(actRes) ? actRes : [];
-          if (activities.length > 0) {
-            activities.forEach((act: any) => {
-              const targetDate = act.due_date || act.open_date;
-              if (targetDate) {
-                const d = new Date(targetDate);
-                if (isNaN(d.getTime())) return;
-                const dateStr = toLocalDateKey(d);
-                eventsList.push({
-                  id: `act-${act.id}`,
-                  dateStr,
-                  day: d.getDate(),
-                  time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                  title: act.title,
-                  category: 'ACTIVITY',
-                  cohortName: act.cohort_name || undefined,
-                  courseTitle: act.course_title || undefined,
-                  courseCode: act.course_title || act.cohort_name || 'Activity',
-                  courseTag: 'Activity',
-                  description: act.description || 'Submission due date for graded assignment.',
-                });
-              }
-            });
-          }
+          const [upcomingClasses, activities, quizRes, examRes] = await Promise.all([
+            LiveClassService.getInstance().getClasses({ upcoming: true }).catch(() => []),
+            TutorLmsService.getInstance().getStudentCohortActivities().catch(() => []),
+            http.get('/api/v1/lms/quizzes/').catch(() => null),
+            isAdminRole ? http.get('/api/v1/examinations/admin/sessions/').catch(() => null) : Promise.resolve(null),
+          ]);
 
-          // 3. Fetch student/admin quizzes
-          const quizRes: any = await http.get('/api/v1/lms/quizzes/').catch(() => null);
-          const quizzes = Array.isArray(quizRes?.data) ? quizRes.data : Array.isArray(quizRes) ? quizRes : [];
-          if (quizzes.length > 0) {
-            quizzes.forEach((q: any) => {
-              const targetDate = q.deadline || q.closing_date || q.open_date;
-              if (targetDate) {
-                const d = new Date(targetDate);
-                if (isNaN(d.getTime())) return;
-                const dateStr = toLocalDateKey(d);
-                eventsList.push({
-                  id: `quiz-${q.id}`,
-                  dateStr,
-                  day: d.getDate(),
-                  time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                  title: q.title,
-                  category: q.is_final_exam ? 'EXAM' : 'QUIZ',
-                  courseTitle: q.course_title || undefined,
-                  courseCode: q.course_title || 'Quiz',
-                  courseTag: q.is_final_exam ? 'Exam' : 'Quiz',
-                  description: q.description || 'Cohort assessment and knowledge evaluation.',
-                });
-              }
-            });
-          }
-        }
+          if (!isMounted) return;
+          eventsList.push(...mapClassesToEvents(upcomingClasses || []));
 
-        // 4. Fetch scheduled exam sessions (admin only)
-        const examRes: any = isAdminRole
-          ? await http.get('/api/v1/examinations/admin/sessions/').catch(() => null)
-          : null;
-        const examsData = examRes?.data?.results || (Array.isArray(examRes?.data) ? examRes.data : Array.isArray(examRes) ? examRes : []);
-        if (examsData.length > 0) {
+          (Array.isArray(activities) ? activities : []).forEach((act: any) => {
+            const targetDate = act.due_date || act.open_date;
+            if (targetDate) {
+              const d = new Date(targetDate);
+              if (isNaN(d.getTime())) return;
+              const dateStr = toLocalDateKey(d);
+              eventsList.push({
+                id: `act-${act.id}`,
+                dateStr,
+                day: d.getDate(),
+                time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                title: act.title,
+                category: 'ACTIVITY',
+                cohortName: act.cohort_name || undefined,
+                courseTitle: act.course_title || undefined,
+                courseCode: act.course_title || act.cohort_name || 'Activity',
+                courseTag: 'Activity',
+                description: act.description || 'Submission due date for graded assignment.',
+              });
+            }
+          });
+
+          const quizzes = Array.isArray((quizRes as any)?.data)
+            ? (quizRes as any).data
+            : Array.isArray(quizRes)
+            ? quizRes
+            : [];
+          quizzes.forEach((q: any) => {
+            const targetDate = q.deadline || q.closing_date || q.open_date;
+            if (targetDate) {
+              const d = new Date(targetDate);
+              if (isNaN(d.getTime())) return;
+              const dateStr = toLocalDateKey(d);
+              eventsList.push({
+                id: `quiz-${q.id}`,
+                dateStr,
+                day: d.getDate(),
+                time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                title: q.title,
+                category: q.is_final_exam ? 'EXAM' : 'QUIZ',
+                courseTitle: q.course_title || undefined,
+                courseCode: q.course_title || 'Quiz',
+                courseTag: q.is_final_exam ? 'Exam' : 'Quiz',
+                description: q.description || 'Cohort assessment and knowledge evaluation.',
+              });
+            }
+          });
+
+          const examsData =
+            (examRes as any)?.data?.results ||
+            (Array.isArray((examRes as any)?.data) ? (examRes as any).data : Array.isArray(examRes) ? examRes : []);
           examsData.forEach((ex: any) => {
             const targetDate = ex.started_at || ex.submitted_at || ex.created_at;
             if (targetDate) {
@@ -258,18 +266,26 @@ export const CalendarView: React.FC = () => {
         }
 
         if (isMounted) {
-          setDynamicEvents(eventsList);
+          setStaticRoleEvents(eventsList);
         }
       } catch (err) {
         console.warn('Could not load dynamic calendar events:', err);
       }
     };
 
-    fetchEvents();
+    fetchStaticEvents();
     return () => {
       isMounted = false;
     };
-  }, [user?.role, year, month]);
+  }, [user?.role]);
+
+  // Merge month-scoped classes with role-scoped events (deduplicated by event ID)
+  useEffect(() => {
+    const merged = new Map<string, CalendarEvent>();
+    staticRoleEvents.forEach((ev) => merged.set(ev.id, ev));
+    monthClassEvents.forEach((ev) => merged.set(ev.id, ev));
+    setDynamicEvents(Array.from(merged.values()));
+  }, [monthClassEvents, staticRoleEvents]);
 
   // Real backend events from LiveClassService and Cohort Activities
   const allEvents = useMemo(() => {
@@ -734,7 +750,7 @@ export const CalendarView: React.FC = () => {
                 borderRadius: '20px',
                 border: isDark ? '1px solid #334155' : '1px solid #E2E8F0',
                 boxShadow: '0 4px 20px rgba(0, 0, 0, 0.04)',
-                padding: '24px',
+                padding: 'clamp(14px, 3vw, 24px)',
                 boxSizing: 'border-box',
               }}
             >
@@ -744,6 +760,8 @@ export const CalendarView: React.FC = () => {
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '10px 14px',
                   marginBottom: '20px',
                 }}
               >
@@ -804,7 +822,9 @@ export const CalendarView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Day of Week Row: Sun, Mon, Tue, Wed, Thu, Fri, Sat */}
+              {/* Day of Week Row + Month Grid (horizontally scrollable on mobile via canvas-calendar-month-inner) */}
+              <div className="canvas-calendar-month-wrap">
+              <div className="canvas-calendar-month-inner">
               <div
                 style={{
                   display: 'grid',
@@ -1016,6 +1036,8 @@ export const CalendarView: React.FC = () => {
                   );
                 })}
               </div>
+              </div>
+              </div>
             </div>
           ) : viewMode === 'week' ? (
             /* Week View: 7 columns for active week */
@@ -1053,7 +1075,9 @@ export const CalendarView: React.FC = () => {
                   ))}
                 </select>
               </div>
+              <div className="canvas-calendar-month-wrap">
               <div
+                className="canvas-calendar-month-inner"
                 style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
@@ -1120,6 +1144,7 @@ export const CalendarView: React.FC = () => {
                     </div>
                   );
                 })}
+              </div>
               </div>
             </div>
           ) : viewMode === 'day' ? (
@@ -1876,9 +1901,11 @@ export const CalendarView: React.FC = () => {
               borderRadius: '20px',
               border: isDark ? '1px solid #334155' : '1px solid #E2E8F0',
               boxShadow: '0 20px 40px rgba(0, 0, 0, 0.16)',
-              padding: '28px',
+              padding: 'clamp(18px, 4vw, 28px)',
               maxWidth: '480px',
               width: '100%',
+              maxHeight: '88vh',
+              overflowY: 'auto',
               position: 'relative',
               animation: 'fadeIn 0.15s ease',
             }}

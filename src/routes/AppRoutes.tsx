@@ -2,22 +2,24 @@ import React, { Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from './ProtectedRoute';
 import { SystemAdminRoute } from './SystemAdminRoute';
-import { AppLayout } from '../components/layout/AppLayout';
-import { AdminLayout } from '../components/admin/AdminLayout';
 import { PublicRouteGuard } from './PublicRouteGuard';
 import { RouteLoadingFallback } from '../components/common/RouteLoadingFallback';
 import { lazyLoad } from './lazyLoad';
 
-// ── Core Public Navbar & Auth Pages (Eagerly loaded for 0ms instant tab switching) ──
+// ── Entry-critical pages kept eager; other public pages & portal shells lazy-loaded ──
 import { LandingPage } from '../pages/public/LandingPage';
 import { LoginPage } from '../pages/public/LoginPage';
-import { ForgotPasswordPage } from '../pages/public/ForgotPasswordPage';
-import { RegisterPage } from '../pages/public/RegisterPage';
-import { ServiceConciergePage } from '../pages/public/ServiceConciergePage';
-import { SchoolProgramPage } from '../pages/public/SchoolProgramPage';
-import { PartnerWithUsPage } from '../pages/public/PartnerWithUsPage';
-import { ContactPage } from '../pages/public/ContactPage';
-import { PricingPage } from '../pages/public/PricingPage';
+
+const AppLayout = lazyLoad(() => import('../components/layout/AppLayout'), 'AppLayout');
+const AdminLayout = lazyLoad(() => import('../components/admin/AdminLayout'), 'AdminLayout');
+
+const ForgotPasswordPage = lazyLoad(() => import('../pages/public/ForgotPasswordPage'), 'ForgotPasswordPage');
+const RegisterPage = lazyLoad(() => import('../pages/public/RegisterPage'), 'RegisterPage');
+const ServiceConciergePage = lazyLoad(() => import('../pages/public/ServiceConciergePage'), 'ServiceConciergePage');
+const SchoolProgramPage = lazyLoad(() => import('../pages/public/SchoolProgramPage'), 'SchoolProgramPage');
+const PartnerWithUsPage = lazyLoad(() => import('../pages/public/PartnerWithUsPage'), 'PartnerWithUsPage');
+const ContactPage = lazyLoad(() => import('../pages/public/ContactPage'), 'ContactPage');
+const PricingPage = lazyLoad(() => import('../pages/public/PricingPage'), 'PricingPage');
 
 // ── Secondary Public & Exam Pages (Loaded on demand) ──
 const NewsroomPage = lazyLoad(() => import('../pages/public/NewsroomPage'), 'NewsroomPage');

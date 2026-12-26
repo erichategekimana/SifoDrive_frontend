@@ -274,13 +274,15 @@ export const LessonViewPage: React.FC<LessonViewPageProps> = ({
                   textAlign: 'center',
                 }}
               >
-                {lesson.videoUrl.includes('youtube.com') || lesson.videoUrl.includes('youtu.be') ? (
+                {toYouTubeEmbed(lesson.videoUrl) ? (
                   <iframe
                     title={lesson.title}
-                    src={toYouTubeEmbed(lesson.videoUrl) || lesson.videoUrl}
+                    src={toYouTubeEmbed(lesson.videoUrl)!}
                     style={{ width: '100%', height: '400px', border: 'none', borderRadius: '4px' }}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
+                    sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+                    referrerPolicy="strict-origin-when-cross-origin"
                   />
                 ) : (
                   <video controls style={{ width: '100%', maxHeight: '440px', borderRadius: '4px' }} src={lesson.videoUrl}>

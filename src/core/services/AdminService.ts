@@ -1,5 +1,6 @@
 import { ApiEndpoints } from '../api/ApiEndpoints';
 import { HttpClient } from '../api/HttpClient';
+import { ResponseCache } from '../api/ResponseCache';
 import { LocalStorageService } from '../storage/LocalStorageService';
 import { Logger } from '../utils/Logger';
 import type { CohortActivityItem } from './TutorLmsService';
@@ -429,6 +430,9 @@ export interface ExamPackageItem {
   max_exams?: number;
   default_exams?: number;
   price_per_exam_rwf?: number;
+  weekly_price_rwf?: number;
+  monthly_price_rwf?: number;
+  annual_price_rwf?: number;
   is_active?: boolean;
   isActive?: boolean;
 }
@@ -444,6 +448,13 @@ export interface ExamCreditBalance {
   full_name?: string;
   candidate_name?: string;
   is_authorized?: boolean;
+  is_enterprise?: boolean;
+  is_unlimited?: boolean;
+  enterprise_name?: string;
+  membership_expires_at?: string;
+  membership_duration?: string;
+  issued_by_agent?: boolean;
+  session_ttl_seconds?: number;
 }
 
 
@@ -515,6 +526,8 @@ export interface SMSLogItem {
   sender_id?: string;
   provider?: string;
   provider_message_id?: string;
+  source_app?: string;
+  external_reference?: string;
   retry_count?: number;
   error_message?: string;
   provider_response?: any;
@@ -523,13 +536,37 @@ export interface SMSLogItem {
   created_at: string;
 }
 
+export interface SMSApiClientItem {
+  id: string;
+  name: string;
+  app_slug: string;
+  description?: string;
+  key_prefix: string;
+  sender_id_override?: string;
+  daily_limit: number;
+  rate_limit_per_minute: number;
+  allow_single_sms: boolean;
+  allow_template_sms: boolean;
+  allowed_ips?: string;
+  is_active: boolean;
+  last_used_at?: string | null;
+  total_sent_count: number;
+  sent_today: number;
+  created_at: string;
+  updated_at?: string;
+  api_key?: string;
+}
+
 export interface GatewayStatusItem {
   connected: boolean;
+  token_configured?: boolean;
   provider: string;
   endpoint: string;
+  send_endpoint?: string;
   sender_id?: string;
   recent_outbound_count?: number;
   status_code?: number;
+  warning?: string | null;
   error?: string;
   message?: string;
 }
@@ -546,7 +583,10 @@ export interface SMSTemplateItem {
   language?: string;
   notification_type?: string;
   description?: string;
+  is_active?: boolean;
   variables?: string[];
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface AuditLogItem {
@@ -619,12 +659,22 @@ export interface StaffUserItem {
   updated_at: string;
 }
 
+export interface CommissionTierRule {
+  key: string;
+  label: string;
+  min_qty?: number;
+  max_qty?: number;
+  duration?: string;
+  commission_rwf: number;
+}
+
 export interface ServiceCommissionConfigItem {
   id: string;
   service_type: string;
   service_name: string;
   default_client_price_rwf: number;
   commission_fee_rwf: number;
+  commission_tiers?: CommissionTierRule[];
   is_active: boolean;
   notes?: string;
   updated_at?: string;
@@ -680,25 +730,27 @@ export class AdminService {
   }
 
   public async getDashboardStats(): Promise<AdminDashboardStats> {
-    logger.debug('Fetching admin dashboard platform metrics');
-    try {
-      return await this.http.get<AdminDashboardStats>(ApiEndpoints.ADMIN.STATS);
-    } catch {
-      const [usersRes, studentsRes, bookingsRes, coursesRes] = await Promise.allSettled([
-        this.getUsers({ page: 1 }),
-        this.getUsers({ role: 'STUDENT', page: 1 }),
-        this.getBookingOrders(),
-        this.getCourses(),
-      ]);
+    return ResponseCache.getInstance().getOrFetch('admin:dashboard-stats', async () => {
+      logger.debug('Fetching admin dashboard platform metrics');
+      try {
+        return await this.http.get<AdminDashboardStats>(ApiEndpoints.ADMIN.STATS);
+      } catch {
+        const [usersRes, studentsRes, bookingsRes, coursesRes] = await Promise.allSettled([
+          this.getUsers({ page: 1 }),
+          this.getUsers({ role: 'STUDENT', page: 1 }),
+          this.getBookingOrders(),
+          this.getCourses(),
+        ]);
 
-      return {
-        total_registered_users: usersRes.status === 'fulfilled' ? usersRes.value.count : 0,
-        total_booking_orders: bookingsRes.status === 'fulfilled' ? bookingsRes.value.count : 0,
-        enrolled_students: studentsRes.status === 'fulfilled' ? studentsRes.value.count : 0,
-        total_graduated_students: 0,
-        lms_courses: coursesRes.status === 'fulfilled' ? coursesRes.value.length : 0,
-      };
-    }
+        return {
+          total_registered_users: usersRes.status === 'fulfilled' ? usersRes.value.count : 0,
+          total_booking_orders: bookingsRes.status === 'fulfilled' ? bookingsRes.value.count : 0,
+          enrolled_students: studentsRes.status === 'fulfilled' ? studentsRes.value.count : 0,
+          total_graduated_students: 0,
+          lms_courses: coursesRes.status === 'fulfilled' ? coursesRes.value.length : 0,
+        };
+      }
+    }, 30_000);
   }
 
   // -------------------------------------------------------------------------
@@ -772,11 +824,13 @@ export class AdminService {
   // 2. LMS Studio (Curricula, Courses, Road Signs, Questions)
   // -------------------------------------------------------------------------
   public async getCurricula(): Promise<CurriculumItem[]> {
-    logger.debug('Fetching curricula');
-    const res = await this.http.get<any>(ApiEndpoints.ADMIN.CURRICULA);
-    if (Array.isArray(res)) return res;
-    if (res && Array.isArray(res.results)) return res.results;
-    return [];
+    return ResponseCache.getInstance().getOrFetch('admin:curricula', async () => {
+      logger.debug('Fetching curricula');
+      const res = await this.http.get<any>(ApiEndpoints.ADMIN.CURRICULA);
+      if (Array.isArray(res)) return res;
+      if (res && Array.isArray(res.results)) return res.results;
+      return [];
+    }, 45_000);
   }
 
   public async createCurriculum(payload: {
@@ -788,7 +842,9 @@ export class AdminService {
     sort_order?: number;
   }): Promise<CurriculumItem> {
     logger.info(`Creating curriculum: ${payload.title}`);
-    return this.http.post(ApiEndpoints.ADMIN.CURRICULUM_CREATE, payload);
+    const res = await this.http.post<CurriculumItem>(ApiEndpoints.ADMIN.CURRICULUM_CREATE, payload);
+    ResponseCache.getInstance().invalidate('admin:curricula');
+    return res;
   }
 
   public async updateCurriculum(
@@ -803,19 +859,28 @@ export class AdminService {
     }>
   ): Promise<CurriculumItem> {
     logger.info(`Updating curriculum ${id}`);
-    return this.http.patch(ApiEndpoints.ADMIN.CURRICULUM_UPDATE(id), payload);
+    const res = await this.http.patch<CurriculumItem>(ApiEndpoints.ADMIN.CURRICULUM_UPDATE(id), payload);
+    ResponseCache.getInstance().invalidate('admin:curricula');
+    return res;
   }
 
   public async deleteCurriculum(id: string): Promise<void> {
-    return this.http.delete(ApiEndpoints.ADMIN.CURRICULUM_DELETE(id));
+    await this.http.delete(ApiEndpoints.ADMIN.CURRICULUM_DELETE(id));
+    ResponseCache.getInstance().invalidate('admin:curricula');
   }
 
   public async publishCurriculum(id: string): Promise<any> {
-    return this.http.post(ApiEndpoints.ADMIN.CURRICULUM_PUBLISH(id), {});
+    const res = await this.http.post(ApiEndpoints.ADMIN.CURRICULUM_PUBLISH(id), {});
+    ResponseCache.getInstance().invalidate('admin:curricula');
+    ResponseCache.getInstance().invalidate('admin:courses');
+    return res;
   }
 
   public async unpublishCurriculum(id: string): Promise<any> {
-    return this.http.post(ApiEndpoints.ADMIN.CURRICULUM_UNPUBLISH(id), {});
+    const res = await this.http.post(ApiEndpoints.ADMIN.CURRICULUM_UNPUBLISH(id), {});
+    ResponseCache.getInstance().invalidate('admin:curricula');
+    ResponseCache.getInstance().invalidate('admin:courses');
+    return res;
   }
 
   public async getCurriculumCourses(id: string): Promise<any[]> {
@@ -826,14 +891,16 @@ export class AdminService {
   }
 
   public async getCourses(curriculumId?: string): Promise<any[]> {
-    logger.debug('Fetching courses for LMS studio');
-    const url = curriculumId
-      ? `${ApiEndpoints.ADMIN.COURSES}?curriculum=${encodeURIComponent(curriculumId)}`
-      : ApiEndpoints.ADMIN.COURSES;
-    const res = await this.http.get<any>(url);
-    if (Array.isArray(res)) return res;
-    if (res && Array.isArray(res.results)) return res.results;
-    return [];
+    return ResponseCache.getInstance().getOrFetch(`admin:courses:${curriculumId || 'all'}`, async () => {
+      logger.debug('Fetching courses for LMS studio');
+      const url = curriculumId
+        ? `${ApiEndpoints.ADMIN.COURSES}?curriculum=${encodeURIComponent(curriculumId)}`
+        : ApiEndpoints.ADMIN.COURSES;
+      const res = await this.http.get<any>(url);
+      if (Array.isArray(res)) return res;
+      if (res && Array.isArray(res.results)) return res.results;
+      return [];
+    }, 45_000);
   }
 
   public async createCourse(payload: {
@@ -849,10 +916,13 @@ export class AdminService {
     is_published?: boolean;
   }): Promise<any> {
     logger.info(`Creating course: ${payload.title}`);
-    return this.http.post(ApiEndpoints.ADMIN.COURSE_CREATE, {
+    const res = await this.http.post(ApiEndpoints.ADMIN.COURSE_CREATE, {
       ...payload,
       title_kinyarwanda: payload.title_kinyarwanda || payload.title_rw,
     });
+    ResponseCache.getInstance().invalidate('admin:courses');
+    ResponseCache.getInstance().invalidate('lms:courses');
+    return res;
   }
 
   public async updateCourse(
@@ -997,18 +1067,23 @@ export class AdminService {
     const query = new URLSearchParams();
     if (params?.category) query.set('category', params.category);
     query.set('page_size', String(params?.page_size || 500));
-    const url = `${ApiEndpoints.ADMIN.QUESTIONS}?${query.toString()}`;
-    const res = await this.http.get<any>(url);
-    return Array.isArray(res) ? res : res?.results || [];
+    const qs = query.toString();
+    return ResponseCache.getInstance().getOrFetch(`admin:questions:${qs}`, async () => {
+      const url = `${ApiEndpoints.ADMIN.QUESTIONS}?${qs}`;
+      const res = await this.http.get<any>(url);
+      return Array.isArray(res) ? res : res?.results || [];
+    }, 45_000);
   }
 
   public async createQuestion(payload: any): Promise<any> {
     const storedUser = this.storage.getItem<any>('sifo_user');
     const authorId = storedUser?.id;
-    return this.http.post(ApiEndpoints.ADMIN.QUESTION_CREATE, {
+    const res = await this.http.post(ApiEndpoints.ADMIN.QUESTION_CREATE, {
       ...payload,
       ...(authorId ? { created_by: authorId } : {}),
     });
+    ResponseCache.getInstance().invalidate('admin:questions:');
+    return res;
   }
 
   // -------------------------------------------------------------------------
@@ -1024,55 +1099,59 @@ export class AdminService {
     search?: string;
     cohort?: string;
   }): Promise<QuizItem[]> {
-    try {
-      const query = new URLSearchParams();
-      if (params?.course) query.set('course', params.course);
-      if (params?.module) query.set('module', params.module);
-      if (params?.status) query.set('status', params.status);
-      if (params?.search) query.set('search', params.search);
-      if (params?.cohort) query.set('cohort', params.cohort);
-      const url = `${ApiEndpoints.LMS.QUIZZES}${query.toString() ? `?${query.toString()}` : ''}`;
-      const res = await this.http.get<any>(url);
-      let list: QuizItem[] = [];
-      if (Array.isArray(res)) list = res;
-      else if (res?.data && Array.isArray(res.data)) list = res.data;
-      else if (res?.results && Array.isArray(res.results)) list = res.results;
+    const query = new URLSearchParams();
+    if (params?.course) query.set('course', params.course);
+    if (params?.module) query.set('module', params.module);
+    if (params?.status) query.set('status', params.status);
+    if (params?.search) query.set('search', params.search);
+    if (params?.cohort) query.set('cohort', params.cohort);
+    const qs = query.toString();
 
-      if (res !== undefined && res !== null) {
-        const formatted = list.map((item) => {
-          const authorName = item.created_by_detail?.full_name || (item as any).created_by_name || 'Eric Hategekimana';
-          return {
-            ...item,
-            created_by_detail: {
-              id: item.created_by || item.created_by_detail?.id || 'admin-1',
-              phone_number: item.created_by_detail?.phone_number || '+250788111222',
-              first_name: item.created_by_detail?.first_name || authorName.split(' ')[0] || 'Eric',
-              last_name: item.created_by_detail?.last_name || authorName.split(' ').slice(1).join(' ') || 'Hategekimana',
-              full_name: authorName,
-              role: item.created_by_detail?.role || (item as any).created_by_role || 'TRAINING_ADMIN',
-            },
-          };
-        });
-        this.fallbackQuizzes = formatted;
-        return formatted;
-      }
-    } catch (err) {
-      logger.warn('Failed to fetch quizzes from backend:', err);
-    }
+    return ResponseCache.getInstance().getOrFetch(`admin:quizzes:${qs || 'all'}`, async () => {
+      try {
+        const url = `${ApiEndpoints.LMS.QUIZZES}${qs ? `?${qs}` : ''}`;
+        const res = await this.http.get<any>(url);
+        let list: QuizItem[] = [];
+        if (Array.isArray(res)) list = res;
+        else if (res?.data && Array.isArray(res.data)) list = res.data;
+        else if (res?.results && Array.isArray(res.results)) list = res.results;
 
-    return this.fallbackQuizzes.filter((q) => {
-      if (params?.course && String(q.course) !== String(params.course)) return false;
-      if (params?.module && String(q.module) !== String(params.module)) return false;
-      if (params?.status && q.status.toLowerCase() !== params.status.toLowerCase()) return false;
-      if (params?.search) {
-        const s = params.search.toLowerCase();
-        return (
-          q.title.toLowerCase().includes(s) ||
-          (q.title_kinyarwanda && q.title_kinyarwanda.toLowerCase().includes(s))
-        );
+        if (res !== undefined && res !== null) {
+          const formatted = list.map((item) => {
+            const authorName = item.created_by_detail?.full_name || (item as any).created_by_name || 'Eric Hategekimana';
+            return {
+              ...item,
+              created_by_detail: {
+                id: item.created_by || item.created_by_detail?.id || 'admin-1',
+                phone_number: item.created_by_detail?.phone_number || '+250788111222',
+                first_name: item.created_by_detail?.first_name || authorName.split(' ')[0] || 'Eric',
+                last_name: item.created_by_detail?.last_name || authorName.split(' ').slice(1).join(' ') || 'Hategekimana',
+                full_name: authorName,
+                role: item.created_by_detail?.role || (item as any).created_by_role || 'TRAINING_ADMIN',
+              },
+            };
+          });
+          this.fallbackQuizzes = formatted;
+          return formatted;
+        }
+      } catch (err) {
+        logger.warn('Failed to fetch quizzes from backend:', err);
       }
-      return true;
-    });
+
+      return this.fallbackQuizzes.filter((q) => {
+        if (params?.course && String(q.course) !== String(params.course)) return false;
+        if (params?.module && String(q.module) !== String(params.module)) return false;
+        if (params?.status && q.status.toLowerCase() !== params.status.toLowerCase()) return false;
+        if (params?.search) {
+          const s = params.search.toLowerCase();
+          return (
+            q.title.toLowerCase().includes(s) ||
+            (q.title_kinyarwanda && q.title_kinyarwanda.toLowerCase().includes(s))
+          );
+        }
+        return true;
+      });
+    }, 30_000);
   }
 
   public async getQuizDetail(id: string): Promise<QuizItem> {
@@ -1150,6 +1229,7 @@ export class AdminService {
       if (res?.id || res?.data?.id) {
         const item = res?.data || res;
         this.fallbackQuizzes = this.fallbackQuizzes.map((q) => (q.id === id ? item : q));
+        ResponseCache.getInstance().invalidate('admin:quizzes');
         return item;
       }
     } catch (err) {
@@ -1163,6 +1243,7 @@ export class AdminService {
     try {
       await this.http.delete(ApiEndpoints.LMS.QUIZ_DETAIL(id));
       this.fallbackQuizzes = this.fallbackQuizzes.filter((q) => q.id !== id);
+      ResponseCache.getInstance().invalidate('admin:quizzes');
     } catch (err) {
       logger.error('Backend deleteQuiz failed:', err);
       throw err;
@@ -1175,6 +1256,7 @@ export class AdminService {
       if (res?.id || res?.data?.id) {
         const item = res?.data || res;
         this.fallbackQuizzes = this.fallbackQuizzes.map((q) => (q.id === id ? item : q));
+        ResponseCache.getInstance().invalidate('admin:quizzes');
         return item;
       }
     } catch (err) {
@@ -1236,6 +1318,7 @@ export class AdminService {
       }
 
       const res = await this.http.post<any>(ApiEndpoints.LMS.QUIZ_SUBMIT(quizId), formData);
+      ResponseCache.getInstance().invalidate('admin:quizzes');
       return res?.data || res;
     } catch (err) {
       logger.error('Failed to submit quiz to backend:', err);
@@ -1245,7 +1328,9 @@ export class AdminService {
 
   public async publishQuizGrades(quizId: string, cohortId?: string): Promise<any> {
     const url = `${ApiEndpoints.LMS.QUIZZES}${quizId}/publish-grades/`;
-    return await this.http.post(url, { cohort_id: cohortId });
+    const res = await this.http.post(url, { cohort_id: cohortId });
+    ResponseCache.getInstance().invalidate('admin:quizzes');
+    return res;
   }
 
   public async getQuizSubmissions(quizId: string, isFlagged?: boolean, cohortId?: string): Promise<QuizSubmissionItem[]> {
@@ -1281,6 +1366,7 @@ export class AdminService {
   ): Promise<QuizSubmissionItem> {
     const url = ApiEndpoints.LMS.QUIZ_GRADE_SUBMISSION(quizId, submissionId);
     const res = await this.http.post<any>(url, payload);
+    ResponseCache.getInstance().invalidate('admin:quizzes');
     return res?.data || res;
   }
 
@@ -1334,8 +1420,10 @@ export class AdminService {
   // 4. Live Classes & Cohort Dispatch
   // -------------------------------------------------------------------------
   public async getCohorts(): Promise<CohortItem[]> {
-    const res = await this.http.get<any>(ApiEndpoints.ADMIN.COHORTS);
-    return Array.isArray(res) ? res : res?.results || [];
+    return ResponseCache.getInstance().getOrFetch('admin:cohorts', async () => {
+      const res = await this.http.get<any>(ApiEndpoints.ADMIN.COHORTS);
+      return Array.isArray(res) ? res : res?.results || [];
+    }, 30_000);
   }
 
   public async createCohort(payload: {
@@ -1350,35 +1438,52 @@ export class AdminService {
   }): Promise<any> {
     const storedUser = this.storage.getItem<any>('sifo_user');
     const authorId = storedUser?.id;
-    return this.http.post(ApiEndpoints.ADMIN.COHORTS, {
+    const res = await this.http.post(ApiEndpoints.ADMIN.COHORTS, {
       ...payload,
       ...(authorId ? { created_by: authorId } : {}),
     });
+    ResponseCache.getInstance().invalidate('admin:cohorts');
+    ResponseCache.getInstance().invalidate('tutorlms:cohorts');
+    return res;
   }
 
   public async updateCohort(id: string, payload: Partial<CohortItem>): Promise<any> {
     logger.info(`Updating cohort ${id}`);
-    return this.http.patch(ApiEndpoints.ADMIN.COHORT_DETAIL(id), payload);
+    const res = await this.http.patch(ApiEndpoints.ADMIN.COHORT_DETAIL(id), payload);
+    ResponseCache.getInstance().invalidate('admin:cohorts');
+    ResponseCache.getInstance().invalidate('tutorlms:cohorts');
+    return res;
   }
 
   public async setCohortStatus(id: string, status: 'queue' | 'open' | 'closed' | 'ended'): Promise<any> {
     logger.info(`Setting cohort ${id} status to ${status}`);
-    return this.http.post(ApiEndpoints.ADMIN.COHORT_SET_STATUS(id), { status });
+    const res = await this.http.post(ApiEndpoints.ADMIN.COHORT_SET_STATUS(id), { status });
+    ResponseCache.getInstance().invalidate('admin:cohorts');
+    ResponseCache.getInstance().invalidate('tutorlms:cohorts');
+    return res;
   }
 
   public async assignTutorsToCohort(cohortId: string, tutorIds: string[], action: 'assign' | 'unassign' = 'assign'): Promise<any> {
     logger.info(`Assigning tutors [${tutorIds.join(',')}] to cohort ${cohortId} (action=${action})`);
-    return this.http.post(`${ApiEndpoints.ADMIN.COHORT_ASSIGN_TUTORS(cohortId)}?action=${action}`, { tutor_ids: tutorIds });
+    const res = await this.http.post(`${ApiEndpoints.ADMIN.COHORT_ASSIGN_TUTORS(cohortId)}?action=${action}`, { tutor_ids: tutorIds });
+    ResponseCache.getInstance().invalidate('admin:cohorts');
+    ResponseCache.getInstance().invalidate('tutorlms:');
+    return res;
   }
 
   public async assignStudentsToCohort(cohortId: string, studentIds: string[], action: 'enroll' | 'unenroll' = 'enroll'): Promise<any> {
     logger.info(`Enrolling students [${studentIds.join(',')}] in cohort ${cohortId} (action=${action})`);
-    return this.http.post(`${ApiEndpoints.ADMIN.COHORT_ASSIGN_STUDENTS(cohortId)}?action=${action}`, { student_ids: studentIds });
+    const res = await this.http.post(`${ApiEndpoints.ADMIN.COHORT_ASSIGN_STUDENTS(cohortId)}?action=${action}`, { student_ids: studentIds });
+    ResponseCache.getInstance().invalidate('admin:cohorts');
+    ResponseCache.getInstance().invalidate('tutorlms:');
+    return res;
   }
 
   public async getLiveClasses(): Promise<LiveClassAdminItem[]> {
-    const res = await this.http.get<any>(ApiEndpoints.ADMIN.CLASSES);
-    return Array.isArray(res) ? res : res?.results || [];
+    return ResponseCache.getInstance().getOrFetch('admin:live-classes', async () => {
+      const res = await this.http.get<any>(ApiEndpoints.ADMIN.CLASSES);
+      return Array.isArray(res) ? res : res?.results || [];
+    }, 30_000);
   }
 
   public async createLiveClass(payload: {
@@ -1395,10 +1500,13 @@ export class AdminService {
   }): Promise<any> {
     const storedUser = this.storage.getItem<any>('sifo_user');
     const authorId = storedUser?.id;
-    return this.http.post(ApiEndpoints.ADMIN.CLASSES, {
+    const res = await this.http.post(ApiEndpoints.ADMIN.CLASSES, {
       ...payload,
       ...(authorId ? { created_by: authorId } : {}),
     });
+    ResponseCache.getInstance().invalidate('admin:live-classes');
+    ResponseCache.getInstance().invalidate('live:');
+    return res;
   }
 
   public async scheduleRecurringClasses(payload: {
@@ -1482,11 +1590,13 @@ export class AdminService {
     page?: number;
     phone?: string;
     status?: string;
+    source_app?: string;
   }): Promise<PaginatedResult<SMSLogItem>> {
     const query = new URLSearchParams();
     if (params?.page) query.set('page', String(params.page));
     if (params?.phone) query.set('phone', params.phone);
     if (params?.status && params.status !== 'ALL') query.set('status', params.status);
+    if (params?.source_app && params.source_app !== 'ALL') query.set('source_app', params.source_app);
     const url = `${ApiEndpoints.ADMIN.NOTIFICATIONS_SMS_LOGS}${query.toString() ? `?${query.toString()}` : ''}`;
     const res = await this.http.get<any>(url);
     if (res && Array.isArray(res.results)) return res;
@@ -1515,7 +1625,54 @@ export class AdminService {
 
   public async getSmsTemplates(): Promise<SMSTemplateItem[]> {
     const res = await this.http.get<any>(ApiEndpoints.ADMIN.NOTIFICATIONS_TEMPLATES);
-    return Array.isArray(res) ? res : res?.results || [];
+    return Array.isArray(res) ? res : res?.results || res?.data || [];
+  }
+
+  public async createSmsTemplate(payload: {
+    template_code: string;
+    notification_type: string;
+    channel?: string;
+    language: string;
+    title_template?: string;
+    body_template: string;
+    is_active?: boolean;
+    description?: string;
+  }): Promise<SMSTemplateItem> {
+    const res = await this.http.post<any>(ApiEndpoints.ADMIN.NOTIFICATIONS_TEMPLATES, {
+      channel: 'SMS',
+      is_active: true,
+      ...payload,
+    });
+    return res?.data || res;
+  }
+
+  public async updateSmsTemplate(
+    id: string,
+    payload: Partial<{
+      template_code: string;
+      notification_type: string;
+      channel: string;
+      language: string;
+      title_template: string;
+      body_template: string;
+      is_active: boolean;
+      description: string;
+    }>
+  ): Promise<SMSTemplateItem> {
+    const res = await this.http.patch<any>(ApiEndpoints.ADMIN.NOTIFICATIONS_TEMPLATE_DETAIL(id), payload);
+    return res?.data || res;
+  }
+
+  public async deleteSmsTemplate(id: string): Promise<void> {
+    await this.http.delete(ApiEndpoints.ADMIN.NOTIFICATIONS_TEMPLATE_DETAIL(id));
+  }
+
+  public async seedDefaultSmsTemplates(): Promise<{
+    stats: { created: number; existing: number; total: number };
+    templates: SMSTemplateItem[];
+  }> {
+    const res = await this.http.post<any>(ApiEndpoints.ADMIN.NOTIFICATIONS_TEMPLATES_SEED, {});
+    return res?.data || res;
   }
 
   public async sendTestSms(phoneNumber: string, message: string, messageType: string = 'GENERAL'): Promise<any> {
@@ -1524,6 +1681,55 @@ export class AdminService {
       message,
       message_type: messageType,
     });
+  }
+
+  public async getSmsApiClients(): Promise<SMSApiClientItem[]> {
+    const res = await this.http.get<any>(ApiEndpoints.ADMIN.NOTIFICATIONS_API_KEYS);
+    if (Array.isArray(res)) return res;
+    if (Array.isArray(res?.data)) return res.data;
+    if (Array.isArray(res?.results)) return res.results;
+    return [];
+  }
+
+  public async createSmsApiClient(payload: {
+    name: string;
+    description?: string;
+    sender_id_override?: string;
+    daily_limit: number;
+    rate_limit_per_minute: number;
+    allow_single_sms: boolean;
+    allow_template_sms: boolean;
+    allowed_ips?: string;
+  }): Promise<SMSApiClientItem> {
+    const res = await this.http.post<any>(ApiEndpoints.ADMIN.NOTIFICATIONS_API_KEYS, payload);
+    return res?.data || res;
+  }
+
+  public async updateSmsApiClient(
+    id: string,
+    payload: Partial<{
+      name: string;
+      description: string;
+      sender_id_override: string;
+      daily_limit: number;
+      rate_limit_per_minute: number;
+      allow_single_sms: boolean;
+      allow_template_sms: boolean;
+      allowed_ips: string;
+      is_active: boolean;
+    }>
+  ): Promise<SMSApiClientItem> {
+    const res = await this.http.patch<any>(ApiEndpoints.ADMIN.NOTIFICATIONS_API_KEY_DETAIL(id), payload);
+    return res?.data || res;
+  }
+
+  public async rotateSmsApiClientKey(id: string): Promise<SMSApiClientItem> {
+    const res = await this.http.post<any>(ApiEndpoints.ADMIN.NOTIFICATIONS_API_KEY_ROTATE(id), {});
+    return res?.data || res;
+  }
+
+  public async deleteSmsApiClient(id: string): Promise<void> {
+    await this.http.delete(ApiEndpoints.ADMIN.NOTIFICATIONS_API_KEY_DETAIL(id));
   }
 
   // -------------------------------------------------------------------------
@@ -1862,10 +2068,12 @@ export class AdminService {
   // Candidate Examination Runner & Proctoring (Student, Guest & Public)
   // ---------------------------------------------------------------------------
   public async getStudentAvailableExams(): Promise<StudentAvailableExamItem[]> {
-    const res = await this.http.get<any>(ApiEndpoints.ADMIN.STUDENT_OFFICIAL_EXAMS);
-    if (res && Array.isArray(res.data)) return res.data;
-    if (Array.isArray(res)) return res;
-    return [];
+    return ResponseCache.getInstance().getOrFetch('admin:student-available-exams', async () => {
+      const res = await this.http.get<any>(ApiEndpoints.ADMIN.STUDENT_OFFICIAL_EXAMS);
+      if (res && Array.isArray(res.data)) return res.data;
+      if (Array.isArray(res)) return res;
+      return [];
+    }, 30_000);
   }
 
   public async startStudentExam(
@@ -1873,6 +2081,7 @@ export class AdminService {
     payload?: { selfie_image?: string; preflight_checks?: any }
   ): Promise<CandidateSessionItem> {
     const res = await this.http.post<any>(ApiEndpoints.ADMIN.STUDENT_START_EXAM(examId), payload || {});
+    ResponseCache.getInstance().invalidate('admin:student-available-exams');
     return res?.data || res;
   }
 
@@ -2079,6 +2288,7 @@ export class AdminService {
     phone_number?: string;
     full_name?: string;
     exam_count?: number;
+    enterprise_duration?: 'WEEKLY' | 'MONTHLY' | 'ANNUAL';
   }): Promise<any> {
     const res = await this.http.post<any>(ApiEndpoints.ADMIN.PUBLIC_EXAM_BUY, payload);
     return res?.data || res;
@@ -2134,7 +2344,8 @@ export class AdminService {
 
 
   public async getPlatformAnalytics(timeframe: string = '30d'): Promise<PlatformAnalyticsData> {
-    return this.http.get<PlatformAnalyticsData>(ApiEndpoints.ADMIN.ANALYTICS(timeframe));
+    return ResponseCache.getInstance().getOrFetch(`admin:analytics:${timeframe}`, () =>
+      this.http.get<PlatformAnalyticsData>(ApiEndpoints.ADMIN.ANALYTICS(timeframe)), 45_000);
   }
 
   // ---------------------------------------------------------------------------
@@ -2193,6 +2404,7 @@ export class AdminService {
     service_type: string;
     commission_fee_rwf?: number;
     default_client_price_rwf?: number;
+    commission_tiers?: CommissionTierRule[];
     notes?: string;
   }): Promise<ServiceCommissionConfigItem> {
     return this.http.patch<ServiceCommissionConfigItem>(ApiEndpoints.ADMIN.AGENT_COMMISSION_RATES, payload);

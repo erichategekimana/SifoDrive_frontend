@@ -45,7 +45,9 @@ export const TutorLmsStudio: React.FC = () => {
     localStorage.setItem('sifo_tutor_active_cohort', cohortId);
     const params = new URLSearchParams(window.location.search);
     params.set('cohort', cohortId);
-    window.location.search = params.toString();
+    const nextUrl = `${window.location.pathname}?${params.toString()}${window.location.hash}`;
+    window.history.replaceState(null, '', nextUrl);
+    setSelectedCohortId(cohortId);
   };
 
   const [activeTab, setActiveTab] = useState<TutorLmsTab>(() => {
@@ -210,8 +212,8 @@ export const TutorLmsStudio: React.FC = () => {
             >
               {t('dashboard.tutor.studio.selectCohort')}
             </label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <GraduationCap size={18} color="#0055A5" />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, maxWidth: '100%' }}>
+              <GraduationCap size={18} color="#0055A5" style={{ flexShrink: 0 }} />
               <select
                 value={selectedCohortId}
                 onChange={(e) => handleCohortChange(e.target.value)}
@@ -223,7 +225,9 @@ export const TutorLmsStudio: React.FC = () => {
                   color: 'var(--text-primary)',
                   fontSize: '0.9rem',
                   fontWeight: 700,
-                  minWidth: '220px',
+                  minWidth: 'min(220px, 100%)',
+                  maxWidth: '100%',
+                  width: '100%',
                 }}
               >
                 {cohorts.map((c) => (
@@ -248,8 +252,8 @@ export const TutorLmsStudio: React.FC = () => {
             >
               {t('dashboard.tutor.studio.assignedCourse')}
             </label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <BookOpen size={18} color="#058728" />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, maxWidth: '100%' }}>
+              <BookOpen size={18} color="#058728" style={{ flexShrink: 0 }} />
               <select
                 value={selectedCourseId}
                 onChange={(e) => setSelectedCourseId(e.target.value)}
@@ -262,7 +266,9 @@ export const TutorLmsStudio: React.FC = () => {
                   color: 'var(--text-primary)',
                   fontSize: '0.9rem',
                   fontWeight: 700,
-                  minWidth: '240px',
+                  minWidth: 'min(240px, 100%)',
+                  maxWidth: '100%',
+                  width: '100%',
                 }}
               >
                 {courses.length === 0 ? (

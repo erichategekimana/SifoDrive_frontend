@@ -110,13 +110,13 @@ export const SystemAdminRoute: React.FC = () => {
     return <Navigate to="/admin/exam-analytics" replace />;
   }
 
-  // System Admin exclusive sections (Agents, Audits, System Settings, Broadcast Studio)
+  // System Admin exclusive sections (Agents, Audits, System Settings, SMS Gateway)
   const systemAdminOnlyPaths = [
     '/admin/agents-staff',
     '/admin/audit',
     '/admin/settings',
-    '/admin/broadcast-studio',
-    '/admin/broadcasts',
+    '/admin/sms',
+    '/admin/notifications',
   ];
   const isRestrictedPath = systemAdminOnlyPaths.some((p) => location.pathname.startsWith(p));
   if (user.isTrainingAdmin() && isRestrictedPath) {

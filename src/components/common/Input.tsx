@@ -5,6 +5,7 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   error?: string | null;
   hint?: string;
   icon?: React.ReactNode;
+  rightElement?: React.ReactNode;
 }
 
 export const Input: React.FC<InputProps> = ({
@@ -12,8 +13,10 @@ export const Input: React.FC<InputProps> = ({
   error,
   hint,
   icon,
+  rightElement,
   className = '',
   id,
+  style,
   ...props
 }) => {
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
@@ -43,9 +46,25 @@ export const Input: React.FC<InputProps> = ({
         <input
           id={inputId}
           className={`form-input ${className}`}
-          style={icon ? { paddingLeft: '38px' } : undefined}
+          style={{
+            ...(icon ? { paddingLeft: '38px' } : {}),
+            ...(rightElement ? { paddingRight: '42px' } : {}),
+            ...style,
+          }}
           {...props}
         />
+        {rightElement && (
+          <span
+            style={{
+              position: 'absolute',
+              right: '10px',
+              display: 'flex',
+              alignItems: 'center',
+            }}
+          >
+            {rightElement}
+          </span>
+        )}
       </div>
       {error && <span className="form-error">{error}</span>}
       {hint && !error && <span className="form-hint">{hint}</span>}

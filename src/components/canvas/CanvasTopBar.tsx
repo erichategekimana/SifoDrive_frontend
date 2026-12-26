@@ -51,7 +51,7 @@ export const CanvasTopBar: React.FC<CanvasTopBarProps> = ({ breadcrumbs = [] }) 
       </nav>
 
       {/* Right Controls: Notification Bell next to Language Toggle */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'clamp(6px, 2vw, 14px)', flexShrink: 0 }}>
         {/* Notification Bell next to Language Toggle */}
         <div style={{ position: 'relative' }}>
           <button
@@ -91,6 +91,7 @@ export const CanvasTopBar: React.FC<CanvasTopBarProps> = ({ breadcrumbs = [] }) 
           {/* Notifications Dropdown Panel (Clean White Modal with Dark Text) */}
           {showNotifications && (
             <div
+              className="canvas-notifications-dropdown"
               style={{
                 position: 'absolute',
                 right: 0,

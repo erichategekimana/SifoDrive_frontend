@@ -1537,7 +1537,7 @@ export const useAdminSettingsData = () => {
     };
   }, []);
 
-  // Auto-save & real-time broadcast platform configuration changes when modified by Admin
+  // Debounced auto-save & real-time broadcast platform configuration changes when modified by Admin
   useEffect(() => {
     if (isFirstRenderRef.current) {
       isFirstRenderRef.current = false;
@@ -1547,17 +1547,22 @@ export const useAdminSettingsData = () => {
       isServerSyncingRef.current = false;
       return;
     }
-    try {
-      persistPlatformConfigToLocal(platformConfig);
-      window.dispatchEvent(new CustomEvent('sifo_platform_config_updated', { detail: platformConfig }));
-      fetch('/platform-settings-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(platformConfig),
-      }).catch(() => {});
-    } catch (e) {
-      console.warn('Failed to auto-save platformConfig', e);
-    }
+    const timer = setTimeout(() => {
+      try {
+        persistPlatformConfigToLocal(platformConfig);
+        window.dispatchEvent(new CustomEvent('sifo_platform_config_updated', { detail: platformConfig }));
+        if (import.meta.env.DEV) {
+          fetch('/platform-settings-sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(platformConfig),
+          }).catch(() => {});
+        }
+      } catch (e) {
+        console.warn('Failed to auto-save platformConfig', e);
+      }
+    }, 600);
+    return () => clearTimeout(timer);
   }, [platformConfig]);
 
   useEffect(() => {
@@ -1833,18 +1838,11 @@ export const useAdminSettingsData = () => {
     };
     setPlatformConfig(nextConfig);
     try {
-      localStorage.setItem('sifo_admin_settings_platform_config', JSON.stringify(nextConfig));
-      window.dispatchEvent(new CustomEvent('sifo_platform_config_updated', { detail: nextConfig }));
       if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
         const ch = new BroadcastChannel('sifo_platform_sync');
         ch.postMessage({ publicNewsroom: nextNewsroom });
         ch.close();
       }
-      fetch('/platform-settings-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nextConfig),
-      }).catch(() => {});
     } catch {}
   };
 

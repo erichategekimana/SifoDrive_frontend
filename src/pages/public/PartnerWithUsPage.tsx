@@ -12,12 +12,12 @@ import { PublicPageBackground } from '../../components/layout/PublicPageBackgrou
 import { useTranslation } from '../../context/I18nContext';
 import { useTheme } from '../../context/ThemeContext';
 import { usePublicStats } from '../../hooks/usePublicStats';
+import { HttpClient } from '../../core/api/HttpClient';
+import { ApiEndpoints } from '../../core/api/ApiEndpoints';
 import type {
   PublicPartnerWithUsConfig,
   AgentApplicationFieldKey,
   InstitutionRegistrationFieldKey,
-  PartnerAgentSubmission,
-  PartnerInstitutionSubmission,
 } from '../../features/settings/types';
 import {
   DEFAULT_PUBLIC_PARTNER_WITH_US,
@@ -25,7 +25,6 @@ import {
 } from '../../features/settings/hooks/useAdminSettingsData';
 import {
   getPlatformConfigSnapshot,
-  persistPlatformConfigToLocal,
   subscribePlatformConfig,
 } from '../../utils/platformConfigStore';
 
@@ -94,55 +93,31 @@ export const PartnerWithUsPage: React.FC = () => {
   });
   const [submitted, setSubmitted] = useState(false);
 
-  const persistPartnerSubmission = (patch: Partial<PublicPartnerWithUsConfig>) => {
-    try {
-      const snapshot = getPlatformConfigSnapshot();
-      const existing = snapshot.publicPartnerWithUs || DEFAULT_PUBLIC_PARTNER_WITH_US;
-      const nextPartner: PublicPartnerWithUsConfig = {
-        ...existing,
-        ...patch,
-      };
-      const nextConfig = {
-        ...snapshot,
-        publicPartnerWithUs: nextPartner,
-      };
-      persistPlatformConfigToLocal(nextConfig);
-      window.dispatchEvent(new CustomEvent('sifo_platform_config_updated', { detail: nextConfig }));
-      if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-        const ch = new BroadcastChannel('sifo_platform_sync');
-        ch.postMessage({ publicPartnerWithUs: nextPartner });
-        ch.close();
-      }
-      fetch('/platform-settings-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nextConfig),
-      }).catch(() => {});
-    } catch (err) {
-      console.warn('Failed to persist partner submission', err);
-    }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const snapshot = getPlatformConfigSnapshot();
-    const existingList = Array.isArray(snapshot.publicPartnerWithUs?.agentSubmissions)
-      ? snapshot.publicPartnerWithUs.agentSubmissions
-      : [];
-    const newSubmission: PartnerAgentSubmission = {
-      id: `agent-sub-${Date.now()}`,
-      fullName: agentFormState.fullName.trim(),
-      phone: agentFormState.phone.trim(),
-      email: agentFormState.email.trim(),
-      nationalId: agentFormState.nationalId.trim(),
-      businessName: agentFormState.businessName.trim(),
-      district: agentFormState.district.trim(),
-      sector: agentFormState.sector.trim(),
-      notes: agentFormState.notes.trim() || undefined,
-      status: 'PENDING',
-      createdAt: new Date().toISOString(),
-    };
-    persistPartnerSubmission({ agentSubmissions: [newSubmission, ...existingList] });
+    let backendRef: string | undefined;
+    try {
+      const res = await HttpClient.getInstance().post<any>(
+        ApiEndpoints.ENTERPRISE.AGENT_APPLY,
+        {
+          full_name: agentFormState.fullName.trim(),
+          phone: agentFormState.phone.trim(),
+          email: agentFormState.email.trim(),
+          national_id: agentFormState.nationalId.trim(),
+          business_name: agentFormState.businessName.trim(),
+          district: agentFormState.district.trim(),
+          sector: agentFormState.sector.trim(),
+          notes: agentFormState.notes.trim(),
+          language,
+        },
+        false
+      );
+      backendRef = res?.reference || res?.data?.reference;
+    } catch (err) {
+      console.warn('Agent application backend notification skipped:', err);
+    }
+    // Never write applicant PII (National ID, phone, email) into public static platform-config.json
+    void backendRef;
     setSubmitted(true);
   };
 
@@ -156,27 +131,31 @@ export const PartnerWithUsPage: React.FC = () => {
     notes: '',
   });
   const [institutionSubmitted, setInstitutionSubmitted] = useState(false);
+  const [institutionSubmitting, setInstitutionSubmitting] = useState(false);
+  const [institutionError, setInstitutionError] = useState<string | null>(null);
 
-  const handleInstitutionSubmit = (e: React.FormEvent) => {
+  const handleInstitutionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const snapshot = getPlatformConfigSnapshot();
-    const existingList = Array.isArray(snapshot.publicPartnerWithUs?.institutionSubmissions)
-      ? snapshot.publicPartnerWithUs.institutionSubmissions
-      : [];
-    const newSubmission: PartnerInstitutionSubmission = {
-      id: `inst-sub-${Date.now()}`,
-      institutionName: institutionFormState.institutionName.trim(),
-      contactPerson: institutionFormState.contactPerson.trim(),
-      phone: institutionFormState.phone.trim(),
-      email: institutionFormState.email.trim(),
-      institutionType: institutionFormState.institutionType,
-      studentVolume: institutionFormState.studentVolume,
-      notes: institutionFormState.notes.trim() || undefined,
-      status: 'PENDING',
-      createdAt: new Date().toISOString(),
-    };
-    persistPartnerSubmission({ institutionSubmissions: [newSubmission, ...existingList] });
-    setInstitutionSubmitted(true);
+    setInstitutionError(null);
+    setInstitutionSubmitting(true);
+    try {
+      await HttpClient.getInstance().post(ApiEndpoints.ENTERPRISE.REGISTER, {
+        institution_name: institutionFormState.institutionName.trim(),
+        contact_person: institutionFormState.contactPerson.trim(),
+        phone_number: institutionFormState.phone.trim(),
+        email: institutionFormState.email.trim(),
+        institution_type: institutionFormState.institutionType,
+        student_volume: institutionFormState.studentVolume,
+        notes: institutionFormState.notes.trim(),
+        language,
+      });
+      setInstitutionSubmitted(true);
+    } catch (err: any) {
+      const msg = err?.response?.data?.detail || err?.message || 'Failed to submit registration.';
+      setInstitutionError(typeof msg === 'string' ? msg : JSON.stringify(msg));
+    } finally {
+      setInstitutionSubmitting(false);
+    }
   };
 
   const labelStyle: React.CSSProperties = {
@@ -449,8 +428,8 @@ export const PartnerWithUsPage: React.FC = () => {
         ? item.benefitsRw
         : item.benefits
       : item.benefits && item.benefits.length > 0
-      ? item.benefits
-      : item.benefitsRw,
+        ? item.benefits
+        : item.benefitsRw,
   }));
 
   return (
@@ -558,18 +537,6 @@ export const PartnerWithUsPage: React.FC = () => {
               {isRw ? 'Igipimo cy\'Abatsinda Ikizamini' : 'Provisional Pass Rate'}
             </div>
           </div>
-          <div>
-            <div style={{ fontSize: 'clamp(1.75rem, 4vw, 2.4rem)', fontWeight: 800, color: isDark ? '#fbbf24' : '#d97706' }}>35+</div>
-            <div style={{ fontSize: '0.85rem', color: isDark ? '#94a3b8' : '#64748b' }}>
-              {isRw ? 'Amashuri n\'Abarimu b\'Abafatanyabikorwa' : 'Partner Driving Schools'}
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize: 'clamp(1.75rem, 4vw, 2.4rem)', fontWeight: 800, color: isDark ? '#a78bfa' : '#7c3aed' }}>100%</div>
-            <div style={{ fontSize: '0.85rem', color: isDark ? '#94a3b8' : '#64748b' }}>
-              {isRw ? 'Ubwubahirize bw\'Iteka rya Perezida' : 'Statutory Law Compliance'}
-            </div>
-          </div>
         </div>
       </section>
 
@@ -624,146 +591,154 @@ export const PartnerWithUsPage: React.FC = () => {
 
       {/* Agent Registration Form */}
       {partnerConfig.agentFormEnabled !== false && (
-      <section id="apply-partner" style={{ padding: 'clamp(36px, 6vw, 60px) clamp(14px, 4vw, 24px) clamp(40px, 6vw, 64px) clamp(14px, 4vw, 24px)', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
-        <div
-          style={{
-            borderRadius: 'clamp(20px, 4vw, 28px)',
-            padding: 'clamp(22px, 5vw, 40px)',
-            background: isDark ? 'rgba(15, 23, 42, 0.85)' : '#ffffff',
-            border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(203, 213, 225, 0.9)',
-            boxShadow: isDark ? '0 20px 40px rgba(0, 0, 0, 0.6)' : '0 15px 35px rgba(0, 0, 0, 0.08)',
-          }}
-        >
-          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-            <Award size={36} color={isDark ? '#38bdf8' : '#0284c7'} style={{ margin: '0 auto 12px auto' }} />
-            <h3 style={{ fontSize: 'clamp(1.35rem, 3.5vw, 1.8rem)', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
-              {isRw ? 'Iyandikishe nk\'Umufatanyabikorwa (Agent)' : 'Agent Registration Application'}
-            </h3>
-            <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.98rem' }}>
-              {isRw
-                ? 'Uzuza amakuru yawe kugira ngo wemererwe gukora nk\'umuhuzabikorwa wa Sifo Drive (Field Agent) mu gace kawe.'
-                : 'Complete the form below to apply for an approved Sifo Drive Agent account (Field Kiosk & Service Concierge).'}
-            </p>
-          </div>
-
-          {submitted ? (
-            <div
-              style={{
-                textAlign: 'center',
-                padding: '40px 20px',
-                borderRadius: '20px',
-                background: 'rgba(5, 150, 105, 0.1)',
-                border: '1px solid rgba(5, 150, 105, 0.3)',
-              }}
-            >
-              <CheckCircle2 size={48} color={isDark ? '#34d399' : '#059669'} style={{ margin: '0 auto 16px auto' }} />
-              <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: isDark ? '#34d399' : '#059669', marginBottom: '8px' }}>
-                {isRw ? 'Ubusabe bwo Kuba Agent Bwakiriwe!' : 'Agent Registration Received!'}
-              </h4>
-              <p style={{ color: isDark ? '#cbd5e1' : '#334155', maxWidth: '480px', margin: '0 auto 24px auto', lineHeight: 1.6 }}>
+        <section id="apply-partner" style={{ padding: 'clamp(36px, 6vw, 60px) clamp(14px, 4vw, 24px) clamp(40px, 6vw, 64px) clamp(14px, 4vw, 24px)', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
+          <div
+            style={{
+              borderRadius: 'clamp(20px, 4vw, 28px)',
+              padding: 'clamp(22px, 5vw, 40px)',
+              background: isDark ? 'rgba(15, 23, 42, 0.85)' : '#ffffff',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(203, 213, 225, 0.9)',
+              boxShadow: isDark ? '0 20px 40px rgba(0, 0, 0, 0.6)' : '0 15px 35px rgba(0, 0, 0, 0.08)',
+            }}
+          >
+            <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+              <Award size={36} color={isDark ? '#38bdf8' : '#0284c7'} style={{ margin: '0 auto 12px auto' }} />
+              <h3 style={{ fontSize: 'clamp(1.35rem, 3.5vw, 1.8rem)', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
+                {isRw ? 'Iyandikishe nk\'Umufatanyabikorwa (Agent)' : 'Agent Registration Application'}
+              </h3>
+              <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.98rem' }}>
                 {isRw
-                  ? `Urakoze ${agentFormState.fullName || 'mufatanyabikorwa'}. Ubusabe bwawe bwo kuba Agent bwakiriwe, ubuyobozi buzagusuzumira bukuvugishe kuri ${agentFormState.phone}.`
-                  : `Thank you ${agentFormState.fullName || 'Applicant'}. Your Agent registration request has been submitted for approval. Our team will contact you at ${agentFormState.phone}.`}
+                  ? 'Uzuza amakuru yawe kugira ngo wemererwe gukora nk\'umuhuzabikorwa wa Sifo Drive (Field Agent) mu gace kawe.'
+                  : 'Complete the form below to apply for an approved Sifo Drive Agent account (Field Kiosk & Service Concierge).'}
               </p>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setSubmitted(false)}
-                style={{ borderRadius: 'var(--radius-lg)' }}
-              >
-                {isRw ? 'Ohereza ubundi busabe' : 'Submit Another Application'}
-              </button>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '18px' }}>
-                {(partnerConfig.agentFormFields || []).map((fieldKey) => renderAgentField(fieldKey))}
-              </div>
 
-              <button
-                type="submit"
-                className="btn btn-primary btn-lg"
-                style={{ width: '100%', justifyContent: 'center', fontWeight: 700, borderRadius: 'var(--radius-xl)', marginTop: '8px' }}
+            {submitted ? (
+              <div
+                style={{
+                  textAlign: 'center',
+                  padding: '40px 20px',
+                  borderRadius: '20px',
+                  background: 'rgba(5, 150, 105, 0.1)',
+                  border: '1px solid rgba(5, 150, 105, 0.3)',
+                }}
               >
-                <Send size={18} />
-                <span>{isRw ? 'Ohereza' : 'Submit'}</span>
-              </button>
-            </form>
-          )}
-        </div>
-      </section>
+                <CheckCircle2 size={48} color={isDark ? '#34d399' : '#059669'} style={{ margin: '0 auto 16px auto' }} />
+                <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: isDark ? '#34d399' : '#059669', marginBottom: '8px' }}>
+                  {isRw ? 'Ubusabe bwo Kuba Agent Bwakiriwe!' : 'Agent Registration Received!'}
+                </h4>
+                <p style={{ color: isDark ? '#cbd5e1' : '#334155', maxWidth: '480px', margin: '0 auto 24px auto', lineHeight: 1.6 }}>
+                  {isRw
+                    ? `Urakoze ${agentFormState.fullName || 'mufatanyabikorwa'}. Ubusabe bwawe bwo kuba Agent bwakiriwe, ubuyobozi buzagusuzumira bukuvugishe kuri ${agentFormState.phone}.`
+                    : `Thank you ${agentFormState.fullName || 'Applicant'}. Your Agent registration request has been submitted for approval. Our team will contact you at ${agentFormState.phone}.`}
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setSubmitted(false)}
+                  style={{ borderRadius: 'var(--radius-lg)' }}
+                >
+                  {isRw ? 'Ohereza ubundi busabe' : 'Submit Another Application'}
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                <style>{`.partner-form-grid > * { min-width: 0; } .partner-form-grid select, .partner-form-grid input, .partner-form-grid textarea { max-width: 100%; }`}</style>
+                <div className="partner-form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '18px' }}>
+                  {(partnerConfig.agentFormFields || []).map((fieldKey) => renderAgentField(fieldKey))}
+                </div>
+
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-lg"
+                  style={{ width: '100%', justifyContent: 'center', fontWeight: 700, borderRadius: 'var(--radius-xl)', marginTop: '8px', whiteSpace: 'normal' }}
+                >
+                  <Send size={18} style={{ flexShrink: 0 }} />
+                  <span>{isRw ? 'Ohereza' : 'Submit'}</span>
+                </button>
+              </form>
+            )}
+          </div>
+        </section>
       )}
 
       {/* Institutional Partnership Registration Form */}
       {partnerConfig.institutionFormEnabled !== false && (
-      <section id="enroll-institution" style={{ padding: 'clamp(24px, 4vw, 40px) clamp(14px, 4vw, 24px) clamp(48px, 7vw, 90px) clamp(14px, 4vw, 24px)', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
-        <div
-          style={{
-            borderRadius: 'clamp(20px, 4vw, 28px)',
-            padding: 'clamp(22px, 5vw, 40px)',
-            background: isDark ? 'rgba(15, 23, 42, 0.85)' : '#ffffff',
-            border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(203, 213, 225, 0.9)',
-            boxShadow: isDark ? '0 20px 40px rgba(0, 0, 0, 0.6)' : '0 15px 35px rgba(0, 0, 0, 0.08)',
-          }}
-        >
-          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-            <Building2 size={36} color={isDark ? '#34d399' : '#059669'} style={{ margin: '0 auto 12px auto' }} />
-            <h3 style={{ fontSize: 'clamp(1.35rem, 3.5vw, 1.8rem)', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
-              {isRw ? 'Injiza Ishuri cyangwa Ikigo cyawe' : 'Register Your Institution or School'}
-            </h3>
-            <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.98rem' }}>
-              {isRw
-                ? 'Tuzaguha konti y\'ishuri (School Admin Dashboard), aho uzajya winjiza abanyeshuri bawe bakanakora ibizamini bya Polisi.'
-                : 'Connect your driving academy or organization to receive dedicated admin credentials, student seats, and official reporting.'}
-            </p>
-          </div>
-
-          {institutionSubmitted ? (
-            <div
-              style={{
-                textAlign: 'center',
-                padding: '40px 20px',
-                borderRadius: '20px',
-                background: 'rgba(5, 150, 105, 0.1)',
-                border: '1px solid rgba(5, 150, 105, 0.3)',
-              }}
-            >
-              <CheckCircle2 size={48} color={isDark ? '#34d399' : '#059669'} style={{ margin: '0 auto 16px auto' }} />
-              <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: isDark ? '#34d399' : '#059669', marginBottom: '8px' }}>
-                {isRw ? 'Kwiyandikisha kwakiriwe neza!' : 'Registration Successfully Received!'}
-              </h4>
-              <p style={{ color: isDark ? '#cbd5e1' : '#334155', maxWidth: '480px', margin: '0 auto 24px auto', lineHeight: 1.6 }}>
+        <section id="enroll-institution" style={{ padding: 'clamp(24px, 4vw, 40px) clamp(14px, 4vw, 24px) clamp(48px, 7vw, 90px) clamp(14px, 4vw, 24px)', maxWidth: '840px', margin: '0 auto', width: '100%' }}>
+          <div
+            style={{
+              borderRadius: 'clamp(20px, 4vw, 28px)',
+              padding: 'clamp(22px, 5vw, 40px)',
+              background: isDark ? 'rgba(15, 23, 42, 0.85)' : '#ffffff',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(203, 213, 225, 0.9)',
+              boxShadow: isDark ? '0 20px 40px rgba(0, 0, 0, 0.6)' : '0 15px 35px rgba(0, 0, 0, 0.08)',
+            }}
+          >
+            <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+              <Building2 size={36} color={isDark ? '#34d399' : '#059669'} style={{ margin: '0 auto 12px auto' }} />
+              <h3 style={{ fontSize: 'clamp(1.35rem, 3.5vw, 1.8rem)', fontWeight: 800, color: isDark ? '#ffffff' : '#0f172a', marginBottom: '8px' }}>
+                {isRw ? 'Injiza Ishuri cyangwa Ikigo cyawe' : 'Register Your Institution or School'}
+              </h3>
+              <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.98rem' }}>
                 {isRw
-                  ? `Urakoze cyane. Umuyobozi ushinzwe amashuri n'ibigo azakuvugisha kuri telefone ${institutionFormState.phone} aguhe uburyo bwo gutangira.`
-                  : `Thank you for choosing Sifo Drive. Our institutional partnership director will contact you via ${institutionFormState.phone} to finalize onboarding.`}
+                  ? 'Tuzaguha konti y\'ishuri (School Admin Dashboard), aho uzajya winjiza abanyeshuri bawe bakanakora ibizamini bya Polisi.'
+                  : 'Connect your driving academy or organization to receive dedicated admin credentials, student seats, and official reporting.'}
               </p>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setInstitutionSubmitted(false)}
-                style={{ borderRadius: 'var(--radius-lg)' }}
-              >
-                {isRw ? 'Ohereza ukundi kwiyandikisha' : 'Submit Another Registration'}
-              </button>
             </div>
-          ) : (
-            <form onSubmit={handleInstitutionSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '18px' }}>
-                {(partnerConfig.institutionFormFields || []).map((fieldKey) => renderInstitutionField(fieldKey))}
-              </div>
 
-              <button
-                type="submit"
-                className="btn btn-primary btn-lg"
-                style={{ width: '100%', justifyContent: 'center', fontWeight: 700, borderRadius: 'var(--radius-xl)', marginTop: '8px' }}
+            {institutionSubmitted ? (
+              <div
+                style={{
+                  textAlign: 'center',
+                  padding: '40px 20px',
+                  borderRadius: '20px',
+                  background: 'rgba(5, 150, 105, 0.1)',
+                  border: '1px solid rgba(5, 150, 105, 0.3)',
+                }}
               >
-                <Send size={18} />
-                <span>{isRw ? 'Ohereza' : 'Submit'}</span>
-              </button>
-            </form>
-          )}
-        </div>
-      </section>
+                <CheckCircle2 size={48} color={isDark ? '#34d399' : '#059669'} style={{ margin: '0 auto 16px auto' }} />
+                <h4 style={{ fontSize: '1.4rem', fontWeight: 800, color: isDark ? '#34d399' : '#059669', marginBottom: '8px' }}>
+                  {isRw ? 'Kwiyandikisha kwakiriwe neza!' : 'Registration Successfully Received!'}
+                </h4>
+                <p style={{ color: isDark ? '#cbd5e1' : '#334155', maxWidth: '480px', margin: '0 auto 24px auto', lineHeight: 1.6 }}>
+                  {isRw
+                    ? `Urakoze cyane. Umuyobozi ushinzwe amashuri n'ibigo azakuvugisha kuri telefone ${institutionFormState.phone} aguhe uburyo bwo gutangira.`
+                    : `Thank you for choosing Sifo Drive. Our institutional partnership director will contact you via ${institutionFormState.phone} to finalize onboarding.`}
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setInstitutionSubmitted(false)}
+                  style={{ borderRadius: 'var(--radius-lg)' }}
+                >
+                  {isRw ? 'Ohereza ukundi kwiyandikisha' : 'Submit Another Registration'}
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleInstitutionSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                <div className="partner-form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '18px' }}>
+                  {(partnerConfig.institutionFormFields || []).map((fieldKey) => renderInstitutionField(fieldKey))}
+                </div>
+
+                {institutionError && (
+                  <div style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', color: isDark ? '#fca5a5' : '#b91c1c', fontSize: '0.88rem' }}>
+                    {institutionError}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={institutionSubmitting}
+                  className="btn btn-primary btn-lg"
+                  style={{ width: '100%', justifyContent: 'center', fontWeight: 700, borderRadius: 'var(--radius-xl)', marginTop: '8px' }}
+                >
+                  <Send size={18} />
+                  <span>{institutionSubmitting ? (isRw ? 'Birakoherezwa...' : 'Submitting...') : (isRw ? 'Ohereza' : 'Submit')}</span>
+                </button>
+              </form>
+            )}
+          </div>
+        </section>
       )}
 
       <Footer />

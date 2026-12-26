@@ -96,6 +96,7 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
   const [confirmedResult, setConfirmedResult] = useState<any>(null);
 
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [enterpriseDuration, setEnterpriseDuration] = useState<'WEEKLY' | 'MONTHLY' | 'ANNUAL'>('MONTHLY');
 
   // Helper to determine tier boundaries dynamically from packages or fallbacks
   const getTierLimits = (key: string, badge?: string, pkgObj?: ExamPackageItem) => {
@@ -349,7 +350,13 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
   const selectedPkg = packages.find((p) => p.key === selectedKey);
   const activeLimits = getTierLimits(selectedKey, selectedPkg?.badge, selectedPkg);
   const safeCount = activeLimits.isEnterprise ? 1 : Math.max(activeLimits.min, Math.min(activeLimits.max, examCount));
-  const calculatedTotal = safeCount * activeLimits.rate;
+  const enterprisePrice =
+    enterpriseDuration === 'WEEKLY'
+      ? (selectedPkg?.weekly_price_rwf ?? 15000)
+      : enterpriseDuration === 'ANNUAL'
+      ? (selectedPkg?.annual_price_rwf ?? 500000)
+      : (selectedPkg?.monthly_price_rwf ?? activeLimits.rate ?? 50000);
+  const calculatedTotal = activeLimits.isEnterprise ? enterprisePrice : safeCount * activeLimits.rate;
 
   const formatTimer = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -362,15 +369,21 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
     e.preventDefault();
     setInlineError(null);
 
-    const clean = phoneNumber.trim().replace(/\D/g, '');
+    const rawInput = phoneNumber.trim();
+    const isEmailInput = activeLimits.isEnterprise && rawInput.includes('@');
+    const clean = isEmailInput ? rawInput.toLowerCase() : rawInput.replace(/\D/g, '');
     if (!clean) {
-      setInlineError(isRw ? 'Nyamuneka andika nimero yawe ya terefone.' : 'Please enter your phone number.');
+      setInlineError(
+        activeLimits.isEnterprise
+          ? (isRw ? 'Andika nimero cyangwa imeyili y\'ikigo.' : 'Please enter the registered enterprise phone or email.')
+          : (isRw ? 'Nyamuneka andika nimero yawe ya terefone.' : 'Please enter your phone number.')
+      );
       return;
     }
-    if (clean.length !== 10) {
+    if (!isEmailInput && clean.length !== 10) {
       setInlineError(
         isRw
-          ? 'Nimero ya terefone igomba kuba igizwe n\'imibare 10 (urugero: 0788123456).'
+          ? 'Nimero ya terefone igomba kuba igizwe n\'imibare 10 neza (urugero: 0788123456).'
           : 'Phone number must be exactly 10 digits (e.g. 0788123456).'
       );
       return;
@@ -380,7 +393,22 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
       setIsProcessing(true);
       let targetName = fullName.trim();
 
-      if (!isNewUser) {
+      if (activeLimits.isEnterprise) {
+        const creditInfo = await adminService.getPublicExamCredits(clean);
+        if (!creditInfo || !creditInfo.is_registered) {
+          setInlineError(
+            isRw
+              ? 'Ikigo ntikirandikwa. Banza wuzuze ifishi ya "Register Your Institution or School".'
+              : 'Institution not found. Please complete "Register Your Institution or School" first.'
+          );
+          setIsProcessing(false);
+          return;
+        }
+        if (creditInfo.enterprise_name || creditInfo.full_name) {
+          targetName = creditInfo.enterprise_name || creditInfo.full_name || '';
+          setFullName(targetName);
+        }
+      } else if (!isNewUser) {
         // Existing user mode: verify phone number is registered
         const creditInfo = await adminService.getPublicExamCredits(clean);
         if (!creditInfo || (!creditInfo.is_registered && !creditInfo.full_name)) {
@@ -497,8 +525,10 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
   // STEP 3: Complete MoMo Payment
   const handlePayWithMoMo = async (e: React.FormEvent) => {
     e.preventDefault();
-    const clean = phoneNumber.trim().replace(/\D/g, '');
-    const finalPayingNumber = (payingNumber || clean).trim().replace(/\D/g, '');
+    const rawInput = phoneNumber.trim();
+    const isEmailInput = activeLimits.isEnterprise && rawInput.includes('@');
+    const clean = isEmailInput ? rawInput.toLowerCase() : rawInput.replace(/\D/g, '');
+    const finalPayingNumber = (payingNumber || (!isEmailInput ? clean : '')).trim().replace(/\D/g, '');
 
     if (!finalPayingNumber) {
       toastError(isRw ? 'Nyamuneka andika nimero ya MoMo yo kwishyuriraho.' : 'Please enter a paying MoMo phone number.');
@@ -513,6 +543,7 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
         phone_number: clean,
         paying_number: finalPayingNumber,
         full_name: fullName.trim(),
+        ...(activeLimits.isEnterprise ? { enterprise_duration: enterpriseDuration } : {}),
       });
 
       if (res?.reference_id) {
@@ -555,37 +586,56 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 1000,
-        padding: '20px',
+        padding: 'clamp(10px, 3vw, 20px)',
       }}
     >
+      <style>{`
+        .buy-exam-summary-grid {
+          display: grid;
+          grid-template-columns: max-content 1fr;
+          column-gap: 28px;
+          row-gap: 18px;
+          align-items: center;
+        }
+        @media (max-width: 600px) {
+          .buy-exam-summary-grid {
+            grid-template-columns: 1fr;
+            row-gap: 8px;
+          }
+          .buy-exam-summary-val {
+            margin-bottom: 10px;
+          }
+        }
+      `}</style>
       <div
         style={{
           maxWidth: '640px',
           width: '100%',
           background: 'rgba(15, 23, 42, 0.96)',
           border: '1px solid rgba(255, 255, 255, 0.14)',
-          borderRadius: '28px',
-          padding: '40px 44px',
+          borderRadius: 'clamp(18px, 4vw, 28px)',
+          padding: 'clamp(20px, 5vw, 40px) clamp(16px, 5vw, 44px)',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.75)',
           display: 'flex',
           flexDirection: 'column',
-          gap: '24px',
-          maxHeight: '90vh',
+          gap: 'clamp(16px, 3vw, 24px)',
+          maxHeight: '92vh',
           overflowY: 'auto',
         }}
       >
         {/* Header - Capitalized amount and exam count */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '20px' }}>
-          <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+          <div style={{ minWidth: 0 }}>
             <h2
               style={{
-                fontSize: '1.75rem',
+                fontSize: 'clamp(1.15rem, 4vw, 1.75rem)',
                 fontWeight: 800,
                 margin: 0,
                 color: '#ffffff',
                 lineHeight: 1.3,
                 letterSpacing: '-0.01em',
                 textTransform: 'uppercase',
+                overflowWrap: 'anywhere',
               }}
             >
               {step === 'PROCESSING'
@@ -659,23 +709,66 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
               </div>
             )}
 
-            {/* Phone number field */}
+            {/* Enterprise Billing Duration Selector */}
+            {activeLimits.isEnterprise && (
+              <div>
+                <label style={{ display: 'block', fontSize: '0.95rem', fontWeight: 700, color: '#f1f5f9', marginBottom: '10px' }}>
+                  {isRw ? 'Hitamo Igihe (Enterprise):' : 'Membership Duration:'}
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(95px, 1fr))', gap: '8px' }}>
+                  {([
+                    { key: 'WEEKLY', label: isRw ? 'Icyumweru' : 'Weekly', price: selectedPkg?.weekly_price_rwf ?? 15000 },
+                    { key: 'MONTHLY', label: isRw ? 'Ukwezi' : 'Monthly', price: selectedPkg?.monthly_price_rwf ?? activeLimits.rate ?? 50000 },
+                    { key: 'ANNUAL', label: isRw ? 'Umwaka' : 'Annual', price: selectedPkg?.annual_price_rwf ?? 500000 },
+                  ] as const).map((opt) => {
+                    const selected = enterpriseDuration === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => setEnterpriseDuration(opt.key)}
+                        style={{
+                          padding: '10px 8px',
+                          borderRadius: '12px',
+                          border: selected ? '2px solid #3b82f6' : '1px solid rgba(255,255,255,0.15)',
+                          background: selected ? 'rgba(59,130,246,0.18)' : 'rgba(255,255,255,0.04)',
+                          color: '#ffffff',
+                          cursor: 'pointer',
+                          textAlign: 'center',
+                        }}
+                      >
+                        <div style={{ fontSize: '0.84rem', fontWeight: 700 }}>{opt.label}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#93c5fd', marginTop: '2px' }}>
+                          {opt.price.toLocaleString()} RWF
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Phone number / Enterprise identifier field */}
             <div>
               <label style={{ display: 'block', fontSize: '1.05rem', fontWeight: 700, color: '#f1f5f9', marginBottom: '10px' }}>
-                {isRw ? 'Nimero ya Terefone:' : 'Phone Number:'}
+                {activeLimits.isEnterprise
+                  ? (isRw ? 'Nimero cyangwa Imeyili y\'Ikigo:' : 'Enterprise Phone or Email:')
+                  : (isRw ? 'Nimero ya Terefone:' : 'Phone Number:')}
               </label>
               <div style={{ position: 'relative' }}>
                 <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
+                  type={activeLimits.isEnterprise ? 'text' : 'tel'}
+                  inputMode={activeLimits.isEnterprise ? 'text' : 'numeric'}
+                  maxLength={activeLimits.isEnterprise ? 120 : 10}
                   value={phoneNumber}
                   onChange={(e) => {
-                    const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                    const val = activeLimits.isEnterprise
+                      ? e.target.value
+                      : e.target.value.replace(/\D/g, '').slice(0, 10);
                     setPhoneNumber(val);
                     if (inlineError) setInlineError(null);
                   }}
-                  placeholder={isRw ? 'Urugero: 0788123456' : 'e.g. 0788123456'}
+                  placeholder={activeLimits.isEnterprise ? 'e.g. 0788123456 or school@domain.rw' : (isRw ? 'Urugero: 0788123456' : 'e.g. 0788123456')}
                   required
                   style={{
                     width: '100%',
@@ -821,7 +914,7 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
                 gap: '8px',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                 <span style={{ fontSize: '0.98rem', color: '#e2e8f0', fontWeight: 600 }}>
                   {isRw ? 'Andika kode yoherejwe kuri ' : 'Enter code sent to '}
                   <strong style={{ color: '#38bdf8' }}>{phoneNumber}</strong>
@@ -860,11 +953,11 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
                   background: 'rgba(255, 255, 255, 0.05)',
                   border: timeLeft > 0 ? '1px solid rgba(255, 255, 255, 0.2)' : '1px solid #ef4444',
                   borderRadius: '16px',
-                  padding: '18px 20px',
+                  padding: 'clamp(14px, 3vw, 18px) 16px',
                   color: '#ffffff',
-                  fontSize: '1.75rem',
+                  fontSize: 'clamp(1.25rem, 5vw, 1.75rem)',
                   fontWeight: 800,
-                  letterSpacing: '0.35em',
+                  letterSpacing: 'clamp(0.15em, 2.5vw, 0.35em)',
                   textAlign: 'center',
                   outline: 'none',
                   boxSizing: 'border-box',
@@ -948,45 +1041,37 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
         {/* ── STEP 3: Payment Summary & Confirmation ── */}
         {step === 'PAYMENT' && (
           <form onSubmit={handlePayWithMoMo} style={{ display: 'flex', flexDirection: 'column' }}>
-            {/* Two-column aligned details (labels on left, values on right) */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'max-content 1fr',
-                columnGap: '28px',
-                rowGap: '20px',
-                alignItems: 'center',
-              }}
-            >
-              <div style={{ fontSize: '1.15rem', color: '#94a3b8' }}>
+            {/* Two-column aligned details on desktop, stacked cleanly on phones */}
+            <div className="buy-exam-summary-grid">
+              <div style={{ fontSize: 'clamp(0.92rem, 2.5vw, 1.1rem)', color: '#94a3b8' }}>
                 {isRw ? 'Amazina:' : 'Names:'}
               </div>
-              <div style={{ fontSize: '1.15rem', color: '#ffffff', fontWeight: 700 }}>
+              <div className="buy-exam-summary-val" style={{ fontSize: 'clamp(0.98rem, 2.5vw, 1.12rem)', color: '#ffffff', fontWeight: 700, overflowWrap: 'anywhere' }}>
                 {fullName}
               </div>
 
-              <div style={{ fontSize: '1.15rem', color: '#94a3b8' }}>
+              <div style={{ fontSize: 'clamp(0.92rem, 2.5vw, 1.1rem)', color: '#94a3b8' }}>
                 {isRw ? 'Nimero ya terefone:' : 'Phone number:'}
               </div>
-              <div style={{ fontSize: '1.15rem', color: '#ffffff', fontWeight: 700 }}>
+              <div className="buy-exam-summary-val" style={{ fontSize: 'clamp(0.98rem, 2.5vw, 1.12rem)', color: '#ffffff', fontWeight: 700 }}>
                 {phoneNumber}
               </div>
 
-              <div style={{ fontSize: '1.15rem', color: '#94a3b8' }}>
+              <div style={{ fontSize: 'clamp(0.92rem, 2.5vw, 1.1rem)', color: '#94a3b8' }}>
                 {isRw ? 'Umubare w\'ibizamini:' : 'Number of exams:'}
               </div>
-              <div style={{ fontSize: '1.15rem', color: '#ffffff', fontWeight: 700 }}>
+              <div className="buy-exam-summary-val" style={{ fontSize: 'clamp(0.98rem, 2.5vw, 1.12rem)', color: '#ffffff', fontWeight: 700 }}>
                 {safeCount}
               </div>
 
-              <div style={{ fontSize: '1.15rem', color: '#94a3b8' }}>
+              <div style={{ fontSize: 'clamp(0.92rem, 2.5vw, 1.1rem)', color: '#94a3b8' }}>
                 {isRw ? 'Amafaranga:' : 'Amount:'}
               </div>
-              <div style={{ fontSize: '1.15rem', color: '#ffffff', fontWeight: 700 }}>
+              <div className="buy-exam-summary-val" style={{ fontSize: 'clamp(0.98rem, 2.5vw, 1.12rem)', color: '#ffffff', fontWeight: 700 }}>
                 {calculatedTotal.toLocaleString()} RWF
               </div>
 
-              <div style={{ fontSize: '1.15rem', color: '#94a3b8' }}>
+              <div style={{ fontSize: 'clamp(0.92rem, 2.5vw, 1.1rem)', color: '#94a3b8' }}>
                 {isRw ? 'Nimero yo kwishyuriraho:' : 'Number being used to pay:'}
               </div>
               <div>
@@ -1003,7 +1088,7 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
                     borderRadius: '12px',
                     padding: '12px 16px',
                     color: '#ffffff',
-                    fontSize: '1.15rem',
+                    fontSize: 'clamp(1rem, 2.8vw, 1.15rem)',
                     fontWeight: 700,
                     outline: 'none',
                     boxSizing: 'border-box',
@@ -1183,13 +1268,14 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                flexWrap: 'wrap',
                 gap: '8px',
                 background: 'rgba(255, 255, 255, 0.05)',
                 border: '1px solid rgba(255, 255, 255, 0.12)',
                 borderRadius: '14px',
-                padding: '12px 28px',
+                padding: '12px 18px',
                 color: '#f8fafc',
-                fontSize: '1.1rem',
+                fontSize: 'clamp(0.92rem, 2.8vw, 1.1rem)',
                 fontWeight: 700,
               }}
             >

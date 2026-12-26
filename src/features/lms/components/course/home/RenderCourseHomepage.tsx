@@ -1,4 +1,5 @@
 import React from 'react';
+import { openSafeExternalUrl } from '../../../../../core/utils/safeUrl';
 import {
   BookOpen,
   PlayCircle,
@@ -280,22 +281,34 @@ export const RenderCourseHomepage: React.FC<RenderCourseHomepageProps> = ({
                 width: '100%',
               }}
             >
+              <style>{`
+                .render-course-hero-split {
+                  display: grid;
+                  min-height: 260px;
+                  position: relative;
+                }
+                @media (max-width: 768px) {
+                  .render-course-hero-split {
+                    grid-template-columns: 1fr !important;
+                    min-height: auto;
+                  }
+                }
+              `}</style>
               <div
+                className="render-course-hero-split"
                 style={{
-                  display: 'grid',
                   gridTemplateColumns: (showStats && hasAnyRightCards) ? '1.35fr 1fr' : '1fr',
-                  minHeight: '260px',
-                  position: 'relative',
                 }}
               >
                 {/* Banner Left: Typography & Badges & Action Buttons */}
                 <div
                   style={{
-                    padding: '36px 40px',
+                    padding: 'clamp(20px, 4vw, 36px) clamp(18px, 4vw, 40px)',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'center',
                     zIndex: 2,
+                    minWidth: 0,
                   }}
                 >
                   {showBadge && (
@@ -384,7 +397,7 @@ export const RenderCourseHomepage: React.FC<RenderCourseHomepageProps> = ({
                         } else if (btn.actionType === 'lesson' && btn.target) {
                           onOpenLesson ? onOpenLesson(btn.target) : (onNavigateTab && onNavigateTab('modules'));
                         } else if (btn.actionType === 'url' && btn.target) {
-                          window.open(btn.target, '_blank');
+                          openSafeExternalUrl(btn.target);
                         } else {
                           onNavigateTab && onNavigateTab('modules');
                         }

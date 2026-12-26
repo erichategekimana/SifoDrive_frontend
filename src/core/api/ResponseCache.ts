@@ -1,16 +1,19 @@
 /**
  * Lightweight OOP in-memory TTL + in-flight request deduplication cache
- * for read-heavy API queries across student portal tabs.
+ * with synchronous peek(), stale-while-revalidate support, and generation-safe
+ * invalidation so stale in-flight GETs never overwrite freshly invalidated data.
  */
 interface CacheEntry<T> {
   value: T;
   expiresAt: number;
+  staleUntil: number;
 }
 
 export class ResponseCache {
   private static instance: ResponseCache;
   private cache = new Map<string, CacheEntry<unknown>>();
   private inFlight = new Map<string, Promise<unknown>>();
+  private generation = 0;
 
   private constructor() {}
 
@@ -19,6 +22,19 @@ export class ResponseCache {
       ResponseCache.instance = new ResponseCache();
     }
     return ResponseCache.instance;
+  }
+
+  /**
+   * Synchronously read a warm (or optionally stale) value so views can
+   * initialize state without flashing a loading spinner on tab switches.
+   */
+  public peek<T>(key: string, allowStale = false): T | undefined {
+    const entry = this.cache.get(key) as CacheEntry<T> | undefined;
+    if (!entry) return undefined;
+    const now = Date.now();
+    if (entry.expiresAt > now) return entry.value;
+    if (allowStale && entry.staleUntil > now) return entry.value;
+    return undefined;
   }
 
   public async getOrFetch<T>(
@@ -37,13 +53,24 @@ export class ResponseCache {
       return pending;
     }
 
+    const startGen = this.generation;
     const promise = fetcher()
       .then((value) => {
-        this.cache.set(key, { value, expiresAt: Date.now() + ttlMs });
+        // Only populate cache if no invalidation/clear happened while in-flight
+        if (this.generation === startGen) {
+          const settledAt = Date.now();
+          this.cache.set(key, {
+            value,
+            expiresAt: settledAt + ttlMs,
+            staleUntil: settledAt + ttlMs * 4,
+          });
+        }
         return value;
       })
       .finally(() => {
-        this.inFlight.delete(key);
+        if (this.inFlight.get(key) === promise) {
+          this.inFlight.delete(key);
+        }
       });
 
     this.inFlight.set(key, promise);
@@ -51,14 +78,21 @@ export class ResponseCache {
   }
 
   public invalidate(prefix: string): void {
+    this.generation += 1;
     for (const key of this.cache.keys()) {
       if (key.startsWith(prefix)) {
         this.cache.delete(key);
       }
     }
+    for (const key of this.inFlight.keys()) {
+      if (key.startsWith(prefix)) {
+        this.inFlight.delete(key);
+      }
+    }
   }
 
   public clear(): void {
+    this.generation += 1;
     this.cache.clear();
     this.inFlight.clear();
   }

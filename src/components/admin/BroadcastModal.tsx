@@ -10,13 +10,13 @@ interface BroadcastModalProps {
 }
 
 export const BroadcastModal: React.FC<BroadcastModalProps> = ({ isOpen, onClose, onSuccess }) => {
-  const [audience, setAudience] = useState<'ALL' | 'STUDENTS' | 'GUESTS' | 'COHORT'>('ALL');
+  const [audience, setAudience] = useState<'ALL' | 'STUDENTS' | 'GUESTS' | 'TUTORS' | 'COHORT'>('ALL');
   const [cohortId, setCohortId] = useState<string>('');
   const [cohorts, setCohorts] = useState<CohortItem[]>([]);
   const [message, setMessage] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const { success } = useToast();
+  const { success, warning } = useToast();
 
   const adminService = AdminService.getInstance();
 
@@ -49,13 +49,20 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({ isOpen, onClose,
     setError(null);
 
     try {
-      await adminService.broadcastSms({
+      const res = await adminService.broadcastSms({
         audience,
         message: message.trim(),
         cohort_id: audience === 'COHORT' ? cohortId : undefined,
       });
 
-      success(`Queued SMS broadcast to ${audience} recipients.`);
+      const queuedCount = res?.queued_recipients ?? res?.data?.queued_recipients;
+      if (queuedCount === 0) {
+        warning(`No eligible SMS recipients found for ${audience}.`);
+      } else if (typeof queuedCount === 'number') {
+        success(`Queued SMS broadcast for ${queuedCount} recipient${queuedCount === 1 ? '' : 's'} (${audience}).`);
+      } else {
+        success(`Queued SMS broadcast to ${audience} recipients.`);
+      }
 
       setMessage('');
       onSuccess?.();
@@ -108,14 +115,9 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({ isOpen, onClose,
             >
               <Send size={18} />
             </div>
-            <div>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                Broadcast SMS
-              </h3>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                Direct Rwanda SMS Gateway (Pindo: api.pindo.io)
-              </div>
-            </div>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+              Broadcast SMS
+            </h3>
           </div>
           <button
             onClick={onClose}
@@ -156,8 +158,8 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({ isOpen, onClose,
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
               Target Audience
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
-              {(['ALL', 'STUDENTS', 'GUESTS', 'COHORT'] as const).map((aud) => (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: '8px' }}>
+              {(['ALL', 'STUDENTS', 'TUTORS', 'GUESTS', 'COHORT'] as const).map((aud) => (
                 <button
                   key={aud}
                   type="button"

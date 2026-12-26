@@ -48,18 +48,19 @@ export class Booking {
   public readonly scheduledExamDate: string | null;
 
   constructor(dto: BookingDTO) {
+    const raw = dto as any;
     this.id = dto.id;
     this.ticketNumber = dto.ticketNumber || dto.ticket_number || `TK-${dto.id.slice(0, 8).toUpperCase()}`;
     this.category = dto.category || dto.license_category || null;
     this.preferredDistrict = dto.preferred_district || null;
     this.testingCenter = dto.testing_center || null;
-    this.preferredSite = dto.preferred_site || '';
-    this.applicationFeeRwf = dto.application_fee_rwf || 0;
-    this.status = dto.status;
-    this.createdAt = dto.created_at;
-    this.billId = dto.bill_id || '';
+    this.preferredSite = dto.preferred_site || raw.working_site || '';
+    this.applicationFeeRwf = dto.application_fee_rwf ?? raw.price_rwf ?? 0;
+    this.status = dto.status || raw.state;
+    this.createdAt = dto.created_at || raw.submitted_at || '';
+    this.billId = dto.bill_id || raw.irembo_billing_number || '';
     this.iremboApplicationNumber = dto.irembo_application_number || null;
-    this.scheduledExamDate = dto.scheduled_exam_date || null;
+    this.scheduledExamDate = dto.scheduled_exam_date || raw.confirmed_test_date || null;
   }
 
   public getFormattedFee(): string {

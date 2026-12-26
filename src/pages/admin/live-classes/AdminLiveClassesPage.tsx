@@ -1,17 +1,17 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Spinner } from '../../../components/common/Spinner';
-import {
-  useLiveClassesAdmin,
-  LiveClassesHeader,
-  CohortsStrip,
-  LiveClassesCalendarView,
-  LiveClassesTableView,
-  CreateCohortModal,
-  ScheduleClassModal,
-  ClassDetailModal,
-  EditClassModal,
-  EditScheduleModal,
-} from '../../../features/live-classes';
+import { useLiveClassesAdmin } from '../../../features/live-classes/hooks/useLiveClassesAdmin';
+import { LiveClassesHeader } from '../../../features/live-classes/components/LiveClassesHeader';
+import { CohortsStrip } from '../../../features/live-classes/components/CohortsStrip';
+import { LiveClassesCalendarView } from '../../../features/live-classes/components/LiveClassesCalendarView';
+import { LiveClassesTableView } from '../../../features/live-classes/components/LiveClassesTableView';
+import { lazyLoad } from '../../../routes/lazyLoad';
+
+const CreateCohortModal = lazyLoad(() => import('../../../features/live-classes/components/CreateCohortModal'), 'CreateCohortModal');
+const ScheduleClassModal = lazyLoad(() => import('../../../features/live-classes/components/ScheduleClassModal'), 'ScheduleClassModal');
+const ClassDetailModal = lazyLoad(() => import('../../../features/live-classes/components/ClassDetailModal'), 'ClassDetailModal');
+const EditClassModal = lazyLoad(() => import('../../../features/live-classes/components/EditClassModal'), 'EditClassModal');
+const EditScheduleModal = lazyLoad(() => import('../../../features/live-classes/components/EditScheduleModal'), 'EditScheduleModal');
 
 export const AdminLiveClassesPage: React.FC = () => {
   const {
@@ -163,118 +163,130 @@ export const AdminLiveClassesPage: React.FC = () => {
         />
       )}
 
-      <CreateCohortModal
-        isOpen={isCohortModalOpen}
-        onClose={() => setIsCohortModalOpen(false)}
-        onSubmit={handleCreateCohort}
-        cohortName={cohortName}
-        setCohortName={setCohortName}
-        cohortStartDate={cohortStartDate}
-        setCohortStartDate={setCohortStartDate}
-        cohortEndDate={cohortEndDate}
-        setCohortEndDate={setCohortEndDate}
-        cohortDescription={cohortDescription}
-        setCohortDescription={setCohortDescription}
-        isSubmitting={isSubmitting}
-      />
+      <Suspense fallback={null}>
+        {isCohortModalOpen && (
+          <CreateCohortModal
+            isOpen={isCohortModalOpen}
+            onClose={() => setIsCohortModalOpen(false)}
+            onSubmit={handleCreateCohort}
+            cohortName={cohortName}
+            setCohortName={setCohortName}
+            cohortStartDate={cohortStartDate}
+            setCohortStartDate={setCohortStartDate}
+            cohortEndDate={cohortEndDate}
+            setCohortEndDate={setCohortEndDate}
+            cohortDescription={cohortDescription}
+            setCohortDescription={setCohortDescription}
+            isSubmitting={isSubmitting}
+          />
+        )}
 
-      <ScheduleClassModal
-        isOpen={isClassModalOpen}
-        onClose={() => setIsClassModalOpen(false)}
-        onSubmit={handleScheduleSubmit}
-        cohorts={cohorts}
-        scheduleMode={scheduleMode}
-        setScheduleMode={setScheduleMode}
-        classTitle={classTitle}
-        setClassTitle={setClassTitle}
-        classCohortId={classCohortId}
-        setClassCohortId={setClassCohortId}
-        recurringDays={recurringDays}
-        setRecurringDays={setRecurringDays}
-        recurringPeriodValue={recurringPeriodValue}
-        setRecurringPeriodValue={setRecurringPeriodValue}
-        recurringPeriodUnit={recurringPeriodUnit}
-        setRecurringPeriodUnit={setRecurringPeriodUnit}
-        recurringStartDate={recurringStartDate}
-        setRecurringStartDate={setRecurringStartDate}
-        recurringEndDate={recurringEndDate}
-        setRecurringEndDate={setRecurringEndDate}
-        onStartDateChange={handleStartDateChange}
-        onPeriodValueChange={handlePeriodValueChange}
-        onPeriodUnitChange={handlePeriodUnitChange}
-        singleDate={singleDate}
-        setSingleDate={setSingleDate}
-        classStartTime={classStartTime}
-        setClassStartTime={setClassStartTime}
-        classEndTime={classEndTime}
-        setClassEndTime={setClassEndTime}
-        classMeetLink={classMeetLink}
-        setClassMeetLink={setClassMeetLink}
-        isSubmitting={isSubmitting}
-        dayOptions={dayOptions}
-        periodOptions={periodOptions}
-      />
+        {isClassModalOpen && (
+          <ScheduleClassModal
+            isOpen={isClassModalOpen}
+            onClose={() => setIsClassModalOpen(false)}
+            onSubmit={handleScheduleSubmit}
+            cohorts={cohorts}
+            scheduleMode={scheduleMode}
+            setScheduleMode={setScheduleMode}
+            classTitle={classTitle}
+            setClassTitle={setClassTitle}
+            classCohortId={classCohortId}
+            setClassCohortId={setClassCohortId}
+            recurringDays={recurringDays}
+            setRecurringDays={setRecurringDays}
+            recurringPeriodValue={recurringPeriodValue}
+            setRecurringPeriodValue={setRecurringPeriodValue}
+            recurringPeriodUnit={recurringPeriodUnit}
+            setRecurringPeriodUnit={setRecurringPeriodUnit}
+            recurringStartDate={recurringStartDate}
+            setRecurringStartDate={setRecurringStartDate}
+            recurringEndDate={recurringEndDate}
+            setRecurringEndDate={setRecurringEndDate}
+            onStartDateChange={handleStartDateChange}
+            onPeriodValueChange={handlePeriodValueChange}
+            onPeriodUnitChange={handlePeriodUnitChange}
+            singleDate={singleDate}
+            setSingleDate={setSingleDate}
+            classStartTime={classStartTime}
+            setClassStartTime={setClassStartTime}
+            classEndTime={classEndTime}
+            setClassEndTime={setClassEndTime}
+            classMeetLink={classMeetLink}
+            setClassMeetLink={setClassMeetLink}
+            isSubmitting={isSubmitting}
+            dayOptions={dayOptions}
+            periodOptions={periodOptions}
+          />
+        )}
 
-      <EditClassModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        onSubmit={handleUpdateClass}
-        onDelete={handleDeleteClass}
-        cohorts={cohorts}
-        classId={editingClass?.id || ''}
-        classTitle={editTitle}
-        setClassTitle={setEditTitle}
-        classTopic={editTopic}
-        setClassTopic={setEditTopic}
-        classCohortId={editCohortId}
-        setClassCohortId={setEditCohortId}
-        classScheduledDate={editScheduledDate}
-        setClassScheduledDate={setEditScheduledDate}
-        classStartTime={editStartTime}
-        setClassStartTime={setEditStartTime}
-        classEndTime={editEndTime}
-        setClassEndTime={setEditEndTime}
-        classMeetLink={editMeetLink}
-        setClassMeetLink={setEditMeetLink}
-        classStatus={editStatus}
-        setClassStatus={setEditStatus}
-        isSubmitting={isSubmitting}
-      />
+        {isEditModalOpen && (
+          <EditClassModal
+            isOpen={isEditModalOpen}
+            onClose={() => setIsEditModalOpen(false)}
+            onSubmit={handleUpdateClass}
+            onDelete={handleDeleteClass}
+            cohorts={cohorts}
+            classId={editingClass?.id || ''}
+            classTitle={editTitle}
+            setClassTitle={setEditTitle}
+            classTopic={editTopic}
+            setClassTopic={setEditTopic}
+            classCohortId={editCohortId}
+            setClassCohortId={setEditCohortId}
+            classScheduledDate={editScheduledDate}
+            setClassScheduledDate={setEditScheduledDate}
+            classStartTime={editStartTime}
+            setClassStartTime={setEditStartTime}
+            classEndTime={editEndTime}
+            setClassEndTime={setEditEndTime}
+            classMeetLink={editMeetLink}
+            setClassMeetLink={setEditMeetLink}
+            classStatus={editStatus}
+            setClassStatus={setEditStatus}
+            isSubmitting={isSubmitting}
+          />
+        )}
 
-      <EditScheduleModal
-        isOpen={isEditScheduleModalOpen}
-        onClose={() => setIsEditScheduleModalOpen(false)}
-        onSubmit={handleUpdateSchedule}
-        onDelete={handleDeleteSchedule}
-        cohorts={cohorts}
-        schedule={editingSchedule}
-        title={editScheduleTitle}
-        setTitle={setEditScheduleTitle}
-        topic={editScheduleTopic}
-        setTopic={setEditScheduleTopic}
-        cohortId={editScheduleCohortId}
-        setCohortId={setEditScheduleCohortId}
-        startTime={editScheduleStartTime}
-        setStartTime={setEditScheduleStartTime}
-        endTime={editScheduleEndTime}
-        setEndTime={setEditScheduleEndTime}
-        meetLink={editScheduleMeetLink}
-        setMeetLink={setEditScheduleMeetLink}
-        notes={editScheduleNotes}
-        setNotes={setEditScheduleNotes}
-        isSubmitting={isSubmitting}
-      />
+        {isEditScheduleModalOpen && (
+          <EditScheduleModal
+            isOpen={isEditScheduleModalOpen}
+            onClose={() => setIsEditScheduleModalOpen(false)}
+            onSubmit={handleUpdateSchedule}
+            onDelete={handleDeleteSchedule}
+            cohorts={cohorts}
+            schedule={editingSchedule}
+            title={editScheduleTitle}
+            setTitle={setEditScheduleTitle}
+            topic={editScheduleTopic}
+            setTopic={setEditScheduleTopic}
+            cohortId={editScheduleCohortId}
+            setCohortId={setEditScheduleCohortId}
+            startTime={editScheduleStartTime}
+            setStartTime={setEditScheduleStartTime}
+            endTime={editScheduleEndTime}
+            setEndTime={setEditScheduleEndTime}
+            meetLink={editScheduleMeetLink}
+            setMeetLink={setEditScheduleMeetLink}
+            notes={editScheduleNotes}
+            setNotes={setEditScheduleNotes}
+            isSubmitting={isSubmitting}
+          />
+        )}
 
-      <ClassDetailModal
-        selectedClass={selectedClass}
-        onClose={() => setSelectedClass(null)}
-        onAction={handleClassAction}
-        onEdit={(cls) => {
-          setSelectedClass(null);
-          handleOpenEditModal(cls);
-        }}
-        onDelete={handleDeleteClass}
-      />
+        {selectedClass && (
+          <ClassDetailModal
+            selectedClass={selectedClass}
+            onClose={() => setSelectedClass(null)}
+            onAction={handleClassAction}
+            onEdit={(cls) => {
+              setSelectedClass(null);
+              handleOpenEditModal(cls);
+            }}
+            onDelete={handleDeleteClass}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
   XCircle,
@@ -13,8 +14,13 @@ import {
   Minimize2,
   Download,
   X,
+  Bell,
 } from 'lucide-react';
 import { useTranslation } from '../../context/I18nContext';
+import {
+  SupportTicketService,
+  type SupportAnnouncementDTO,
+} from '../../core/services/SupportTicketService';
 import {
   ReviewerService,
   type ReviewerStatsDTO,
@@ -61,6 +67,7 @@ export const BoardReviewerDashboard: React.FC = () => {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [cohortsList, setCohortsList] = useState<{ id: string; name: string }[]>([]);
+  const [platformAnnouncements, setPlatformAnnouncements] = useState<SupportAnnouncementDTO[]>([]);
 
   // Detailed Inspection Modal
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
@@ -85,7 +92,7 @@ export const BoardReviewerDashboard: React.FC = () => {
     }
   }, []);
 
-  // Load Cohort Choices
+  // Load Cohort Choices & Platform Announcements
   useEffect(() => {
     adminService
       .getCohorts()
@@ -93,6 +100,11 @@ export const BoardReviewerDashboard: React.FC = () => {
         const list = Array.isArray(res) ? res : res?.results || [];
         setCohortsList(list.map((c: any) => ({ id: c.id, name: c.name })));
       })
+      .catch(() => {});
+
+    SupportTicketService.getInstance()
+      .getAnnouncements()
+      .then((list) => setPlatformAnnouncements((list || []).slice(0, 3)))
       .catch(() => {});
   }, []);
 
@@ -330,6 +342,60 @@ export const BoardReviewerDashboard: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {/* ── Platform Announcements (Read-only) ─────────────────────────── */}
+      {platformAnnouncements.length > 0 && (
+        <div
+          style={{
+            background: 'var(--bg-surface)',
+            borderRadius: 'var(--radius-lg)',
+            border: '1px solid var(--border-subtle)',
+            padding: '14px 18px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              <Bell size={15} color="var(--primary)" />
+              <span>{t('admin.sidebar.announcements')}</span>
+            </div>
+            <Link
+              to="/announcements"
+              style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--primary)', textDecoration: 'none' }}
+            >
+              {t('announcements.viewAll')} →
+            </Link>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+            {platformAnnouncements.map((ann) => (
+              <Link
+                key={ann.id}
+                to={`/announcements?id=${ann.id}`}
+                style={{
+                  textDecoration: 'none',
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--bg-surface-elevated)',
+                  border: '1px solid var(--border-subtle)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                  <span>{ann.author_name || ann.author}</span>
+                  <span>{ann.date}</span>
+                </div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {ann.title}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Filter Bar ─────────────────────────────────────────────────── */}
       <div

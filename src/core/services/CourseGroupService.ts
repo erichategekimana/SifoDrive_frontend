@@ -1,5 +1,6 @@
 import { ApiEndpoints } from '../api/ApiEndpoints';
 import { HttpClient } from '../api/HttpClient';
+import { ResponseCache } from '../api/ResponseCache';
 
 export interface CourseRosterUserDTO {
   id: string;
@@ -93,26 +94,30 @@ export class CourseGroupService {
    * Fetch course participant roster (instructors and classmates).
    */
   public async getRoster(courseId: string): Promise<CourseRosterUserDTO[]> {
-    const res = await this.http.get<{ data: CourseRosterUserDTO[] } | CourseRosterUserDTO[]>(
-      ApiEndpoints.LMS.COURSE_ROSTER(courseId)
-    );
-    if (res && 'data' in res && Array.isArray(res.data)) {
-      return res.data;
-    }
-    return Array.isArray(res) ? res : [];
+    return ResponseCache.getInstance().getOrFetch(`groups:roster:${courseId}`, async () => {
+      const res = await this.http.get<{ data: CourseRosterUserDTO[] } | CourseRosterUserDTO[]>(
+        ApiEndpoints.LMS.COURSE_ROSTER(courseId)
+      );
+      if (res && 'data' in res && Array.isArray(res.data)) {
+        return res.data;
+      }
+      return Array.isArray(res) ? res : [];
+    }, 45_000);
   }
 
   /**
    * Fetch study groups for a single course.
    */
   public async getGroups(courseId: string): Promise<CourseGroupDTO[]> {
-    const res = await this.http.get<{ data: CourseGroupDTO[] } | CourseGroupDTO[]>(
-      ApiEndpoints.LMS.COURSE_GROUPS(courseId)
-    );
-    if (res && 'data' in res && Array.isArray(res.data)) {
-      return res.data;
-    }
-    return Array.isArray(res) ? res : [];
+    return ResponseCache.getInstance().getOrFetch(`groups:course:${courseId}`, async () => {
+      const res = await this.http.get<{ data: CourseGroupDTO[] } | CourseGroupDTO[]>(
+        ApiEndpoints.LMS.COURSE_GROUPS(courseId)
+      );
+      if (res && 'data' in res && Array.isArray(res.data)) {
+        return res.data;
+      }
+      return Array.isArray(res) ? res : [];
+    }, 30_000);
   }
 
   /**
@@ -130,11 +135,13 @@ export class CourseGroupService {
 
     const queryString = query.toString();
     const url = `${ApiEndpoints.LMS.ALL_GROUPS}${queryString ? `?${queryString}` : ''}`;
-    const res = await this.http.get<{ data: CourseGroupDTO[] } | CourseGroupDTO[]>(url);
-    if (res && 'data' in res && Array.isArray(res.data)) {
-      return res.data;
-    }
-    return Array.isArray(res) ? res : [];
+    return ResponseCache.getInstance().getOrFetch(`groups:all:${queryString || 'default'}`, async () => {
+      const res = await this.http.get<{ data: CourseGroupDTO[] } | CourseGroupDTO[]>(url);
+      if (res && 'data' in res && Array.isArray(res.data)) {
+        return res.data;
+      }
+      return Array.isArray(res) ? res : [];
+    }, 30_000);
   }
 
   /**
@@ -158,6 +165,7 @@ export class CourseGroupService {
       ApiEndpoints.LMS.COURSE_GROUPS(courseId),
       payload
     );
+    ResponseCache.getInstance().invalidate('groups:');
     if (res && 'data' in res && res.data) {
       return res.data;
     }
@@ -172,6 +180,7 @@ export class CourseGroupService {
       ApiEndpoints.LMS.ALL_GROUPS,
       payload
     );
+    ResponseCache.getInstance().invalidate('groups:');
     if (res && 'data' in res && res.data) {
       return res.data;
     }
@@ -185,6 +194,7 @@ export class CourseGroupService {
     const res = await this.http.post<{ data: { is_member: boolean; members_count: number } } | { is_member: boolean; members_count: number }>(
       ApiEndpoints.LMS.COURSE_GROUP_TOGGLE_JOIN(groupId)
     );
+    ResponseCache.getInstance().invalidate('groups:');
     return (res && typeof res === 'object' && 'data' in res) ? res.data : res;
   }
 
@@ -196,6 +206,7 @@ export class CourseGroupService {
       ApiEndpoints.LMS.COURSE_GROUP_MEMBERS(groupId),
       { user_id: userId }
     );
+    ResponseCache.getInstance().invalidate('groups:');
     if (res && 'data' in res && res.data) {
       return res.data;
     }
@@ -210,6 +221,7 @@ export class CourseGroupService {
       ApiEndpoints.LMS.COURSE_GROUP_MEMBERS(groupId),
       { user_ids: userIds }
     );
+    ResponseCache.getInstance().invalidate('groups:');
     if (res && 'data' in res && res.data) {
       return res.data;
     }
@@ -227,6 +239,7 @@ export class CourseGroupService {
       ApiEndpoints.LMS.COURSE_GROUP_DETAIL(groupId),
       payload
     );
+    ResponseCache.getInstance().invalidate('groups:');
     if (res && 'data' in res && res.data) {
       return res.data;
     }
@@ -240,6 +253,7 @@ export class CourseGroupService {
     const res = await this.http.delete<{ data: CourseGroupDetailDTO } | CourseGroupDetailDTO>(
       ApiEndpoints.LMS.COURSE_GROUP_MEMBER_REMOVE(groupId, userId)
     );
+    ResponseCache.getInstance().invalidate('groups:');
     if (res && 'data' in res && res.data) {
       return res.data;
     }

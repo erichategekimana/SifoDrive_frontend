@@ -812,6 +812,42 @@
     ],
     "articles": [
       {
+        "id": "news-1797878692000",
+        "category": "press_release",
+        "badge": {
+          "en": "Official Bulletin",
+          "rw": "Itangazo ry'Ubutegetsi"
+        },
+        "title": {
+          "en": "jfkd",
+          "rw": "jfkd"
+        },
+        "summary": {
+          "en": "jkfda",
+          "rw": "jkfda"
+        },
+        "content": {
+          "en": "jkfd",
+          "rw": "jkfda"
+        },
+        "date": "2026-12-21",
+        "readTime": "4 min read",
+        "isFeatured": false,
+        "isPublished": false,
+        "author": "admin test",
+        "coverImageUrl": "",
+        "blocks": [
+          {
+            "id": "block-text-1797878662491",
+            "type": "text",
+            "content": {
+              "en": "jkfd",
+              "rw": ""
+            }
+          }
+        ]
+      },
+      {
         "id": "news-1",
         "category": "law",
         "badge": {
@@ -1028,17 +1064,6 @@
         "isFeatured": false,
         "isPublished": true,
         "author": "Senior Training Master & Exam Specialist"
-      }
-    ],
-    "comments": [
-      {
-        "id": "comment-1794753643951",
-        "articleId": "news-2",
-        "authorName": "developer",
-        "authorEmail": "developer@gmail.com",
-        "content": "this was my comment",
-        "createdAt": "2026-11-15",
-        "status": "approved"
       }
     ]
   },

@@ -7,7 +7,12 @@ import { useTranslation } from '../../../../context/I18nContext';
 import { useToast } from '../../../../context/ToastContext';
 import type { SupportAnnouncementDTO } from '../../../../core/services/SupportTicketService';
 import type { CourseGroupDTO } from '../../../../core/services/CourseGroupService';
-import { ReviewSubmissionsModal } from '../tutor/ReviewSubmissionsModal';
+import { lazyLoad } from '../../../../routes/lazyLoad';
+
+const ReviewSubmissionsModal = lazyLoad(
+  () => import('../tutor/ReviewSubmissionsModal'),
+  'ReviewSubmissionsModal'
+);
 
 // Re-exports for backward compatibility across the entire codebase
 export type {
@@ -100,6 +105,8 @@ export const CanvasCourseWorkspace: React.FC<CanvasCourseWorkspaceProps> = ({
     deletingActivityId,
     showPostAnnouncementModal,
     setShowPostAnnouncementModal,
+    editingAnnouncementId,
+    setEditingAnnouncementId,
     announcementTitle,
     setAnnouncementTitle,
     announcementContent,
@@ -108,10 +115,15 @@ export const CanvasCourseWorkspace: React.FC<CanvasCourseWorkspaceProps> = ({
     setAnnouncementTargetType,
     announcementCohortId,
     setAnnouncementCohortId,
+    announcementIsPinned,
+    setAnnouncementIsPinned,
     submittingAnnouncement,
     loadingAnnouncements,
     localAnnouncements,
+    handleOpenNewAnnouncement,
+    handleOpenEditAnnouncement,
     handleCreateAnnouncement,
+    handleTogglePinAnnouncement,
     handleDeleteAnnouncement,
     cohortStudents,
     assignmentFilter,
@@ -479,13 +491,15 @@ export const CanvasCourseWorkspace: React.FC<CanvasCourseWorkspaceProps> = ({
             </button>
           )}
           {reviewSubmissionsActivity ? (
-            <ReviewSubmissionsModal
-              isOpen={true}
-              cohortId={reviewSubmissionsActivity.cohort || activeCohortId || ''}
-              activity={reviewSubmissionsActivity}
-              onClose={() => setReviewSubmissionsActivity(null)}
-              onSuccess={fetchCohortActivities}
-            />
+            <Suspense fallback={<CourseTabLoadingFallback />}>
+              <ReviewSubmissionsModal
+                isOpen={true}
+                cohortId={reviewSubmissionsActivity.cohort || activeCohortId || ''}
+                activity={reviewSubmissionsActivity}
+                onClose={() => setReviewSubmissionsActivity(null)}
+                onSuccess={fetchCohortActivities}
+              />
+            </Suspense>
           ) : (
             <Suspense fallback={<CourseTabLoadingFallback />}>
               {/* TAB 1: HOME */}
@@ -600,7 +614,10 @@ export const CanvasCourseWorkspace: React.FC<CanvasCourseWorkspaceProps> = ({
                   isTutor={Boolean(isTutor)}
                   announcements={localAnnouncements}
                   loadingAnnouncements={loadingAnnouncements}
-                  onOpenPostModal={() => setShowPostAnnouncementModal(true)}
+                  highlightAnnouncementId={highlightAnnouncementId}
+                  onOpenPostModal={handleOpenNewAnnouncement}
+                  onEditAnnouncement={handleOpenEditAnnouncement}
+                  onTogglePinAnnouncement={handleTogglePinAnnouncement}
                   onDeleteAnnouncement={handleDeleteAnnouncement}
                 />
               )}
@@ -708,7 +725,12 @@ export const CanvasCourseWorkspace: React.FC<CanvasCourseWorkspaceProps> = ({
         activeCohortId={activeCohortId}
         tutorCohorts={tutorCohorts}
         showPostAnnouncementModal={showPostAnnouncementModal}
-        setShowPostAnnouncementModal={setShowPostAnnouncementModal}
+        setShowPostAnnouncementModal={(val) => {
+          setShowPostAnnouncementModal(val);
+          if (!val) setEditingAnnouncementId(null);
+        }}
+        isEditingAnnouncement={Boolean(editingAnnouncementId)}
+        isAdmin={isTrainingAdmin}
         submittingAnnouncement={submittingAnnouncement}
         announcementTitle={announcementTitle}
         setAnnouncementTitle={setAnnouncementTitle}
@@ -718,6 +740,8 @@ export const CanvasCourseWorkspace: React.FC<CanvasCourseWorkspaceProps> = ({
         setAnnouncementTargetType={setAnnouncementTargetType}
         announcementCohortId={announcementCohortId}
         setAnnouncementCohortId={setAnnouncementCohortId}
+        announcementIsPinned={announcementIsPinned}
+        setAnnouncementIsPinned={setAnnouncementIsPinned}
         handleCreateAnnouncement={handleCreateAnnouncement}
         updatingAssignment={updatingAssignment}
         setUpdatingAssignment={setUpdatingAssignment}

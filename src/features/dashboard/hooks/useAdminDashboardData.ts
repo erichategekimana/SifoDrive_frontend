@@ -34,10 +34,10 @@ export const useAdminDashboardData = () => {
     try {
       const [statsRes, bookingsRes, classesRes, coursesRes, cohortsRes] = await Promise.allSettled([
         adminService.getDashboardStats(),
-        adminService.getBookingOrders(),
+        isTrainingAdmin ? Promise.resolve({ results: [] as BookingOrderItem[], count: 0 }) : adminService.getBookingOrders(),
         adminService.getLiveClasses(),
-        adminService.getCourses(),
-        adminService.getCohorts(),
+        isTrainingAdmin ? adminService.getCourses() : Promise.resolve([]),
+        isTrainingAdmin ? adminService.getCohorts() : Promise.resolve([] as CohortItem[]),
       ]);
 
       if (statsRes.status === 'fulfilled') {

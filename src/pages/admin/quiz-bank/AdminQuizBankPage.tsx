@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FileText, Play } from 'lucide-react';
 import { useToast } from '../../../context/ToastContext';
@@ -6,17 +6,20 @@ import { useTranslation } from '../../../context/I18nContext';
 import { useLmsStudioData } from '../../../features/lms/hooks/useLmsStudioData';
 import { AdminService, type QuizItem, type CohortActivityItem } from '../../../core/services/AdminService';
 import { TutorLmsService } from '../../../core/services/TutorLmsService';
-import { QuizInspectionModal } from '../../../features/lms/components/quiz/QuizInspectionModal';
-import { QuizSubmissionsModal } from '../../../features/lms/components/quiz/QuizSubmissionsModal';
-import { CreateActivityModal } from '../../../features/lms/components/tutor/CreateActivityModal';
-import { ReviewSubmissionsModal } from '../../../features/lms/components/tutor/ReviewSubmissionsModal';
+import { Spinner } from '../../../components/common/Spinner';
+import { lazyLoad } from '../../../routes/lazyLoad';
 import { QuizBankHeader } from './QuizBankHeader';
 import { QuizBankKpiRibbon } from './QuizBankKpiRibbon';
 import { QuizBankTabsNav, type QuizBankSection } from './QuizBankTabsNav';
 import { QuizDirectoryTab } from './QuizDirectoryTab';
-import { QuizSimulatorTab } from './QuizSimulatorTab';
-import { QuestionBankTab } from './QuestionBankTab';
-import { ActivitiesDirectoryTab } from './ActivitiesDirectoryTab';
+
+const QuizInspectionModal = lazyLoad(() => import('../../../features/lms/components/quiz/QuizInspectionModal'), 'QuizInspectionModal');
+const QuizSubmissionsModal = lazyLoad(() => import('../../../features/lms/components/quiz/QuizSubmissionsModal'), 'QuizSubmissionsModal');
+const CreateActivityModal = lazyLoad(() => import('../../../features/lms/components/tutor/CreateActivityModal'), 'CreateActivityModal');
+const ReviewSubmissionsModal = lazyLoad(() => import('../../../features/lms/components/tutor/ReviewSubmissionsModal'), 'ReviewSubmissionsModal');
+const QuizSimulatorTab = lazyLoad(() => import('./QuizSimulatorTab'), 'QuizSimulatorTab');
+const QuestionBankTab = lazyLoad(() => import('./QuestionBankTab'), 'QuestionBankTab');
+const ActivitiesDirectoryTab = lazyLoad(() => import('./ActivitiesDirectoryTab'), 'ActivitiesDirectoryTab');
 
 export const AdminQuizBankPage: React.FC = () => {
   const navigate = useNavigate();
@@ -33,7 +36,9 @@ export const AdminQuizBankPage: React.FC = () => {
     isLoading,
     isRefetching,
     refetch,
-  } = useLmsStudioData();
+  } = useLmsStudioData({
+    include: ['quizzes', 'activities', 'courses', 'cohorts', 'questions'],
+  });
 
   // 3 Primary Sections: 'quizzesAssignments' | 'activities' | 'questionBank'
   const [activeSection, setActiveSection] = useState<QuizBankSection>('quizzesAssignments');
@@ -339,13 +344,15 @@ export const AdminQuizBankPage: React.FC = () => {
 
           {/* Sub-tab 2: Live Simulator */}
           {qaSubTab === 'simulator' && (
-            <QuizSimulatorTab
-              quizzes={quizzes}
-              simulatorQuiz={simulatorQuiz}
-              onSelectQuiz={setSimulatorQuiz}
-              onClose={() => setQaSubTab('directory')}
-              onSubmitted={() => refetch()}
-            />
+            <Suspense fallback={<div style={{ padding: '40px 0', display: 'flex', justifyContent: 'center' }}><Spinner /></div>}>
+              <QuizSimulatorTab
+                quizzes={quizzes}
+                simulatorQuiz={simulatorQuiz}
+                onSelectQuiz={setSimulatorQuiz}
+                onClose={() => setQaSubTab('directory')}
+                onSubmitted={() => refetch()}
+              />
+            </Suspense>
           )}
 
         </div>
@@ -355,92 +362,100 @@ export const AdminQuizBankPage: React.FC = () => {
       {/* SECTION 2: Activities                                        */}
       {/* ============================================================ */}
       {activeSection === 'activities' && (
-        <ActivitiesDirectoryTab
-          activities={activities}
-          courses={courses}
-          cohorts={cohorts}
-          isLoading={isLoading}
-          onCreateActivity={handleOpenCreateActivity}
-          onEditActivity={handleOpenEditActivity}
-          onReviewSubmissions={(act) => setReviewActivity(act)}
-          onDeleteActivity={handleDeleteActivity}
-        />
+        <Suspense fallback={<div style={{ padding: '40px 0', display: 'flex', justifyContent: 'center' }}><Spinner /></div>}>
+          <ActivitiesDirectoryTab
+            activities={activities}
+            courses={courses}
+            cohorts={cohorts}
+            isLoading={isLoading}
+            onCreateActivity={handleOpenCreateActivity}
+            onEditActivity={handleOpenEditActivity}
+            onReviewSubmissions={(act) => setReviewActivity(act)}
+            onDeleteActivity={handleDeleteActivity}
+          />
+        </Suspense>
       )}
 
       {/* ============================================================ */}
       {/* SECTION 3: Question Bank                                     */}
       {/* ============================================================ */}
       {activeSection === 'questionBank' && (
-        <QuestionBankTab
-          questions={questions}
-          filteredQuestions={filteredQuestions}
-          qbSearch={qbSearch}
-          setQbSearch={setQbSearch}
-          qbDomainFilter={qbDomainFilter}
-          setQbDomainFilter={setQbDomainFilter}
-          onRefresh={() => refetch()}
-        />
+        <Suspense fallback={<div style={{ padding: '40px 0', display: 'flex', justifyContent: 'center' }}><Spinner /></div>}>
+          <QuestionBankTab
+            questions={questions}
+            filteredQuestions={filteredQuestions}
+            qbSearch={qbSearch}
+            setQbSearch={setQbSearch}
+            qbDomainFilter={qbDomainFilter}
+            setQbDomainFilter={setQbDomainFilter}
+            onRefresh={() => refetch()}
+          />
+        </Suspense>
       )}
 
       {/* ============================================================ */}
       {/* Modals                                                       */}
       {/* ============================================================ */}
 
-      {/* Quiz / Exam Inspection Modal */}
-      <QuizInspectionModal
-        quiz={inspectingQuiz}
-        courses={courses}
-        onClose={() => setInspectingQuiz(null)}
-        onEdit={(q) => {
-          setInspectingQuiz(null);
-          handleOpenEditQuiz(q);
-        }}
-        onTogglePublish={async (q) => {
-          await handleTogglePublish(q);
-        }}
-        onDelete={async (q) => {
-          setInspectingQuiz(null);
-          await handleDeleteQuiz(q);
-        }}
-      />
+      <Suspense fallback={null}>
+        {/* Quiz / Exam Inspection Modal */}
+        {inspectingQuiz && (
+          <QuizInspectionModal
+            quiz={inspectingQuiz}
+            courses={courses}
+            onClose={() => setInspectingQuiz(null)}
+            onEdit={(q) => {
+              setInspectingQuiz(null);
+              handleOpenEditQuiz(q);
+            }}
+            onTogglePublish={async (q) => {
+              await handleTogglePublish(q);
+            }}
+            onDelete={async (q) => {
+              setInspectingQuiz(null);
+              await handleDeleteQuiz(q);
+            }}
+          />
+        )}
 
-      {/* Quiz / Exam Submissions Modal */}
-      {submissionsQuiz && (
-        <QuizSubmissionsModal
-          quiz={submissionsQuiz}
-          onClose={() => setSubmissionsQuiz(null)}
-        />
-      )}
+        {/* Quiz / Exam Submissions Modal */}
+        {submissionsQuiz && (
+          <QuizSubmissionsModal
+            quiz={submissionsQuiz}
+            onClose={() => setSubmissionsQuiz(null)}
+          />
+        )}
 
-      {/* Activity Create / Edit Modal */}
-      {isActivityModalOpen && (
-        <CreateActivityModal
-          isOpen={isActivityModalOpen}
-          activityToEdit={activityToEdit}
-          courseId={courses[0]?.id ? String(courses[0].id) : ''}
-          cohortId={cohorts[0]?.id ? String(cohorts[0].id) : ''}
-          availableCohorts={cohorts.map((c) => ({ id: String(c.id), name: c.name, code: c.code }))}
-          onClose={() => setIsActivityModalOpen(false)}
-          onSuccess={() => {
-            setIsActivityModalOpen(false);
-            refetch();
-          }}
-        />
-      )}
+        {/* Activity Create / Edit Modal */}
+        {isActivityModalOpen && (
+          <CreateActivityModal
+            isOpen={isActivityModalOpen}
+            activityToEdit={activityToEdit}
+            courseId={courses[0]?.id ? String(courses[0].id) : ''}
+            cohortId={cohorts[0]?.id ? String(cohorts[0].id) : ''}
+            availableCohorts={cohorts.map((c) => ({ id: String(c.id), name: c.name, code: c.code }))}
+            onClose={() => setIsActivityModalOpen(false)}
+            onSuccess={() => {
+              setIsActivityModalOpen(false);
+              refetch();
+            }}
+          />
+        )}
 
-      {/* Activity Submissions Review Modal */}
-      {reviewActivity && (
-        <ReviewSubmissionsModal
-          isOpen={Boolean(reviewActivity)}
-          cohortId={String(reviewActivity.cohort)}
-          activity={reviewActivity}
-          onClose={() => setReviewActivity(null)}
-          onSuccess={() => {
-            setReviewActivity(null);
-            refetch();
-          }}
-        />
-      )}
+        {/* Activity Submissions Review Modal */}
+        {reviewActivity && (
+          <ReviewSubmissionsModal
+            isOpen={Boolean(reviewActivity)}
+            cohortId={String(reviewActivity.cohort)}
+            activity={reviewActivity}
+            onClose={() => setReviewActivity(null)}
+            onSuccess={() => {
+              setReviewActivity(null);
+              refetch();
+            }}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };

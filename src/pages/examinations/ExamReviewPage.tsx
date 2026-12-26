@@ -245,6 +245,18 @@ export const ExamReviewPage: React.FC = () => {
       }}
     >
       <style>{`
+        .exam-review-indent {
+          margin-left: 24px;
+        }
+        @media (max-width: 640px) {
+          .exam-review-indent {
+            margin-left: 0;
+          }
+          .exam-review-header-actions {
+            width: 100%;
+            justify-content: space-between;
+          }
+        }
         @media print {
           .no-print { display: none !important; }
           body { background-color: #ffffff !important; }
@@ -257,7 +269,7 @@ export const ExamReviewPage: React.FC = () => {
         style={{
           backgroundColor: '#ffffff',
           borderBottom: '1px solid #e5e7eb',
-          padding: '14px 24px',
+          padding: 'clamp(10px, 3vw, 14px) clamp(12px, 4vw, 24px)',
           position: 'sticky',
           top: 0,
           zIndex: 40,
@@ -271,10 +283,10 @@ export const ExamReviewPage: React.FC = () => {
             alignItems: 'center',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
-            gap: '12px',
+            gap: '10px 12px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
             <div
               style={{
                 background: '#ffffff',
@@ -285,6 +297,7 @@ export const ExamReviewPage: React.FC = () => {
                 justifyContent: 'center',
                 height: '28px',
                 boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
+                flexShrink: 0,
               }}
             >
               <img
@@ -293,13 +306,13 @@ export const ExamReviewPage: React.FC = () => {
                 style={{ height: '22px', width: 'auto', maxWidth: '90px', objectFit: 'contain', display: 'block' }}
               />
             </div>
-            <span style={{ color: '#9ca3af' }}>/</span>
-            <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#374151' }}>
+            <span style={{ color: '#9ca3af', flexShrink: 0 }}>/</span>
+            <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#374151', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {language === 'FR' ? 'Révision des Réponses' : t('examLifecycle.review.brandSubTitle')}
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div className="exam-review-header-actions" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             {/* Language Dropdown */}
             <select
               id="review-language-select"
@@ -371,7 +384,7 @@ export const ExamReviewPage: React.FC = () => {
       </header>
 
       {/* ── BODY: Document Presentation (No Containers, Neat Alignment) ── */}
-      <main style={{ maxWidth: '960px', margin: '0 auto', padding: '36px 24px 80px 24px' }}>
+      <main style={{ maxWidth: '960px', margin: '0 auto', padding: 'clamp(20px, 4vw, 36px) clamp(14px, 4vw, 24px) 64px clamp(14px, 4vw, 24px)' }}>
         {/* ── USER INFO: Names, Phone number, Score, Date (No bullets, only titles bolded) ── */}
         <div
           style={{
@@ -434,14 +447,16 @@ export const ExamReviewPage: React.FC = () => {
                 }}
               >
                 {/* ── QUESTION HEADER (Bolded) ── */}
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px 12px' }}>
                   <div
                     style={{
-                      fontSize: '1.05rem',
+                      fontSize: 'clamp(0.98rem, 2.5vw, 1.05rem)',
                       fontWeight: 800, // Question is bolded!
                       color: '#111827',
                       lineHeight: 1.5,
-                      flex: 1,
+                      flex: '1 1 240px',
+                      minWidth: 0,
+                      overflowWrap: 'anywhere',
                     }}
                   >
                     <span style={{ marginRight: '8px' }}>{q.sequence_number}.</span>
@@ -490,13 +505,15 @@ export const ExamReviewPage: React.FC = () => {
 
                 {/* Question Image (Traffic Sign / Intersection Diagram if present) */}
                 {q.image && (
-                  <div style={{ marginLeft: '24px', marginTop: '4px', marginBottom: '4px' }}>
+                  <div className="exam-review-indent" style={{ marginTop: '4px', marginBottom: '4px' }}>
                     <img
                       src={q.image}
                       alt="Traffic sign diagram"
                       style={{
-                        maxHeight: '180px',
+                        maxHeight: '190px',
                         maxWidth: '100%',
+                        width: 'auto',
+                        height: 'auto',
                         objectFit: 'contain',
                         borderRadius: '6px',
                         border: '1px solid #e5e7eb',
@@ -506,10 +523,10 @@ export const ExamReviewPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* ── ANSWERS (Indented under the question and unbolded) ── */}
+                {/* ── ANSWERS (Indented under the question on desktop, full width on mobile) ── */}
                 <div
+                  className="exam-review-indent"
                   style={{
-                    marginLeft: '24px', // Indented under the question
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '8px',
@@ -528,7 +545,8 @@ export const ExamReviewPage: React.FC = () => {
                         style={{
                           display: 'flex',
                           alignItems: 'baseline',
-                          gap: '10px',
+                          flexWrap: 'wrap',
+                          gap: '6px 10px',
                           fontSize: '0.95rem',
                           fontWeight: 400, // Answers are unbolded!
                           color: isThisCorrect
@@ -549,7 +567,7 @@ export const ExamReviewPage: React.FC = () => {
                           {optKey}.
                         </span>
 
-                        <span style={{ flex: 1 }}>{optText}</span>
+                        <span style={{ flex: '1 1 200px', minWidth: 0, overflowWrap: 'anywhere' }}>{optText}</span>
 
                         {isThisCorrect && (
                           <span
@@ -590,8 +608,8 @@ export const ExamReviewPage: React.FC = () => {
                 {/* ── EXPLANATION (Indented & Unbolded) ── */}
                 {getExplanation(q) && (
                   <div
+                    className="exam-review-indent"
                     style={{
-                      marginLeft: '24px', // Indented under question & answers
                       marginTop: '6px',
                       padding: '8px 12px',
                       backgroundColor: '#f8fafc',
@@ -600,6 +618,7 @@ export const ExamReviewPage: React.FC = () => {
                       fontWeight: 400, // Unbolded
                       color: '#334155',
                       lineHeight: 1.5,
+                      overflowWrap: 'anywhere',
                     }}
                   >
                     <strong style={{ fontWeight: 700, color: '#0369a1' }}>

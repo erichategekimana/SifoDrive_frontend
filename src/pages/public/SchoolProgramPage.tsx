@@ -232,18 +232,19 @@ export const SchoolProgramPage: React.FC = () => {
         {/* Carousel Navigation Arrows (Left & Right) */}
         {hasCustomBg && bgType === 'slideshow' && slides.length > 1 && (
           <>
-            <button
-              type="button"
-              onClick={handlePrevSlide}
-              aria-label="Previous Slide"
-              style={{
-                position: 'absolute',
-                top: '48%',
-                left: '20px',
-                transform: 'translateY(-50%)',
-                zIndex: 10,
-                width: '46px',
-                height: '46px',
+              <button
+                type="button"
+                onClick={handlePrevSlide}
+                aria-label="Previous Slide"
+                className="school-hero-arrow"
+                style={{
+                  position: 'absolute',
+                  top: '48%',
+                  left: 'clamp(8px, 2vw, 20px)',
+                  transform: 'translateY(-50%)',
+                  zIndex: 10,
+                  width: 'clamp(36px, 6vw, 46px)',
+                  height: 'clamp(36px, 6vw, 46px)',
                 borderRadius: '50%',
                 background: 'rgba(255, 255, 255, 0.12)',
                 backdropFilter: 'blur(12px)',
@@ -272,14 +273,15 @@ export const SchoolProgramPage: React.FC = () => {
               type="button"
               onClick={handleNextSlide}
               aria-label="Next Slide"
+              className="school-hero-arrow"
               style={{
                 position: 'absolute',
                 top: '48%',
-                right: '20px',
+                right: 'clamp(8px, 2vw, 20px)',
                 transform: 'translateY(-50%)',
                 zIndex: 10,
-                width: '46px',
-                height: '46px',
+                width: 'clamp(36px, 6vw, 46px)',
+                height: 'clamp(36px, 6vw, 46px)',
                 borderRadius: '50%',
                 background: 'rgba(255, 255, 255, 0.12)',
                 backdropFilter: 'blur(12px)',
@@ -314,7 +316,7 @@ export const SchoolProgramPage: React.FC = () => {
             maxWidth: '1240px',
             width: '100%',
             margin: '0 auto',
-            padding: hasCustomBg ? 'clamp(72px, 10vw, 90px) clamp(52px, 8vw, 80px) 40px clamp(52px, 8vw, 80px)' : '0',
+            padding: hasCustomBg ? 'clamp(72px, 10vw, 90px) clamp(54px, 12vw, 80px) 40px clamp(54px, 12vw, 80px)' : '0',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
@@ -509,19 +511,35 @@ export const SchoolProgramPage: React.FC = () => {
                   : 'Partnering with driving academies, educational institutions, and enterprise fleets to deliver accredited curriculum, automated testing infrastructure, and national road safety certification.'}
               </p>
 
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '14px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
                 <Link
                   to="/partner-with-us#enroll-institution"
                   className="btn btn-primary"
-                  style={{ padding: '14px 32px', fontSize: '1.05rem', fontWeight: 700, borderRadius: 'var(--radius-xl)' }}
+                  style={{
+                    padding: 'clamp(12px, 2.5vw, 14px) clamp(18px, 4vw, 32px)',
+                    fontSize: 'clamp(0.92rem, 2.5vw, 1.05rem)',
+                    fontWeight: 700,
+                    borderRadius: 'var(--radius-xl)',
+                    whiteSpace: 'normal',
+                    textAlign: 'center',
+                    maxWidth: '100%',
+                  }}
                 >
                   <span>{isRw ? 'Injiza Ishuri ryawe muri Sifo' : 'Partner Your School or Fleet'}</span>
-                  <ArrowRight size={18} />
+                  <ArrowRight size={18} style={{ flexShrink: 0 }} />
                 </Link>
                 <Link
                   to="/pricing"
                   className="btn btn-secondary"
-                  style={{ padding: '14px 28px', fontSize: '1.05rem', fontWeight: 600, borderRadius: 'var(--radius-xl)' }}
+                  style={{
+                    padding: 'clamp(12px, 2.5vw, 14px) clamp(18px, 4vw, 28px)',
+                    fontSize: 'clamp(0.92rem, 2.5vw, 1.05rem)',
+                    fontWeight: 600,
+                    borderRadius: 'var(--radius-xl)',
+                    whiteSpace: 'normal',
+                    textAlign: 'center',
+                    maxWidth: '100%',
+                  }}
                 >
                   <span>{isRw ? 'Reba Ibiciro by\'Amashuri' : 'View Institutional Pricing'}</span>
                 </Link>
@@ -970,7 +988,7 @@ export const SchoolProgramPage: React.FC = () => {
                   {(() => {
                     const rawLink = journey.actionLink?.trim();
                     const targetLink = (!rawLink || rawLink === '#enroll-institution') ? '/register' : rawLink;
-                    const isInternal = targetLink.startsWith('/');
+                    const isInternal = targetLink.startsWith('/') && !targetLink.startsWith('//');
                     const linkStyle: React.CSSProperties = {
                       display: 'inline-flex',
                       alignItems: 'center',

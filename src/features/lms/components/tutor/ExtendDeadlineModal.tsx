@@ -81,11 +81,12 @@ export const ExtendDeadlineModal: React.FC<ExtendDeadlineModalProps> = ({
         style={{
           width: '100%',
           maxWidth: '520px',
+          maxHeight: '90vh',
+          overflowY: 'auto',
           borderRadius: 'var(--radius-2xl)',
           background: 'var(--bg-surface)',
           border: '1px solid var(--border-medium)',
           boxShadow: '0 24px 64px rgba(0, 0, 0, 0.4)',
-          overflow: 'hidden',
         }}
       >
         <div

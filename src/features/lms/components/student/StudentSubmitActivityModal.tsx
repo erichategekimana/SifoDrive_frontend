@@ -335,14 +335,18 @@ export const StudentSubmitActivityModal: React.FC<StudentSubmitActivityModalProp
                   <ExternalLink size={12} />
                 </a>
               </div>
-              <iframe
-                src={getGoogleSlidesEmbedUrl(resourceUrl) || resourceUrl}
-                title="Google Slides Presentation"
-                width="100%"
-                height="320"
-                style={{ border: 'none', display: 'block' }}
-                allowFullScreen
-              />
+              {getGoogleSlidesEmbedUrl(resourceUrl) && (
+                <iframe
+                  src={getGoogleSlidesEmbedUrl(resourceUrl)!}
+                  title="Google Slides Presentation"
+                  width="100%"
+                  height="320"
+                  style={{ border: 'none', display: 'block' }}
+                  allowFullScreen
+                  sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                />
+              )}
             </div>
           )}
 

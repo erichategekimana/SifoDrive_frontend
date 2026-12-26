@@ -1,17 +1,18 @@
-import React from 'react';
-import {
-  useAgentsStaffData,
-  StaffSection,
-  StaffAuditModal,
-  CreateStaffModal,
-  EditStaffModal,
-  AgentDirectorySection,
-  AgentLedgerModal,
-  AgentPayoutModal,
-  CommissionRatesSection,
-} from '../../../features/agents-staff';
+import React, { Suspense } from 'react';
+import { useAgentsStaffData } from '../../../features/agents-staff/hooks/useAgentsStaffData';
+import { StaffSection } from '../../../features/agents-staff/components/staff/StaffSection';
+import { Spinner } from '../../../components/common/Spinner';
+import { lazyLoad } from '../../../routes/lazyLoad';
 import { AgentsStaffHeader } from './AgentsStaffHeader';
 import { AgentsStaffTabsNav } from './AgentsStaffTabsNav';
+
+const StaffAuditModal = lazyLoad(() => import('../../../features/agents-staff/components/staff/StaffAuditModal'), 'StaffAuditModal');
+const CreateStaffModal = lazyLoad(() => import('../../../features/agents-staff/components/staff/CreateStaffModal'), 'CreateStaffModal');
+const EditStaffModal = lazyLoad(() => import('../../../features/agents-staff/components/staff/EditStaffModal'), 'EditStaffModal');
+const AgentDirectorySection = lazyLoad(() => import('../../../features/agents-staff/components/agents/AgentDirectorySection'), 'AgentDirectorySection');
+const AgentLedgerModal = lazyLoad(() => import('../../../features/agents-staff/components/agents/AgentLedgerModal'), 'AgentLedgerModal');
+const AgentPayoutModal = lazyLoad(() => import('../../../features/agents-staff/components/agents/AgentPayoutModal'), 'AgentPayoutModal');
+const CommissionRatesSection = lazyLoad(() => import('../../../features/agents-staff/components/commissions/CommissionRatesSection'), 'CommissionRatesSection');
 
 export const AdminAgentsStaffPage: React.FC = () => {
   const {
@@ -167,116 +168,128 @@ export const AdminAgentsStaffPage: React.FC = () => {
 
       {/* 4. Section 2: Agents */}
       {activeTab === 'agents' && (
-        <AgentDirectorySection
-          agentSubTab={agentSubTab}
-          setAgentSubTab={setAgentSubTab}
-          filteredAgentList={filteredAgentList}
-          commissionsLedger={commissionsLedger}
-          filteredLedger={filteredLedger}
-          selectedAgentFilter={selectedAgentFilter}
-          setSelectedAgentFilter={setSelectedAgentFilter}
-          staffList={staffList}
-          totalAgentCount={totalAgentCount}
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          isLoading={isLoading}
-          onViewAgentLedger={handleViewAgentLedger}
-          onOpenPayout={handleOpenPayout}
-          onOpenEdit={handleOpenEdit}
-          onToggleStaffActive={handleToggleStaffActive}
-          onMessageAgent={(agent) => {
-            setMessagingStaff(agent);
-            setMessageSubject('');
-            setMessageBody('');
-          }}
-        />
+        <Suspense fallback={<div style={{ padding: '40px 0', display: 'flex', justifyContent: 'center' }}><Spinner /></div>}>
+          <AgentDirectorySection
+            agentSubTab={agentSubTab}
+            setAgentSubTab={setAgentSubTab}
+            filteredAgentList={filteredAgentList}
+            commissionsLedger={commissionsLedger}
+            filteredLedger={filteredLedger}
+            selectedAgentFilter={selectedAgentFilter}
+            setSelectedAgentFilter={setSelectedAgentFilter}
+            staffList={staffList}
+            totalAgentCount={totalAgentCount}
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            isLoading={isLoading}
+            onViewAgentLedger={handleViewAgentLedger}
+            onOpenPayout={handleOpenPayout}
+            onOpenEdit={handleOpenEdit}
+            onToggleStaffActive={handleToggleStaffActive}
+            onMessageAgent={(agent) => {
+              setMessagingStaff(agent);
+              setMessageSubject('');
+              setMessageBody('');
+            }}
+          />
+        </Suspense>
       )}
 
       {/* 5. Section 3: Commission Rates */}
       {activeTab === 'rates' && (
-        <CommissionRatesSection
-          commissionRates={commissionRates}
-          editingRate={editingRate}
-          setEditingRate={setEditingRate}
-          newRateFee={newRateFee}
-          setNewRateFee={setNewRateFee}
-          isSubmitting={isSubmitting}
-          onUpdateCommissionRate={handleUpdateCommissionRate}
-        />
+        <Suspense fallback={<div style={{ padding: '40px 0', display: 'flex', justifyContent: 'center' }}><Spinner /></div>}>
+          <CommissionRatesSection
+            commissionRates={commissionRates}
+            editingRate={editingRate}
+            setEditingRate={setEditingRate}
+            newRateFee={newRateFee}
+            setNewRateFee={setNewRateFee}
+            isSubmitting={isSubmitting}
+            onUpdateCommissionRate={handleUpdateCommissionRate}
+          />
+        </Suspense>
       )}
 
-      {/* MODAL: Staff Activity Audit */}
-      <StaffAuditModal
-        auditingStaff={auditingStaff}
-        staffList={staffList}
-        staffAuditLogs={staffAuditLogs}
-        filteredStaffAuditLogs={filteredStaffAuditLogs}
-        isAuditLoading={isAuditLoading}
-        auditSearchQuery={auditSearchQuery}
-        setAuditSearchQuery={setAuditSearchQuery}
-        auditSeverityFilter={auditSeverityFilter}
-        setAuditSeverityFilter={setAuditSeverityFilter}
-        onAuditStaff={handleAuditStaff}
-        onClose={handleCloseAudit}
-        onRefreshAudit={handleRefreshAudit}
-      />
+      <Suspense fallback={null}>
+        {/* MODAL: Staff Activity Audit */}
+        {auditingStaff && (
+          <StaffAuditModal
+            auditingStaff={auditingStaff}
+            staffList={staffList}
+            staffAuditLogs={staffAuditLogs}
+            filteredStaffAuditLogs={filteredStaffAuditLogs}
+            isAuditLoading={isAuditLoading}
+            auditSearchQuery={auditSearchQuery}
+            setAuditSearchQuery={setAuditSearchQuery}
+            auditSeverityFilter={auditSeverityFilter}
+            setAuditSeverityFilter={setAuditSeverityFilter}
+            onAuditStaff={handleAuditStaff}
+            onClose={handleCloseAudit}
+            onRefreshAudit={handleRefreshAudit}
+          />
+        )}
 
-      {/* MODAL: Create Staff / Agent */}
-      <CreateStaffModal
-        isOpen={isCreateStaffModalOpen}
-        onClose={() => setIsCreateStaffModalOpen(false)}
-        onSubmit={handleCreateStaff}
-        isSubmitting={isSubmitting}
-        newRole={newRole}
-        setNewRole={setNewRole}
-        newPhone={newPhone}
-        setNewPhone={setNewPhone}
-        newFirstName={newFirstName}
-        setNewFirstName={setNewFirstName}
-        newLastName={newLastName}
-        setNewLastName={setNewLastName}
-        newEmail={newEmail}
-        setNewEmail={setNewEmail}
-        newPassword={newPassword}
-        setNewPassword={setNewPassword}
-        newBusinessName={newBusinessName}
-        setNewBusinessName={setNewBusinessName}
-        newNationalId={newNationalId}
-        setNewNationalId={setNewNationalId}
-        newDistrict={newDistrict}
-        setNewDistrict={setNewDistrict}
-        newSector={newSector}
-        setNewSector={setNewSector}
-        newSchoolName={newSchoolName}
-        setNewSchoolName={setNewSchoolName}
-      />
+        {/* MODAL: Create Staff / Agent */}
+        {isCreateStaffModalOpen && (
+          <CreateStaffModal
+            isOpen={isCreateStaffModalOpen}
+            onClose={() => setIsCreateStaffModalOpen(false)}
+            onSubmit={handleCreateStaff}
+            isSubmitting={isSubmitting}
+            newRole={newRole}
+            setNewRole={setNewRole}
+            newPhone={newPhone}
+            setNewPhone={setNewPhone}
+            newFirstName={newFirstName}
+            setNewFirstName={setNewFirstName}
+            newLastName={newLastName}
+            setNewLastName={setNewLastName}
+            newEmail={newEmail}
+            setNewEmail={setNewEmail}
+            newPassword={newPassword}
+            setNewPassword={setNewPassword}
+            newBusinessName={newBusinessName}
+            setNewBusinessName={setNewBusinessName}
+            newNationalId={newNationalId}
+            setNewNationalId={setNewNationalId}
+            newDistrict={newDistrict}
+            setNewDistrict={setNewDistrict}
+            newSector={newSector}
+            setNewSector={setNewSector}
+            newSchoolName={newSchoolName}
+            setNewSchoolName={setNewSchoolName}
+          />
+        )}
 
-      {/* MODAL: Edit Staff */}
-      <EditStaffModal
-        isOpen={isEditStaffModalOpen}
-        onClose={() => setIsEditStaffModalOpen(false)}
-        onSubmit={handleSaveEdit}
-        isSubmitting={isSubmitting}
-        selectedStaff={selectedStaff}
-        editFirstName={editFirstName}
-        setEditFirstName={setEditFirstName}
-        editLastName={editLastName}
-        setEditLastName={setEditLastName}
-        editEmail={editEmail}
-        setEditEmail={setEditEmail}
-        editBusinessName={editBusinessName}
-        setEditBusinessName={setEditBusinessName}
-        editDistrict={editDistrict}
-        setEditDistrict={setEditDistrict}
-        editSector={editSector}
-        setEditSector={setEditSector}
-        editSchoolName={editSchoolName}
-        setEditSchoolName={setEditSchoolName}
-        editIsApproved={editIsApproved}
-        setEditIsApproved={setEditIsApproved}
-        editAllowedServices={editAllowedServices}
-        setEditAllowedServices={setEditAllowedServices}
-      />
+        {/* MODAL: Edit Staff */}
+        {isEditStaffModalOpen && (
+          <EditStaffModal
+            isOpen={isEditStaffModalOpen}
+            onClose={() => setIsEditStaffModalOpen(false)}
+            onSubmit={handleSaveEdit}
+            isSubmitting={isSubmitting}
+            selectedStaff={selectedStaff}
+            editFirstName={editFirstName}
+            setEditFirstName={setEditFirstName}
+            editLastName={editLastName}
+            setEditLastName={setEditLastName}
+            editEmail={editEmail}
+            setEditEmail={setEditEmail}
+            editBusinessName={editBusinessName}
+            setEditBusinessName={setEditBusinessName}
+            editDistrict={editDistrict}
+            setEditDistrict={setEditDistrict}
+            editSector={editSector}
+            setEditSector={setEditSector}
+            editSchoolName={editSchoolName}
+            setEditSchoolName={setEditSchoolName}
+            editIsApproved={editIsApproved}
+            setEditIsApproved={setEditIsApproved}
+            editAllowedServices={editAllowedServices}
+            setEditAllowedServices={setEditAllowedServices}
+          />
+        )}
+      </Suspense>
 
       {/* MODAL: Message Agent / Staff */}
       {messagingStaff && (
@@ -322,29 +335,35 @@ export const AdminAgentsStaffPage: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL: Individual Agent Commission Ledger */}
-      <AgentLedgerModal
-        agentLedgerModal={agentLedgerModal}
-        agentModalLedger={agentModalLedger}
-        commissionsLedger={commissionsLedger}
-        agentModalSearchQuery={agentModalSearchQuery}
-        setAgentModalSearchQuery={setAgentModalSearchQuery}
-        onClose={handleCloseAgentLedgerModal}
-        onOpenPayout={handleOpenPayout}
-      />
+      <Suspense fallback={null}>
+        {/* MODAL: Individual Agent Commission Ledger */}
+        {agentLedgerModal && (
+          <AgentLedgerModal
+            agentLedgerModal={agentLedgerModal}
+            agentModalLedger={agentModalLedger}
+            commissionsLedger={commissionsLedger}
+            agentModalSearchQuery={agentModalSearchQuery}
+            setAgentModalSearchQuery={setAgentModalSearchQuery}
+            onClose={handleCloseAgentLedgerModal}
+            onOpenPayout={handleOpenPayout}
+          />
+        )}
 
-      {/* MODAL: Payout Modal */}
-      <AgentPayoutModal
-        isOpen={isPayoutModalOpen}
-        onClose={() => setIsPayoutModalOpen(false)}
-        onSubmit={handleProcessPayout}
-        isSubmitting={isSubmitting}
-        selectedStaff={selectedStaff}
-        payoutAmount={payoutAmount}
-        setPayoutAmount={setPayoutAmount}
-        payoutNotes={payoutNotes}
-        setPayoutNotes={setPayoutNotes}
-      />
+        {/* MODAL: Payout Modal */}
+        {isPayoutModalOpen && (
+          <AgentPayoutModal
+            isOpen={isPayoutModalOpen}
+            onClose={() => setIsPayoutModalOpen(false)}
+            onSubmit={handleProcessPayout}
+            isSubmitting={isSubmitting}
+            selectedStaff={selectedStaff}
+            payoutAmount={payoutAmount}
+            setPayoutAmount={setPayoutAmount}
+            payoutNotes={payoutNotes}
+            setPayoutNotes={setPayoutNotes}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };

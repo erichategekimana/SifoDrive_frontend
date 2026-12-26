@@ -75,7 +75,7 @@ export const NewsroomArticlePage: React.FC = () => {
       id: `comment-${Date.now()}`,
       articleId: article.id,
       authorName,
-      authorEmail,
+      authorEmail: '', // Never expose commenter email in public static platform-config.json
       content,
       createdAt: new Date().toISOString().split('T')[0],
       status: 'pending',
@@ -495,8 +495,8 @@ export const NewsroomArticlePage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
-                    <div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '12px' }}>
+                    <div style={{ minWidth: 0 }}>
                       <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#e2e8f0' : '#0f172a' }}>
                         {isRw ? 'Amazina' : 'Name'} <span style={{ color: isDark ? '#f87171' : '#dc2626' }}>*</span>
                       </label>
@@ -512,7 +512,7 @@ export const NewsroomArticlePage: React.FC = () => {
                       />
                     </div>
 
-                    <div>
+                    <div style={{ minWidth: 0 }}>
                       <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '6px', color: isDark ? '#e2e8f0' : '#0f172a' }}>
                         Email <span style={{ color: isDark ? '#f87171' : '#dc2626' }}>*</span>
                       </label>

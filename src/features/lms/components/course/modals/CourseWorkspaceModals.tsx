@@ -2,11 +2,12 @@ import React, { Suspense, lazy } from 'react';
 import type { Course } from '../../../../../core/models/Course';
 import type { CohortSelectorItem, CohortActivityItem } from '../../../../../core/services/TutorLmsService';
 import type { CourseAssignmentItem } from '../types';
-import { TutorQuizUpdateModal } from '../../quiz/TutorQuizUpdateModal';
-import { CreateActivityModal } from '../../tutor/CreateActivityModal';
-import { StudentSubmitActivityModal } from '../../student/StudentSubmitActivityModal';
-import { StudentQuizRunner } from '../../quiz/StudentQuizRunner';
+import { lazyLoad } from '../../../../../routes/lazyLoad';
 
+const TutorQuizUpdateModal = lazyLoad(() => import('../../quiz/TutorQuizUpdateModal'), 'TutorQuizUpdateModal');
+const CreateActivityModal = lazyLoad(() => import('../../tutor/CreateActivityModal'), 'CreateActivityModal');
+const StudentSubmitActivityModal = lazyLoad(() => import('../../student/StudentSubmitActivityModal'), 'StudentSubmitActivityModal');
+const StudentQuizRunner = lazyLoad(() => import('../../quiz/StudentQuizRunner'), 'StudentQuizRunner');
 const PostAnnouncementModal = lazy(() => import('../announcements/modals/PostAnnouncementModal'));
 const TutorStudentGradingModal = lazy(() => import('../assignments/modals/TutorStudentGradingModal'));
 
@@ -18,15 +19,19 @@ export interface CourseWorkspaceModalsProps {
   // Announcement modal
   showPostAnnouncementModal: boolean;
   setShowPostAnnouncementModal: (val: boolean) => void;
+  isEditingAnnouncement?: boolean;
+  isAdmin?: boolean;
   submittingAnnouncement: boolean;
   announcementTitle: string;
   setAnnouncementTitle: (val: string) => void;
   announcementContent: string;
   setAnnouncementContent: (val: string) => void;
-  announcementTargetType: 'SINGLE_COHORT' | 'ALL_ASSIGNED_COHORTS';
-  setAnnouncementTargetType: (val: 'SINGLE_COHORT' | 'ALL_ASSIGNED_COHORTS') => void;
+  announcementTargetType: 'SINGLE_COHORT' | 'ALL_ASSIGNED_COHORTS' | 'COURSE_WIDE';
+  setAnnouncementTargetType: (val: 'SINGLE_COHORT' | 'ALL_ASSIGNED_COHORTS' | 'COURSE_WIDE') => void;
   announcementCohortId: string;
   setAnnouncementCohortId: (val: string) => void;
+  announcementIsPinned: boolean;
+  setAnnouncementIsPinned: (val: boolean) => void;
   handleCreateAnnouncement: (e: React.FormEvent) => void;
   // Tutor Quiz Update
   updatingAssignment: CourseAssignmentItem | null;
@@ -77,6 +82,8 @@ export const CourseWorkspaceModals: React.FC<CourseWorkspaceModalsProps> = ({
   tutorCohorts,
   showPostAnnouncementModal,
   setShowPostAnnouncementModal,
+  isEditingAnnouncement,
+  isAdmin,
   submittingAnnouncement,
   announcementTitle,
   setAnnouncementTitle,
@@ -86,6 +93,8 @@ export const CourseWorkspaceModals: React.FC<CourseWorkspaceModalsProps> = ({
   setAnnouncementTargetType,
   announcementCohortId,
   setAnnouncementCohortId,
+  announcementIsPinned,
+  setAnnouncementIsPinned,
   handleCreateAnnouncement,
   updatingAssignment,
   setUpdatingAssignment,
@@ -110,11 +119,13 @@ export const CourseWorkspaceModals: React.FC<CourseWorkspaceModalsProps> = ({
 }) => {
   return (
     <>
-      {/* Post Announcement Modal (for Tutors) */}
+      {/* Post / Edit Announcement Modal */}
       {showPostAnnouncementModal && (
         <Suspense fallback={null}>
           <PostAnnouncementModal
             isOpen={showPostAnnouncementModal}
+            isEditing={isEditingAnnouncement}
+            isAdmin={isAdmin}
             submitting={submittingAnnouncement}
             announcementTitle={announcementTitle}
             setAnnouncementTitle={setAnnouncementTitle}
@@ -124,6 +135,8 @@ export const CourseWorkspaceModals: React.FC<CourseWorkspaceModalsProps> = ({
             setAnnouncementTargetType={setAnnouncementTargetType}
             announcementCohortId={announcementCohortId}
             setAnnouncementCohortId={setAnnouncementCohortId}
+            announcementIsPinned={announcementIsPinned}
+            setAnnouncementIsPinned={setAnnouncementIsPinned}
             activeCohortId={activeCohortId}
             tutorCohorts={tutorCohorts}
             onClose={() => setShowPostAnnouncementModal(false)}
@@ -134,12 +147,14 @@ export const CourseWorkspaceModals: React.FC<CourseWorkspaceModalsProps> = ({
 
       {/* Tutor Quiz Update Modal */}
       {updatingAssignment && (
-        <TutorQuizUpdateModal
-          isOpen={Boolean(updatingAssignment)}
-          assignment={updatingAssignment}
-          onClose={() => setUpdatingAssignment(null)}
-          onSuccess={handleQuizUpdatedByTutor}
-        />
+        <Suspense fallback={null}>
+          <TutorQuizUpdateModal
+            isOpen={Boolean(updatingAssignment)}
+            assignment={updatingAssignment}
+            onClose={() => setUpdatingAssignment(null)}
+            onSuccess={handleQuizUpdatedByTutor}
+          />
+        </Suspense>
       )}
 
       {/* Tutor Student Grading Modal */}
@@ -181,56 +196,62 @@ export const CourseWorkspaceModals: React.FC<CourseWorkspaceModalsProps> = ({
 
       {/* Create / Edit Cohort Activity Modal */}
       {showCreateActivityModal && (
-        <CreateActivityModal
-          isOpen={showCreateActivityModal}
-          cohortId={activeCohortId || tutorCohorts[0]?.id || ''}
-          courseId={course.id}
-          activityToEdit={editingCohortActivity}
-          availableCohorts={tutorCohorts.map((c) => ({ id: c.id, name: c.name, code: c.code }))}
-          onClose={() => {
-            setShowCreateActivityModal(false);
-            setEditingCohortActivity(null);
-          }}
-          onSuccess={fetchCohortActivities}
-        />
+        <Suspense fallback={null}>
+          <CreateActivityModal
+            isOpen={showCreateActivityModal}
+            cohortId={activeCohortId || tutorCohorts[0]?.id || ''}
+            courseId={course.id}
+            activityToEdit={editingCohortActivity}
+            availableCohorts={tutorCohorts.map((c) => ({ id: c.id, name: c.name, code: c.code }))}
+            onClose={() => {
+              setShowCreateActivityModal(false);
+              setEditingCohortActivity(null);
+            }}
+            onSuccess={fetchCohortActivities}
+          />
+        </Suspense>
       )}
 
       {/* Student Submit Activity Modal */}
       {studentSubmitActivity && (
-        <StudentSubmitActivityModal
-          isOpen={Boolean(studentSubmitActivity)}
-          activity={studentSubmitActivity}
-          onClose={() => setStudentSubmitActivity(null)}
-          onSuccess={fetchCohortActivities}
-        />
+        <Suspense fallback={null}>
+          <StudentSubmitActivityModal
+            isOpen={Boolean(studentSubmitActivity)}
+            activity={studentSubmitActivity}
+            onClose={() => setStudentSubmitActivity(null)}
+            onSuccess={fetchCohortActivities}
+          />
+        </Suspense>
       )}
 
       {/* Student Quiz Runner (Pre-flight diagnostics + Live Timed Proctoring) */}
       {takingQuizId && (
-        <StudentQuizRunner
-          quizId={takingQuizId}
-          courseId={course.id}
-          courseTitle={course.title}
-          cohortId={activeCohortId || undefined}
-          onClose={() => {
-            setTakingQuizId(null);
-            fetchQuizzes();
-          }}
-          onCompleted={(sub) => {
-            setAssignmentsData((prev) =>
-              prev.map((item) =>
-                item.id === takingQuizId
-                  ? {
-                      ...item,
-                      status: sub.score != null ? 'Graded' : 'Submitted',
-                      score: sub.score != null ? `${sub.score} / ${sub.total_score}` : null,
-                    }
-                  : item
-              )
-            );
-            fetchQuizzes();
-          }}
-        />
+        <Suspense fallback={null}>
+          <StudentQuizRunner
+            quizId={takingQuizId}
+            courseId={course.id}
+            courseTitle={course.title}
+            cohortId={activeCohortId || undefined}
+            onClose={() => {
+              setTakingQuizId(null);
+              fetchQuizzes();
+            }}
+            onCompleted={(sub) => {
+              setAssignmentsData((prev) =>
+                prev.map((item) =>
+                  item.id === takingQuizId
+                    ? {
+                        ...item,
+                        status: sub.score != null ? 'Graded' : 'Submitted',
+                        score: sub.score != null ? `${sub.score} / ${sub.total_score}` : null,
+                      }
+                    : item
+                )
+              );
+              fetchQuizzes();
+            }}
+          />
+        </Suspense>
       )}
     </>
   );

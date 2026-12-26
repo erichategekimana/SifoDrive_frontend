@@ -47,7 +47,7 @@ export const StudyGroupsList: React.FC<StudyGroupsListProps> = ({
   }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '16px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))', gap: '16px' }}>
       {courseGroups.map((grp) => (
         <div
           key={grp.id}

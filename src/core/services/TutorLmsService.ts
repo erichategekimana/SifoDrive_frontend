@@ -1,5 +1,6 @@
 import { HttpClient } from '../api/HttpClient';
 import { ApiEndpoints } from '../api/ApiEndpoints';
+import { ResponseCache } from '../api/ResponseCache';
 
 export interface AssignedCurriculumRef {
   id: string;
@@ -203,69 +204,83 @@ export class TutorLmsService {
   // --- Training Admin: Tutor Accreditation ---
 
   public async getAdminTutors(): Promise<TutorAdminSummary[]> {
-    return this.http.get<TutorAdminSummary[]>(ApiEndpoints.LMS.ADMIN_TUTORS);
+    return ResponseCache.getInstance().getOrFetch('tutorlms:admin-tutors', () =>
+      this.http.get<TutorAdminSummary[]>(ApiEndpoints.LMS.ADMIN_TUTORS), 45_000);
   }
 
   public async getTutorCurricula(tutorId: string): Promise<any[]> {
     const url = ApiEndpoints.LMS.ADMIN_TUTOR_CURRICULA(tutorId);
-    return this.http.get<any[]>(url);
+    return ResponseCache.getInstance().getOrFetch(`tutorlms:curricula:${tutorId}`, () =>
+      this.http.get<any[]>(url), 45_000);
   }
 
   public async assignCurricula(tutorId: string, curriculumIds: string[]): Promise<{ message: string; assigned_curricula_ids: string[] }> {
     const url = ApiEndpoints.LMS.ADMIN_TUTOR_CURRICULA(tutorId);
-    return this.http.post<{ message: string; assigned_curricula_ids: string[] }>(url, {
+    const res = await this.http.post<{ message: string; assigned_curricula_ids: string[] }>(url, {
       curriculum_ids: curriculumIds,
     });
+    ResponseCache.getInstance().invalidate('tutorlms:');
+    return res;
   }
 
   public async getTutorCourses(tutorId: string): Promise<any[]> {
     const url = ApiEndpoints.LMS.ADMIN_TUTOR_COURSES(tutorId);
-    return this.http.get<any[]>(url);
+    return ResponseCache.getInstance().getOrFetch(`tutorlms:courses:${tutorId}`, () =>
+      this.http.get<any[]>(url), 45_000);
   }
 
   public async assignCourses(tutorId: string, courseIds: string[]): Promise<{ message: string; assigned_course_ids: string[] }> {
     const url = ApiEndpoints.LMS.ADMIN_TUTOR_COURSES(tutorId);
-    return this.http.post<{ message: string; assigned_course_ids: string[] }>(url, {
+    const res = await this.http.post<{ message: string; assigned_course_ids: string[] }>(url, {
       course_ids: courseIds,
     });
+    ResponseCache.getInstance().invalidate('tutorlms:');
+    return res;
   }
 
   // --- Tutor LMS Studio: Cohorts & Content Control ---
 
   public async getTutorCohorts(): Promise<CohortSelectorItem[]> {
-    return this.http.get<CohortSelectorItem[]>(ApiEndpoints.LMS.TUTOR_COHORTS);
+    return ResponseCache.getInstance().getOrFetch('tutorlms:cohorts', () =>
+      this.http.get<CohortSelectorItem[]>(ApiEndpoints.LMS.TUTOR_COHORTS), 45_000);
   }
 
   public async getCohortStudents(cohortId: string): Promise<CohortStudentItem[]> {
-    try {
-      const url = ApiEndpoints.LMS.TUTOR_COHORT_STUDENTS(cohortId);
-      const res = await this.http.get<any>(url);
-      const data = res?.data || res || [];
-      return Array.isArray(data) ? data : [];
-    } catch (err) {
-      console.warn('Failed to fetch cohort students:', err);
-      return [];
-    }
+    return ResponseCache.getInstance().getOrFetch(`tutorlms:cohort-students:${cohortId}`, async () => {
+      try {
+        const url = ApiEndpoints.LMS.TUTOR_COHORT_STUDENTS(cohortId);
+        const res = await this.http.get<any>(url);
+        const data = res?.data || res || [];
+        return Array.isArray(data) ? data : [];
+      } catch (err) {
+        console.warn('Failed to fetch cohort students:', err);
+        return [];
+      }
+    }, 45_000);
   }
 
   public async getTutorDeadlines(): Promise<CohortDeadlineItem[]> {
-    try {
-      const res = await this.http.get<any>(ApiEndpoints.LMS.TUTOR_DEADLINES);
-      const data = res?.data || res || [];
-      return Array.isArray(data) ? data : [];
-    } catch {
-      return [];
-    }
+    return ResponseCache.getInstance().getOrFetch('tutorlms:deadlines', async () => {
+      try {
+        const res = await this.http.get<any>(ApiEndpoints.LMS.TUTOR_DEADLINES);
+        const data = res?.data || res || [];
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return [];
+      }
+    }, 30_000);
   }
 
   public async getCohortCourses(cohortId: string): Promise<CohortCourseItem[]> {
     const url = ApiEndpoints.LMS.TUTOR_COHORT_COURSES(cohortId);
-    return this.http.get<CohortCourseItem[]>(url);
+    return ResponseCache.getInstance().getOrFetch(`tutorlms:cohort-courses:${cohortId}`, () =>
+      this.http.get<CohortCourseItem[]>(url), 45_000);
   }
 
   public async getCohortModules(cohortId: string, courseId: string): Promise<CohortModuleItem[]> {
     const url = ApiEndpoints.LMS.TUTOR_COHORT_MODULES(cohortId, courseId);
-    return this.http.get<CohortModuleItem[]>(url);
+    return ResponseCache.getInstance().getOrFetch(`tutorlms:cohort-modules:${cohortId}:${courseId}`, () =>
+      this.http.get<CohortModuleItem[]>(url), 30_000);
   }
 
   public async updateCohortModuleRelease(
@@ -274,12 +289,16 @@ export class TutorLmsService {
     payload: { is_published?: boolean; is_locked?: boolean; unlock_date?: string | null }
   ): Promise<CohortModuleItem> {
     const url = ApiEndpoints.LMS.TUTOR_COHORT_MODULE_RELEASE(cohortId, moduleId);
-    return this.http.post<CohortModuleItem>(url, payload);
+    const res = await this.http.post<CohortModuleItem>(url, payload);
+    ResponseCache.getInstance().invalidate('tutorlms:cohort-modules:');
+    ResponseCache.getInstance().invalidate('lms:course');
+    return res;
   }
 
   public async getCohortQuizzes(cohortId: string, courseId: string): Promise<CohortQuizItem[]> {
     const url = ApiEndpoints.LMS.TUTOR_COHORT_QUIZZES(cohortId, courseId);
-    return this.http.get<CohortQuizItem[]>(url);
+    return ResponseCache.getInstance().getOrFetch(`tutorlms:cohort-quizzes:${cohortId}:${courseId}`, () =>
+      this.http.get<CohortQuizItem[]>(url), 30_000);
   }
 
   public async scheduleCohortQuiz(
@@ -293,7 +312,10 @@ export class TutorLmsService {
     }
   ): Promise<CohortQuizItem> {
     const url = ApiEndpoints.LMS.TUTOR_COHORT_QUIZ_SCHEDULE(cohortId, quizId);
-    return this.http.post<CohortQuizItem>(url, payload);
+    const res = await this.http.post<CohortQuizItem>(url, payload);
+    ResponseCache.getInstance().invalidate('tutorlms:');
+    ResponseCache.getInstance().invalidate('admin:quizzes');
+    return res;
   }
 
   public async extendCohortQuizDeadline(
@@ -302,7 +324,10 @@ export class TutorLmsService {
     payload: { extended_deadline: string; extension_reason: string }
   ): Promise<CohortQuizItem> {
     const url = ApiEndpoints.LMS.TUTOR_COHORT_QUIZ_EXTEND(cohortId, quizId);
-    return this.http.post<CohortQuizItem>(url, payload);
+    const res = await this.http.post<CohortQuizItem>(url, payload);
+    ResponseCache.getInstance().invalidate('tutorlms:');
+    ResponseCache.getInstance().invalidate('admin:quizzes');
+    return res;
   }
 
   // --- Tutor Activities Management ---
@@ -312,7 +337,8 @@ export class TutorLmsService {
     if (courseId) {
       url += `?course_id=${encodeURIComponent(courseId)}`;
     }
-    return this.http.get<CohortActivityItem[]>(url);
+    return ResponseCache.getInstance().getOrFetch(`tutorlms:cohort-activities:${cohortId}:${courseId || 'all'}`, () =>
+      this.http.get<CohortActivityItem[]>(url), 30_000);
   }
 
   public async createCohortActivity(
@@ -320,7 +346,9 @@ export class TutorLmsService {
     data: Partial<CohortActivityItem> | FormData
   ): Promise<CohortActivityItem> {
     const url = ApiEndpoints.LMS.TUTOR_COHORT_ACTIVITIES(cohortId);
-    return this.http.post<CohortActivityItem>(url, data);
+    const res = await this.http.post<CohortActivityItem>(url, data);
+    ResponseCache.getInstance().invalidate('tutorlms:');
+    return res;
   }
 
   public async updateCohortActivity(
@@ -329,17 +357,21 @@ export class TutorLmsService {
     data: Partial<CohortActivityItem> | FormData
   ): Promise<CohortActivityItem> {
     const url = ApiEndpoints.LMS.TUTOR_COHORT_ACTIVITY_DETAIL(cohortId, activityId);
-    return this.http.patch<CohortActivityItem>(url, data);
+    const res = await this.http.patch<CohortActivityItem>(url, data);
+    ResponseCache.getInstance().invalidate('tutorlms:');
+    return res;
   }
 
   public async deleteCohortActivity(cohortId: string, activityId: string): Promise<void> {
     const url = ApiEndpoints.LMS.TUTOR_COHORT_ACTIVITY_DETAIL(cohortId, activityId);
     await this.http.delete(url);
+    ResponseCache.getInstance().invalidate('tutorlms:');
   }
 
   public async getActivitySubmissions(cohortId: string, activityId: string): Promise<StudentActivitySubmissionItem[]> {
     const url = ApiEndpoints.LMS.TUTOR_COHORT_ACTIVITY_SUBMISSIONS(cohortId, activityId);
-    return this.http.get<StudentActivitySubmissionItem[]>(url);
+    return ResponseCache.getInstance().getOrFetch(`tutorlms:activity-subs:${cohortId}:${activityId}`, () =>
+      this.http.get<StudentActivitySubmissionItem[]>(url), 20_000);
   }
 
   public async gradeActivitySubmission(
@@ -349,12 +381,16 @@ export class TutorLmsService {
     payload: { score: number; feedback?: string }
   ): Promise<StudentActivitySubmissionItem> {
     const url = ApiEndpoints.LMS.TUTOR_COHORT_ACTIVITY_GRADE(cohortId, activityId, submissionId);
-    return this.http.post<StudentActivitySubmissionItem>(url, payload);
+    const res = await this.http.post<StudentActivitySubmissionItem>(url, payload);
+    ResponseCache.getInstance().invalidate('tutorlms:');
+    return res;
   }
 
   public async publishActivityGrades(cohortId: string, activityId: string): Promise<CohortActivityItem> {
     const url = ApiEndpoints.LMS.TUTOR_COHORT_ACTIVITY_PUBLISH_GRADES(cohortId, activityId);
-    return this.http.post<CohortActivityItem>(url, {});
+    const res = await this.http.post<CohortActivityItem>(url, {});
+    ResponseCache.getInstance().invalidate('tutorlms:');
+    return res;
   }
 
   // --- Student Cohort Activities ---
@@ -364,7 +400,8 @@ export class TutorLmsService {
     if (courseId) {
       url += `?course_id=${encodeURIComponent(courseId)}`;
     }
-    return this.http.get<CohortActivityItem[]>(url);
+    return ResponseCache.getInstance().getOrFetch(`tutorlms:student-activities:${cohortId || 'me'}:${courseId || 'all'}`, () =>
+      this.http.get<CohortActivityItem[]>(url), 30_000);
   }
 
   public async submitStudentActivity(
@@ -373,6 +410,8 @@ export class TutorLmsService {
     formData: FormData
   ): Promise<StudentActivitySubmissionItem> {
     const url = ApiEndpoints.LMS.STUDENT_COHORT_ACTIVITY_SUBMIT(cohortId, activityId);
-    return this.http.post<StudentActivitySubmissionItem>(url, formData);
+    const res = await this.http.post<StudentActivitySubmissionItem>(url, formData);
+    ResponseCache.getInstance().invalidate('tutorlms:');
+    return res;
   }
 }

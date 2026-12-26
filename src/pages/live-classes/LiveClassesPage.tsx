@@ -19,7 +19,7 @@ import { Spinner } from '../../components/common/Spinner';
 import { useTranslation } from '../../context/I18nContext';
 
 export const LiveClassesPage: React.FC = () => {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const [classes, setClasses] = useState<LiveClass[]>([]);
   const [schedules, setSchedules] = useState<LiveClassScheduleItem[]>([]);
   const [attendance, setAttendance] = useState<{ attendance_rate: number; total_sessions: number; attended: number } | null>(null);
@@ -61,7 +61,7 @@ export const LiveClassesPage: React.FC = () => {
     };
 
     fetchClasses();
-  }, [language]);
+  }, []);
 
   // Calendar Calculation Helpers
   const year = calendarDate.getFullYear();
@@ -424,7 +424,8 @@ export const LiveClassesPage: React.FC = () => {
           </div>
 
           {/* Calendar Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px' }}>
+          <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '6px', minWidth: '560px' }}>
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
               <div key={day} style={{ textAlign: 'center', padding: '6px 0', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)' }}>
                 {day}
@@ -488,6 +489,7 @@ export const LiveClassesPage: React.FC = () => {
                 </div>
               );
             })}
+          </div>
           </div>
         </div>
       )}

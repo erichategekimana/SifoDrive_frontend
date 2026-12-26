@@ -1,5 +1,6 @@
 import { ApiEndpoints } from '../api/ApiEndpoints';
 import { HttpClient } from '../api/HttpClient';
+import { ResponseCache } from '../api/ResponseCache';
 import type { AuthSuccessData, TokenPair } from '../api/ApiTypes';
 import { User, type UserDTO } from '../models/User';
 import { LocalStorageService } from '../storage/LocalStorageService';
@@ -206,17 +207,10 @@ export class AuthService {
    */
   public async acceptTermsOfService(): Promise<User | null> {
     logger.info('Submitting Terms of Service consent');
-    const tokens = this.storage.getItem<TokenPair>('sifo_tokens');
-    if (tokens?.access && tokens.access !== 'demo-access-token') {
-      try {
-        await this.http.post(ApiEndpoints.AUTH.CONSENT_TERMS, {
-          accepted: true,
-          terms_of_service_accepted: true,
-        });
-      } catch (err) {
-        logger.warn('Remote consent terms submission failed, updating local state:', err);
-      }
-    }
+    await this.http.post(ApiEndpoints.AUTH.CONSENT_TERMS, {
+      accepted: true,
+      terms_of_service_accepted: true,
+    });
     return this.refreshLocalUserConsent({ termsAccepted: true });
   }
 
@@ -225,17 +219,10 @@ export class AuthService {
    */
   public async acceptPrivacyPolicy(): Promise<User | null> {
     logger.info('Submitting Privacy Policy consent');
-    const tokens = this.storage.getItem<TokenPair>('sifo_tokens');
-    if (tokens?.access && tokens.access !== 'demo-access-token') {
-      try {
-        await this.http.post(ApiEndpoints.AUTH.CONSENT_PRIVACY, {
-          accepted: true,
-          privacy_policy_accepted: true,
-        });
-      } catch (err) {
-        logger.warn('Remote consent privacy submission failed, updating local state:', err);
-      }
-    }
+    await this.http.post(ApiEndpoints.AUTH.CONSENT_PRIVACY, {
+      accepted: true,
+      privacy_policy_accepted: true,
+    });
     return this.refreshLocalUserConsent({ privacyAccepted: true });
   }
 
@@ -281,16 +268,7 @@ export class AuthService {
       );
       return data || [];
     } catch {
-      // Fallback to client session if network fails
-      return [
-        {
-          id: 'current',
-          ip_address: '127.0.0.1',
-          user_agent: navigator.userAgent,
-          last_active: new Date().toISOString(),
-          is_current: true,
-        },
-      ];
+      return [];
     }
   }
 
@@ -356,16 +334,62 @@ export class AuthService {
       termsAccepted: user.termsAccepted,
       privacy_accepted: user.privacyAccepted,
       privacyAccepted: user.privacyAccepted,
+      enrollment_status: user.enrollmentStatus,
+      tuition_payment_status: user.tuitionPaymentStatus,
+      tuition_payment_method: user.tuitionPaymentMethod,
+      tuition_payment_reference: user.tuitionPaymentReference,
+      has_active_tuition: user.hasActiveTuition,
+      cohort_name: user.cohortName,
+      cohort_code: user.cohortCode,
+      cohort_start_date: user.cohortStartDate,
+      cohort_end_date: user.cohortEndDate,
+      cohort_phase: user.cohortPhase,
+      reserved_cohort_name: user.reservedCohortName,
+      reserved_cohort_start_date: user.reservedCohortStartDate,
+      reserved_cohort_end_date: user.reservedCohortEndDate,
+      reservation_expires_at: user.reservationExpiresAt,
+      tuition_fee_rwf: user.tuitionFeeRwf,
     });
   }
 
   /**
-   * Clear session
+   * Revoke refresh token on backend and clear all auth/session/candidate keys locally.
    */
   public logout(): void {
     logger.info('Logging out user session');
+    const tokens = this.storage.getItem<TokenPair>('sifo_tokens');
+    if (tokens?.refresh) {
+      // Best-effort server-side token revocation (non-blocking)
+      fetch(ApiEndpoints.AUTH.TOKEN_BLACKLIST, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(tokens.access ? { Authorization: `Bearer ${tokens.access}` } : {}),
+        },
+        body: JSON.stringify({ refresh: tokens.refresh }),
+        keepalive: true,
+      }).catch(() => {});
+    }
+    ResponseCache.getInstance().clear();
     this.storage.removeItem('sifo_tokens');
     this.storage.removeItem('sifo_user');
+    try {
+      localStorage.removeItem('sifo_candidate_access_token');
+      localStorage.removeItem('sifo_last_candidate_phone');
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith('sifo_candidate_token_') || k.startsWith('sifo_exam_') || k.startsWith('sifo_quiz_'))) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {}
+    try {
+      sessionStorage.removeItem('sifo_candidate_access_token');
+      sessionStorage.removeItem('sifo_active_exam_token');
+      sessionStorage.removeItem('sifo_exam_session_token');
+    } catch {}
   }
 
   private refreshLocalUserConsent(patch: { termsAccepted?: boolean; privacyAccepted?: boolean }): User | null {

@@ -1,241 +1,344 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ShieldAlert } from 'lucide-react';
 import {
   SupportTicketService,
   type SupportAnnouncementDTO,
 } from '../../../core/services/SupportTicketService';
+import { AdminService } from '../../../core/services/AdminService';
 import { useAuth } from '../../../context/AuthContext';
+import { useTranslation } from '../../../context/I18nContext';
 import { BroadcastHeader } from './BroadcastHeader';
 import { BroadcastKpiRibbon } from './BroadcastKpiRibbon';
 import { BroadcastTabsNav } from './BroadcastTabsNav';
-import { BroadcastComposer } from './BroadcastComposer';
+import {
+  BroadcastComposer,
+  type AdminTargetType,
+  type BroadcastCohortOption,
+  type BroadcastCourseOption,
+} from './BroadcastComposer';
 import { BroadcastManageList } from './BroadcastManageList';
+import { BROADCAST_CATEGORIES, type BroadcastCategory } from './BroadcastCategoryMeta';
+
+const sortAnnouncements = (list: SupportAnnouncementDTO[]): SupportAnnouncementDTO[] =>
+  [...list].sort((a, b) => {
+    if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
+    const da = a.created_at || a.date || '';
+    const db = b.created_at || b.date || '';
+    return db.localeCompare(da);
+  });
+
+const normalizeCategory = (cat?: string): BroadcastCategory => {
+  const upper = (cat || '').toUpperCase();
+  return (BROADCAST_CATEGORIES as readonly string[]).includes(upper)
+    ? (upper as BroadcastCategory)
+    : 'SYSTEM_ANNOUNCEMENT';
+};
 
 export const BroadcastStudioPage: React.FC = () => {
   const supportService = SupportTicketService.getInstance();
+  const adminService = AdminService.getInstance();
   const { user } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const isSystemAdmin = Boolean(user?.isSystemAdmin?.() || user?.role === 'SYSTEM_ADMIN');
+  const isTrainingAdmin = Boolean(user?.isTrainingAdmin?.() || user?.role === 'TRAINING_ADMIN');
+  const canAccessStudio = isSystemAdmin || isTrainingAdmin;
 
-  // Broadcast List State
   const [announcements, setAnnouncements] = useState<SupportAnnouncementDTO[]>([]);
+  const [cohorts, setCohorts] = useState<BroadcastCohortOption[]>([]);
+  const [courses, setCourses] = useState<BroadcastCourseOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+  const [targetFilter, setTargetFilter] = useState<string>('ALL');
 
-  // Studio Active Tab
   const [studioTab, setStudioTab] = useState<'composer' | 'manage'>('composer');
 
-  // Composer Form State
+  // Composer / Edit Form State
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<'PLATFORM_UPDATE' | 'HELP_SUPPORT' | 'SYSTEM_ANNOUNCEMENT' | 'MAINTENANCE'>('PLATFORM_UPDATE');
+  const [category, setCategory] = useState<BroadcastCategory>('SYSTEM_ANNOUNCEMENT');
+  const [targetType, setTargetType] = useState<AdminTargetType>('PLATFORM_WIDE');
+  const [cohortId, setCohortId] = useState('');
+  const [courseId, setCourseId] = useState('');
   const [content, setContent] = useState('');
   const [isPinned, setIsPinned] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
-  const [publishSuccess, setPublishSuccess] = useState(false);
+  const [publishSuccessMessage, setPublishSuccessMessage] = useState<string | null>(null);
 
-  // Load announcements
-  const loadAnnouncements = async () => {
+  const loadAnnouncements = useCallback(async (forceRefresh = false) => {
     setIsLoading(true);
     try {
-      const list = await supportService.getAnnouncements();
-      setAnnouncements(list);
+      const list = await supportService.getAnnouncements({ forceRefresh });
+      setAnnouncements(sortAnnouncements(list));
     } catch (err) {
       console.error('Failed to load broadcasts', err);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [supportService]);
 
   useEffect(() => {
-    if (isSystemAdmin) {
-      loadAnnouncements();
-    }
-  }, [isSystemAdmin]);
+    if (!canAccessStudio) return;
+    loadAnnouncements(false);
 
-  // Handle Publish
+    Promise.all([
+      adminService.getCohorts().catch(() => []),
+      adminService.getCourses().catch(() => []),
+    ]).then(([cohortList, courseList]) => {
+      setCohorts(
+        (cohortList || []).map((c: any) => ({
+          id: c.id,
+          name: c.name,
+          code: c.code,
+        }))
+      );
+      setCourses(
+        (courseList || []).map((c: any) => ({
+          id: c.id,
+          title: c.title,
+        }))
+      );
+    });
+  }, [canAccessStudio, loadAnnouncements, adminService]);
+
+  const resetComposer = () => {
+    setEditingId(null);
+    setTitle('');
+    setContent('');
+    setCategory('SYSTEM_ANNOUNCEMENT');
+    setTargetType('PLATFORM_WIDE');
+    setCohortId('');
+    setCourseId('');
+    setIsPinned(false);
+    setPublishError(null);
+  };
+
   const handlePublishBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !content.trim()) {
-      setPublishError('Please enter both broadcast headline and message content.');
+      setPublishError(t('broadcast.validationEmpty'));
+      return;
+    }
+    if (targetType === 'SINGLE_COHORT' && !cohortId) {
+      setPublishError(t('broadcast.validationCohort'));
+      return;
+    }
+    if (targetType === 'COURSE_WIDE' && !courseId) {
+      setPublishError(t('broadcast.validationCourse'));
       return;
     }
 
     setIsPublishing(true);
     setPublishError(null);
+    setPublishSuccessMessage(null);
+
+    const payload = {
+      title: title.trim(),
+      content: content.trim(),
+      category,
+      is_pinned: isPinned,
+      target_type: targetType,
+      cohort_id: targetType === 'SINGLE_COHORT' ? cohortId : null,
+      course_id: targetType === 'COURSE_WIDE' ? courseId : null,
+    };
+
     try {
-      const created = await supportService.createAnnouncement({
-        title: title.trim(),
-        content: content.trim(),
-        category,
-        is_pinned: isPinned,
-        target_type: 'PLATFORM_WIDE',
-      });
-
-      setAnnouncements([created, ...announcements]);
-      setPublishSuccess(true);
-      setTitle('');
-      setContent('');
-      setIsPinned(false);
-
-      setTimeout(() => {
-        setPublishSuccess(false);
-        setStudioTab('manage');
-      }, 1600);
+      if (editingId) {
+        const updated = await supportService.updateAnnouncement(editingId, payload);
+        setAnnouncements((prev) =>
+          sortAnnouncements(prev.map((item) => (item.id === updated.id ? updated : item)))
+        );
+        setPublishSuccessMessage(t('broadcast.updatedSuccess'));
+        resetComposer();
+        setTimeout(() => {
+          setPublishSuccessMessage(null);
+          setStudioTab('manage');
+        }, 1200);
+      } else {
+        const created = await supportService.createAnnouncement(payload);
+        setAnnouncements((prev) => sortAnnouncements([created, ...prev]));
+        setPublishSuccessMessage(t('broadcast.publishedSuccess'));
+        resetComposer();
+        setTimeout(() => {
+          setPublishSuccessMessage(null);
+          setStudioTab('manage');
+        }, 1200);
+      }
     } catch (err: any) {
-      setPublishError(err?.message || 'Failed to publish bulletin to Support tab.');
+      setPublishError(err?.message || t('broadcast.publishFailed'));
     } finally {
       setIsPublishing(false);
     }
   };
 
-  // Handle Delete
+  const handleTogglePin = async (ann: SupportAnnouncementDTO) => {
+    try {
+      const updated = await supportService.updateAnnouncement(ann.id, {
+        is_pinned: !ann.is_pinned,
+      });
+      setAnnouncements((prev) =>
+        sortAnnouncements(prev.map((item) => (item.id === updated.id ? updated : item)))
+      );
+    } catch (err: any) {
+      alert(err?.message || t('broadcast.updateFailed'));
+    }
+  };
+
+  const handleEditBroadcast = (ann: SupportAnnouncementDTO) => {
+    setEditingId(ann.id);
+    setTitle(ann.title);
+    setContent(ann.content);
+    setCategory(normalizeCategory(ann.category));
+    const resolvedTarget: AdminTargetType =
+      ann.target_type === 'SINGLE_COHORT'
+        ? 'SINGLE_COHORT'
+        : ann.target_type === 'COURSE_WIDE'
+        ? 'COURSE_WIDE'
+        : 'PLATFORM_WIDE';
+    setTargetType(resolvedTarget);
+    setCohortId(ann.cohort_id || ann.cohort || '');
+    setCourseId(ann.course_id || ann.course || '');
+    setIsPinned(Boolean(ann.is_pinned));
+    setPublishError(null);
+    setPublishSuccessMessage(null);
+    setStudioTab('composer');
+  };
+
   const handleDeleteBroadcast = async (id: string) => {
-    if (!window.confirm('Are you sure you want to remove this bulletin? It will immediately disappear from all users\' Support tab.')) {
+    if (!window.confirm(t('broadcast.confirmDelete'))) {
       return;
     }
     try {
       await supportService.deleteAnnouncement(id);
       setAnnouncements((prev) => prev.filter((a) => a.id !== id));
+      if (editingId === id) {
+        resetComposer();
+      }
     } catch (err: any) {
-      alert(err?.message || 'Failed to delete bulletin.');
+      alert(err?.message || t('broadcast.deleteFailed'));
     }
   };
 
-  // Quick Template Fillers
   const applyTemplate = (type: 'UPDATE' | 'MAINTENANCE' | 'SUPPORT') => {
+    setTargetType('PLATFORM_WIDE');
+    setCohortId('');
+    setCourseId('');
     if (type === 'UPDATE') {
       setCategory('PLATFORM_UPDATE');
-      setTitle('Platform Update: New Examination & Calendar Features');
-      setContent(
-        `🚀 What's New in this Release:\n• Full Screen Calendar View with dynamic schedule filtering\n• Dedicated Course Discussion & Study Group workspaces\n• Instant examination evaluation feedback and review logs\n\n💡 Tip: Refresh your browser if any new visual controls do not immediately appear.`
-      );
+      setTitle(t('broadcast.presetUpdateTitle'));
+      setContent(t('broadcast.presetUpdateBody'));
       setIsPinned(true);
     } else if (type === 'MAINTENANCE') {
       setCategory('MAINTENANCE');
-      setTitle('Scheduled Infrastructure Optimization Window');
-      setContent(
-        `⚠️ Planned Maintenance Notice:\n• Date & Time: Saturday 22:00 UTC - 23:30 UTC\n• Scope: Database index optimization and cache synchronization\n• Expected Impact: Brief 2-3 minute pause in live exam submissions\n\nAll courses and study materials will remain accessible during this window.`
-      );
+      setTitle(t('broadcast.presetMaintenanceTitle'));
+      setContent(t('broadcast.presetMaintenanceBody'));
       setIsPinned(true);
     } else {
       setCategory('HELP_SUPPORT');
-      setTitle('Support Desk Guidelines & Resolution Times');
-      setContent(
-        `ℹ️ Academy Support Desk Advisory:\n• Urgent technical issues are escalated to Training Administrators within 2 hours.\n• Curriculum and module questions are routed directly to certified cohort instructors.\n• You can rate ticket resolutions to ensure high quality support standards.`
-      );
+      setTitle(t('broadcast.presetSupportTitle'));
+      setContent(t('broadcast.presetSupportBody'));
       setIsPinned(false);
     }
   };
 
-  // Non-System Admin Security Block
-  if (!isSystemAdmin) {
+  if (!canAccessStudio) {
     return (
-      <div style={{ maxWidth: '640px', margin: '80px auto', padding: '0 20px', textAlign: 'center' }}>
+      <div style={{ maxWidth: '540px', padding: '24px 0' }}>
         <div
           className="glass-panel"
           style={{
-            padding: '40px 32px',
+            padding: '32px',
             borderRadius: 'var(--radius-xl)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
+            border: '1px solid var(--border-subtle)',
             backgroundColor: 'var(--bg-surface)',
           }}
         >
-          <div
-            style={{
-              width: '64px',
-              height: '64px',
-              borderRadius: '50%',
-              backgroundColor: '#FEE2E2',
-              color: '#DC2626',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 20px auto',
-            }}
-          >
-            <ShieldAlert size={32} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px', color: '#DC2626' }}>
+            <ShieldAlert size={22} />
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+              {t('broadcast.accessRequiredTitle')}
+            </h2>
           </div>
-          <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>
-            System Administrator Access Required
-          </h2>
-          <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '24px' }}>
-            The <strong>Broadcast Studio</strong> is exclusively reserved for System Administrators.
-            Training Administrators and other roles are strictly prohibited from creating platform-wide bulletins or system updates.
+          <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '20px' }}>
+            {t('broadcast.accessRequiredBody')}
           </p>
           <button
             onClick={() => navigate('/admin/tickets')}
-            className="btn btn-primary"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+            className="btn btn-secondary btn-sm"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
-            <ArrowLeft size={16} />
-            <span>Return to Tickets & Inquiries Desk</span>
+            <ArrowLeft size={15} />
+            <span>{t('broadcast.ticketsDesk')}</span>
           </button>
         </div>
       </div>
     );
   }
 
-  // KPI Calculations
   const totalCount = announcements.length;
   const pinnedCount = announcements.filter((a) => a.is_pinned).length;
-  const updatesCount = announcements.filter((a) => a.category === 'PLATFORM_UPDATE').length;
-  const supportCount = announcements.filter((a) => a.category === 'HELP_SUPPORT').length;
-  const maintenanceCount = announcements.filter((a) => a.category === 'MAINTENANCE').length;
+  const platformCount = announcements.filter((a) => !a.target_type || a.target_type === 'PLATFORM_WIDE').length;
+  const targetedCount = totalCount - platformCount;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '22px', maxWidth: '1440px', margin: '0 auto', paddingBottom: '60px' }}>
-      {/* Top Header & Breadcrumb */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '1360px', paddingBottom: '48px' }}>
       <BroadcastHeader
         onBackToTickets={() => navigate('/admin/tickets')}
-        onRefresh={loadAnnouncements}
+        onRefresh={() => loadAnnouncements(true)}
         isLoading={isLoading}
       />
 
-      {/* KPI Metrics Ribbon */}
       <BroadcastKpiRibbon
         totalCount={totalCount}
-        updatesCount={updatesCount}
-        supportCount={supportCount}
+        platformCount={platformCount}
+        targetedCount={targetedCount}
         pinnedCount={pinnedCount}
       />
 
-      {/* Studio Navigation Tabs */}
       <BroadcastTabsNav
         studioTab={studioTab}
         onTabChange={setStudioTab}
         announcementsCount={announcements.length}
+        isEditing={Boolean(editingId)}
       />
 
-      {/* TAB 1: COMPOSER STUDIO WORKSPACE */}
       {studioTab === 'composer' && (
         <BroadcastComposer
+          editingId={editingId}
           title={title}
           setTitle={setTitle}
           category={category}
           setCategory={setCategory}
+          targetType={targetType}
+          setTargetType={setTargetType}
+          cohortId={cohortId}
+          setCohortId={setCohortId}
+          courseId={courseId}
+          setCourseId={setCourseId}
+          cohorts={cohorts}
+          courses={courses}
           content={content}
           setContent={setContent}
           isPinned={isPinned}
           setIsPinned={setIsPinned}
           isPublishing={isPublishing}
           publishError={publishError}
-          publishSuccess={publishSuccess}
+          publishSuccessMessage={publishSuccessMessage}
           onPublish={handlePublishBroadcast}
-          onClear={() => {
-            setTitle('');
-            setContent('');
-            setIsPinned(false);
+          onClear={resetComposer}
+          onCancelEdit={() => {
+            resetComposer();
+            setStudioTab('manage');
           }}
           onApplyTemplate={applyTemplate}
           userFullName={user?.fullName}
         />
       )}
 
-      {/* TAB 2: ACTIVE BULLETINS FEED & ARCHIVE */}
       {studioTab === 'manage' && (
         <BroadcastManageList
           announcements={announcements}
@@ -243,17 +346,32 @@ export const BroadcastStudioPage: React.FC = () => {
           setSearchQuery={setSearchQuery}
           categoryFilter={categoryFilter}
           setCategoryFilter={setCategoryFilter}
-          updatesCount={updatesCount}
-          supportCount={supportCount}
-          maintenanceCount={maintenanceCount}
-          onComposeNew={() => setStudioTab('composer')}
-          onCloneToComposer={(ann) => {
-            setTitle(ann.title);
-            setContent(ann.content);
-            setCategory((ann.category as any) || 'PLATFORM_UPDATE');
-            setIsPinned(Boolean(ann.is_pinned));
+          targetFilter={targetFilter}
+          setTargetFilter={setTargetFilter}
+          onComposeNew={() => {
+            resetComposer();
             setStudioTab('composer');
           }}
+          onEditBroadcast={handleEditBroadcast}
+          onCloneToComposer={(ann) => {
+            setEditingId(null);
+            setTitle(ann.title);
+            setContent(ann.content);
+            setCategory(normalizeCategory(ann.category));
+            setTargetType(
+              ann.target_type === 'SINGLE_COHORT'
+                ? 'SINGLE_COHORT'
+                : ann.target_type === 'COURSE_WIDE'
+                ? 'COURSE_WIDE'
+                : 'PLATFORM_WIDE'
+            );
+            setCohortId(ann.cohort_id || ann.cohort || '');
+            setCourseId(ann.course_id || ann.course || '');
+            setIsPinned(Boolean(ann.is_pinned));
+            setPublishError(null);
+            setStudioTab('composer');
+          }}
+          onTogglePin={handleTogglePin}
           onDeleteBroadcast={handleDeleteBroadcast}
         />
       )}

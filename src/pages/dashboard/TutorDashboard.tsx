@@ -184,7 +184,7 @@ export const TutorDashboard: React.FC = () => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(340px, 100%), 1fr))',
                 gap: '16px',
               }}
             >
@@ -363,7 +363,7 @@ export const TutorDashboard: React.FC = () => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))',
                 gap: '14px',
               }}
             >
@@ -416,6 +416,8 @@ export const TutorDashboard: React.FC = () => {
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '8px 12px',
                       marginTop: '4px',
                       paddingTop: '10px',
                       borderTop: '1px solid var(--border-subtle)',
@@ -1420,7 +1422,7 @@ export const TutorDashboard: React.FC = () => {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                           <Users size={13} />
-                          <span>{ann.author}</span>
+                          <span>{ann.author_name || ann.author}</span>
                         </div>
                         <span>•</span>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
@@ -1430,7 +1432,12 @@ export const TutorDashboard: React.FC = () => {
                       </div>
 
                       <Link
-                        to={ann.target_url || (ann.course_id ? `/courses/${ann.course_id}?announcement=${ann.id}` : `/courses?announcement=${ann.id}`)}
+                        to={
+                          ann.target_url ||
+                          (ann.course_id || ann.course
+                            ? `/courses/${ann.course_id || ann.course}?tab=announcements&announcement=${ann.id}`
+                            : `/announcements?id=${ann.id}`)
+                        }
                         style={{
                           fontSize: '0.80rem',
                           padding: '4px 10px',
@@ -1484,7 +1491,9 @@ export const TutorDashboard: React.FC = () => {
               borderRadius: 'var(--radius-md)',
               width: '100%',
               maxWidth: '560px',
-              padding: '24px',
+              maxHeight: '88vh',
+              overflowY: 'auto',
+              padding: 'clamp(16px, 4vw, 24px)',
               boxShadow: '0 8px 24px rgba(0, 0, 0, 0.15)',
               display: 'flex',
               flexDirection: 'column',

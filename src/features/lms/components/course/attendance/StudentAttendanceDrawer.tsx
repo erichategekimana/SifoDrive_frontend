@@ -235,7 +235,7 @@ export const StudentAttendanceDrawer: React.FC<StudentAttendanceDrawerProps> = (
               </div>
 
               {/* Attendance Statistics Grid: 4 categories for Tutors/Admins */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(90px, 100%), 1fr))', gap: '10px' }}>
                 <div style={{ padding: '12px', borderRadius: '8px', backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0', textAlign: 'center' }}>
                   <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#166534' }}>Present</div>
                   <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#15803D', marginTop: '2px' }}>

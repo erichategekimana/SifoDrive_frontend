@@ -140,6 +140,26 @@ export const SMSLogDetailModal: React.FC<SMSLogDetailModalProps> = ({
             </div>
           </div>
 
+          {inspectLog.source_app && (
+            <div
+              style={{
+                padding: '10px 14px',
+                background: 'var(--bg-surface-elevated)',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--border-subtle)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <span style={{ color: 'var(--text-secondary)' }}>Source App:</span>
+              <strong style={{ color: 'var(--text-primary)' }}>
+                {inspectLog.source_app}
+                {inspectLog.external_reference ? ` (${inspectLog.external_reference})` : ''}
+              </strong>
+            </div>
+          )}
+
           {inspectLog.provider_message_id && (
             <div
               style={{

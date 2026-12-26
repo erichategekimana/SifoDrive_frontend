@@ -2,44 +2,26 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Download, ExternalLink, FileText, Maximize2, Minimize2 } from 'lucide-react';
 import type { LessonContentItem } from '../../../../core/models/Lesson';
 import { PdfViewer } from '../common/PdfViewer';
+import {
+  toSafeCanvaEmbed,
+  toSafeGoogleSlidesEmbed,
+  toSafeYouTubeEmbed,
+} from '../../../../core/utils/safeUrl';
 
 /* ------------------------------------------------------------------ */
 /* URL helpers: normalise whatever link the training admin pasted     */
 /* ------------------------------------------------------------------ */
 
-/** YouTube watch / short / youtu.be links -> embed URL */
-export const toYouTubeEmbed = (url: string): string | null => {
-  const m =
-    url.match(/youtu\.be\/([\w-]{6,})/) ||
-    url.match(/[?&]v=([\w-]{6,})/) ||
-    url.match(/youtube\.com\/(?:embed|shorts|live)\/([\w-]{6,})/);
-  return m ? `https://www.youtube.com/embed/${m[1]}` : null;
-};
+/** YouTube watch / short / youtu.be links -> embed URL (strict host validation) */
+export const toYouTubeEmbed = (url: string): string | null => toSafeYouTubeEmbed(url);
 
-/** Google Slides (edit/view/pub/present) -> embeddable URL */
-export const toGoogleSlidesEmbed = (url: string): string | null => {
-  if (!/docs\.google\.com\/presentation/.test(url)) return null;
-  // Keep the slide anchor (#slide=id.xxx) so the deck opens on the intended slide
-  const slideAnchor = url.match(/#slide=([\w.-]+)/);
-  const slideParam = slideAnchor ? `&slide=${slideAnchor[1]}` : '';
-  const params = `start=false&loop=false&delayms=60000${slideParam}`;
-  // Published decks: /d/e/<pubId>/pub|embed
-  const pub = url.match(/\/presentation\/d\/e\/([\w-]+)/);
-  if (pub) return `https://docs.google.com/presentation/d/e/${pub[1]}/embed?${params}`;
-  // Regular share links: /d/<id>/edit|view|present|preview
-  const id = url.match(/\/presentation\/(?:u\/\d+\/)?d\/([\w-]{20,})/);
-  return id ? `https://docs.google.com/presentation/d/${id[1]}/embed?${params}` : null;
-};
+/** Google Slides (edit/view/pub/present) -> embeddable URL (strict host validation) */
+export const toGoogleSlidesEmbed = (url: string): string | null => toSafeGoogleSlidesEmbed(url);
 
-const isGoogleSlidesUrl = (url: string) => /docs\.google\.com\/presentation/.test(url);
+const isGoogleSlidesUrl = (url: string) => Boolean(toSafeGoogleSlidesEmbed(url));
 
-/** Canva design links (/design/<id>/<token>/view|edit) -> ?embed URL */
-export const toCanvaEmbed = (url: string): string | null => {
-  if (!url.includes('canva.com') && !url.includes('canva.link')) return null;
-  const m = url.match(/canva\.com\/design\/([\w-]+)\/([\w-]+)/);
-  if (m) return `https://www.canva.com/design/${m[1]}/${m[2]}/view?embed`;
-  return url.includes('embed') ? url : `${url.split('#')[0]}${url.includes('?') ? '&' : '?'}embed`;
-};
+/** Canva design links (/design/<id>/<token>/view|edit) -> ?embed URL (strict host validation) */
+export const toCanvaEmbed = (url: string): string | null => toSafeCanvaEmbed(url);
 
 const isImageUrl = (url: string) => /\.(png|jpe?g|gif|webp|svg|avif)(\?|$)/i.test(url);
 
@@ -91,6 +73,7 @@ const EmbedFrame: React.FC<{ src: string; title: string; allow?: string }> = ({ 
         onLoad={() => setLoaded(true)}
         allow={allow || 'fullscreen; autoplay; encrypted-media; picture-in-picture'}
         allowFullScreen
+        sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
         referrerPolicy="strict-origin-when-cross-origin"
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 'none' }}
       />

@@ -59,7 +59,9 @@ export const EditClassScheduleModal: React.FC<EditClassScheduleModalProps> = ({
         style={{
           width: '100%',
           maxWidth: '500px',
-          padding: '24px',
+          maxHeight: '88vh',
+          overflowY: 'auto',
+          padding: 'clamp(16px, 4vw, 24px)',
           backgroundColor: '#FFFFFF',
           borderRadius: '8px',
           boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',

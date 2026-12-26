@@ -12,6 +12,8 @@ interface SingleSMSDispatchSectionProps {
   setSingleType: (val: string) => void;
   isSendingSingle: boolean;
   senderId?: string;
+  endpointUrl?: string;
+  providerName?: string;
   lastSingleResult: any | null;
   charCount: number;
   segments: number;
@@ -26,14 +28,16 @@ export const SingleSMSDispatchSection: React.FC<SingleSMSDispatchSectionProps> =
   singleType,
   setSingleType,
   isSendingSingle,
-  senderId = 'PindoTest',
+  senderId = '—',
+  endpointUrl,
+  providerName,
   lastSingleResult,
   charCount,
   segments,
   onSubmit,
 }) => {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 580px) 1fr', gap: '24px', alignItems: 'start' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', alignItems: 'start' }}>
       {/* Dispatch Form */}
       <div className="glass-panel" style={{ padding: '28px', borderRadius: 'var(--radius-2xl)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
@@ -55,10 +59,14 @@ export const SingleSMSDispatchSection: React.FC<SingleSMSDispatchSectionProps> =
             Dispatch Single SMS
           </h3>
         </div>
-        <p style={{ margin: '0 0 20px 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-          Directly dispatches a single SMS through the Pindo gateway endpoint:
-          <br />
-          <code style={{ fontSize: '0.78rem', color: 'var(--primary-light)' }}>https://api.pindo.io/v1/sms/</code>
+        <p style={{ margin: '0 0 20px 0', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+          Dispatches a single SMS via {providerName || 'configured SMS gateway'}
+          {endpointUrl ? (
+            <>
+              <br />
+              <code style={{ fontSize: '0.76rem', color: 'var(--primary-light)', wordBreak: 'break-all' }}>{endpointUrl}</code>
+            </>
+          ) : null}
         </p>
 
         <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>

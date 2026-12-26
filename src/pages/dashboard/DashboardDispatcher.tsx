@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { StudentCanvasDashboard } from './StudentCanvasDashboard';
-import { GuestDashboard } from './GuestDashboard';
-import { TutorDashboard } from './TutorDashboard';
-import { EnterpriseDashboard } from './EnterpriseDashboard';
-import { BoardReviewerDashboard } from './BoardReviewerDashboard';
-import { AgentDashboard } from './AgentDashboard';
+import { lazyLoad } from '../../routes/lazyLoad';
+import { RouteLoadingFallback } from '../../components/common/RouteLoadingFallback';
+
+const StudentCanvasDashboard = lazyLoad(() => import('./StudentCanvasDashboard'), 'StudentCanvasDashboard');
+const GuestDashboard = lazyLoad(() => import('./GuestDashboard'), 'GuestDashboard');
+const TutorDashboard = lazyLoad(() => import('./TutorDashboard'), 'TutorDashboard');
+const EnterpriseDashboard = lazyLoad(() => import('./EnterpriseDashboard'), 'EnterpriseDashboard');
+const BoardReviewerDashboard = lazyLoad(() => import('./BoardReviewerDashboard'), 'BoardReviewerDashboard');
+const AgentDashboard = lazyLoad(() => import('./AgentDashboard'), 'AgentDashboard');
 
 export const DashboardDispatcher: React.FC = () => {
   const { user } = useAuth();
@@ -20,21 +23,31 @@ export const DashboardDispatcher: React.FC = () => {
     return <Navigate to="/admin" replace />;
   }
 
-  // Dynamic dispatch based on verified platform role
+  // Dynamic dispatch based on verified platform role (only the active role's chunk is downloaded)
+  let dashboard: React.ReactNode;
   switch (user.role) {
     case 'STUDENT':
-      return <StudentCanvasDashboard />;
+      dashboard = <StudentCanvasDashboard />;
+      break;
     case 'GUEST':
-      return <GuestDashboard />;
+      dashboard = <GuestDashboard />;
+      break;
     case 'TUTOR':
-      return <TutorDashboard />;
+      dashboard = <TutorDashboard />;
+      break;
     case 'ENTERPRISE_ADMIN':
-      return <EnterpriseDashboard />;
+      dashboard = <EnterpriseDashboard />;
+      break;
     case 'BOARD_REVIEWER':
-      return <BoardReviewerDashboard />;
+      dashboard = <BoardReviewerDashboard />;
+      break;
     case 'AGENT':
-      return <AgentDashboard />;
+      dashboard = <AgentDashboard />;
+      break;
     default:
-      return <StudentCanvasDashboard />;
+      dashboard = <StudentCanvasDashboard />;
+      break;
   }
+
+  return <Suspense fallback={<RouteLoadingFallback />}>{dashboard}</Suspense>;
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import {
   ArrowLeft,
   Plus,
@@ -22,9 +22,14 @@ import { Badge } from '../../../../components/common/Badge';
 import { Spinner } from '../../../../components/common/Spinner';
 import { useToast } from '../../../../context/ToastContext';
 import { useTranslation } from '../../../../context/I18nContext';
-import { ModuleModal } from './ModuleModal';
-import { LessonModal } from './LessonModal';
-import { CourseHomepageBuilderModal } from './CourseHomepageBuilderModal';
+import { lazyLoad } from '../../../../routes/lazyLoad';
+
+const ModuleModal = lazyLoad(() => import('./ModuleModal'), 'ModuleModal');
+const LessonModal = lazyLoad(() => import('./LessonModal'), 'LessonModal');
+const CourseHomepageBuilderModal = lazyLoad(
+  () => import('./CourseHomepageBuilderModal'),
+  'CourseHomepageBuilderModal'
+);
 
 interface CourseModulesBuilderProps {
   course: any;
@@ -713,50 +718,58 @@ export const CourseModulesBuilder: React.FC<CourseModulesBuilderProps> = ({
         </div>
       </div>
 
-      <ModuleModal
-        isOpen={isModuleModalOpen}
-        courseId={course.id}
-        module={editingModule}
-        existingModulesCount={courseModules.length}
-        onClose={() => {
-          setIsModuleModalOpen(false);
-          setEditingModule(null);
-        }}
-        onSuccess={() => {
-          loadModules();
-          onCourseUpdated();
-        }}
-      />
+      <Suspense fallback={null}>
+        {isModuleModalOpen && (
+          <ModuleModal
+            isOpen={isModuleModalOpen}
+            courseId={course.id}
+            module={editingModule}
+            existingModulesCount={courseModules.length}
+            onClose={() => {
+              setIsModuleModalOpen(false);
+              setEditingModule(null);
+            }}
+            onSuccess={() => {
+              loadModules();
+              onCourseUpdated();
+            }}
+          />
+        )}
 
-      <LessonModal
-        isOpen={isLessonModalOpen}
-        module={selectedModule}
-        lesson={editingLesson}
-        roadSignsList={roadSignsList}
-        existingLessonsCount={moduleLessons.length}
-        onClose={() => {
-          setIsLessonModalOpen(false);
-          setEditingLesson(null);
-        }}
-        onSuccess={() => {
-          if (selectedModule) handleSelectModule(selectedModule);
-          onCourseUpdated();
-        }}
-      />
+        {isLessonModalOpen && (
+          <LessonModal
+            isOpen={isLessonModalOpen}
+            module={selectedModule}
+            lesson={editingLesson}
+            roadSignsList={roadSignsList}
+            existingLessonsCount={moduleLessons.length}
+            onClose={() => {
+              setIsLessonModalOpen(false);
+              setEditingLesson(null);
+            }}
+            onSuccess={() => {
+              if (selectedModule) handleSelectModule(selectedModule);
+              onCourseUpdated();
+            }}
+          />
+        )}
 
-      <CourseHomepageBuilderModal
-        isOpen={isHomepageBuilderOpen}
-        course={course}
-        initialModules={courseModules}
-        onClose={() => setIsHomepageBuilderOpen(false)}
-        onSaved={(updatedData) => {
-          if (updatedData) {
-            course.homepage_data = updatedData;
-            course.homepageData = updatedData;
-          }
-          onCourseUpdated();
-        }}
-      />
+        {isHomepageBuilderOpen && (
+          <CourseHomepageBuilderModal
+            isOpen={isHomepageBuilderOpen}
+            course={course}
+            initialModules={courseModules}
+            onClose={() => setIsHomepageBuilderOpen(false)}
+            onSaved={(updatedData) => {
+              if (updatedData) {
+                course.homepage_data = updatedData;
+                course.homepageData = updatedData;
+              }
+              onCourseUpdated();
+            }}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };

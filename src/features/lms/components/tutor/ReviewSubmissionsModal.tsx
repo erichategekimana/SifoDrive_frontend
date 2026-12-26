@@ -365,9 +365,19 @@ export const ReviewSubmissionsModal: React.FC<ReviewSubmissionsModalProps> = ({
         </div>
 
         {/* Body Split */}
+        <style>{`
+          @media (max-width: 960px) {
+            .tutor-submissions-list {
+              max-height: 260px !important;
+              border-right: none !important;
+              border-bottom: 1px solid var(--border-subtle);
+            }
+          }
+        `}</style>
         <div className="tutor-submissions-split" style={{ display: 'grid', gridTemplateColumns: '320px 1fr', flex: 1, minHeight: '75vh' }}>
           {/* Left Student List */}
           <div
+            className="tutor-submissions-list"
             style={{
               borderRight: '1px solid var(--border-subtle)',
               overflowY: 'auto',
@@ -840,7 +850,7 @@ export const ReviewSubmissionsModal: React.FC<ReviewSubmissionsModalProps> = ({
                     Instructor Evaluation & Grade
                   </h5>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '160px 1fr', gap: '14px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: '14px' }}>
                     <div>
                       <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                         Awarded Score (Max {(activity as any).total_points ?? activity.max_score ?? 100})

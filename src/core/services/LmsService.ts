@@ -58,17 +58,21 @@ export class LmsService {
    * Get modules for a course
    */
   public async getCourseModules(courseId: string): Promise<Module[]> {
-    const data = await this.http.get<any>(ApiEndpoints.LMS.COURSE_MODULES(courseId));
-    const results = Array.isArray(data) ? data : data.results || [];
-    return results.map((dto: ModuleDTO) => new Module(dto));
+    return ResponseCache.getInstance().getOrFetch(`lms:modules:${courseId}`, async () => {
+      const data = await this.http.get<any>(ApiEndpoints.LMS.COURSE_MODULES(courseId));
+      const results = Array.isArray(data) ? data : data.results || [];
+      return results.map((dto: ModuleDTO) => new Module(dto));
+    }, 45_000);
   }
 
   /**
    * Get lesson detail
    */
   public async getLessonDetail(lessonId: string): Promise<Lesson> {
-    const data = await this.http.get<LessonDTO>(ApiEndpoints.LMS.LESSON_DETAIL(lessonId));
-    return new Lesson(data);
+    return ResponseCache.getInstance().getOrFetch(`lms:lesson:${lessonId}`, async () => {
+      const data = await this.http.get<LessonDTO>(ApiEndpoints.LMS.LESSON_DETAIL(lessonId));
+      return new Lesson(data);
+    }, 60_000);
   }
 
   /**
@@ -77,34 +81,42 @@ export class LmsService {
   public async markLessonComplete(lessonId: string): Promise<void> {
     logger.info(`Marking lesson ${lessonId} as complete`);
     await this.http.post(ApiEndpoints.LMS.PROGRESS_COMPLETE, { lesson_id: lessonId });
-    ResponseCache.getInstance().invalidate('lms:course');
+    const cache = ResponseCache.getInstance();
+    cache.invalidate('lms:course');
+    cache.invalidate('lms:lesson');
+    cache.invalidate('lms:progress');
+    cache.invalidate('student:eligibility');
   }
 
   /**
    * Get Rwanda road sign reference list
    */
   public async getRoadSigns(category?: string): Promise<RoadSign[]> {
-    logger.info('Fetching road signs');
-    const url = category ? `${ApiEndpoints.LMS.ROAD_SIGNS}?category=${category}` : ApiEndpoints.LMS.ROAD_SIGNS;
-    const data = await this.http.get<any>(url);
-    const results = Array.isArray(data) ? data : data.results || [];
-    return results.map((dto: RoadSignDTO) => new RoadSign(dto));
+    return ResponseCache.getInstance().getOrFetch(`lms:road-signs:${category || 'all'}`, async () => {
+      logger.info('Fetching road signs');
+      const url = category ? `${ApiEndpoints.LMS.ROAD_SIGNS}?category=${category}` : ApiEndpoints.LMS.ROAD_SIGNS;
+      const data = await this.http.get<any>(url);
+      const results = Array.isArray(data) ? data : data.results || [];
+      return results.map((dto: RoadSignDTO) => new RoadSign(dto));
+    }, 120_000);
   }
 
   /**
    * Get student progress summary
    */
   public async getProgressSummary(): Promise<ProgressSummaryDTO> {
-    try {
-      return await this.http.get<ProgressSummaryDTO>(ApiEndpoints.LMS.PROGRESS_SUMMARY);
-    } catch {
-      return {
-        total_lessons: 0,
-        completed_lessons: 0,
-        progress_percentage: 0,
-        quizzes_taken: 0,
-        average_quiz_score: 0,
-      };
-    }
+    return ResponseCache.getInstance().getOrFetch('lms:progress:summary', async () => {
+      try {
+        return await this.http.get<ProgressSummaryDTO>(ApiEndpoints.LMS.PROGRESS_SUMMARY);
+      } catch {
+        return {
+          total_lessons: 0,
+          completed_lessons: 0,
+          progress_percentage: 0,
+          quizzes_taken: 0,
+          average_quiz_score: 0,
+        };
+      }
+    }, 45_000);
   }
 }

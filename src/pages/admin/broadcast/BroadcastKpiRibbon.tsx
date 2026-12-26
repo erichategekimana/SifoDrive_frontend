@@ -1,46 +1,54 @@
 import React from 'react';
+import { useTranslation } from '../../../context/I18nContext';
 
 interface BroadcastKpiRibbonProps {
   totalCount: number;
-  updatesCount: number;
-  supportCount: number;
+  platformCount: number;
+  targetedCount: number;
   pinnedCount: number;
 }
 
 export const BroadcastKpiRibbon: React.FC<BroadcastKpiRibbonProps> = ({
   totalCount,
-  updatesCount,
-  supportCount,
+  platformCount,
+  targetedCount,
   pinnedCount,
 }) => {
+  const { t } = useTranslation();
+
+  const items = [
+    { label: t('broadcast.kpiTotal'), value: totalCount },
+    { label: t('broadcast.kpiPlatformWide'), value: platformCount },
+    { label: t('broadcast.kpiTargeted'), value: targetedCount },
+    { label: t('broadcast.kpiPinned'), value: pinnedCount },
+  ];
+
   return (
     <div
       style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(5, 1fr)',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
         gap: '12px',
       }}
     >
-      <div style={{ padding: '14px 18px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', borderLeft: '4px solid #7C3AED' }}>
-        <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', fontWeight: 600 }}>TOTAL BROADCASTS</div>
-        <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#7C3AED', marginTop: '2px' }}>{totalCount}</div>
-      </div>
-      <div style={{ padding: '14px 18px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', borderLeft: '4px solid #8B5CF6' }}>
-        <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', fontWeight: 600 }}>PLATFORM UPDATES</div>
-        <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#8B5CF6', marginTop: '2px' }}>{updatesCount}</div>
-      </div>
-      <div style={{ padding: '14px 18px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', borderLeft: '4px solid #0284C7' }}>
-        <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', fontWeight: 600 }}>SUPPORT MESSAGES</div>
-        <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0284C7', marginTop: '2px' }}>{supportCount}</div>
-      </div>
-      <div style={{ padding: '14px 18px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', borderLeft: '4px solid #F59E0B' }}>
-        <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', fontWeight: 600 }}>PINNED TO TOP</div>
-        <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#D97706', marginTop: '2px' }}>{pinnedCount}</div>
-      </div>
-      <div style={{ padding: '14px 18px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', borderLeft: '4px solid #10B981' }}>
-        <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', fontWeight: 600 }}>TARGET AUDIENCE</div>
-        <div style={{ fontSize: '0.98rem', fontWeight: 800, color: '#059669', marginTop: '6px' }}>100% PLATFORM-WIDE</div>
-      </div>
+      {items.map((item) => (
+        <div
+          key={item.label}
+          style={{
+            padding: '14px 18px',
+            backgroundColor: 'var(--bg-surface)',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: 'var(--radius-lg)',
+          }}
+        >
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+            {item.label}
+          </div>
+          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '4px' }}>
+            {item.value}
+          </div>
+        </div>
+      ))}
     </div>
   );
 };

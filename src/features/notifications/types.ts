@@ -1,11 +1,12 @@
 import type {
   SMSLogItem,
   SMSTemplateItem,
+  SMSApiClientItem,
   GatewayStatusItem,
   PaginatedResult,
 } from '../../core/services/AdminService';
 
-export type NotificationsTab = 'LOGS' | 'SINGLE_SMS' | 'TEMPLATES' | 'GATEWAY';
+export type NotificationsTab = 'LOGS' | 'SINGLE_SMS' | 'TEMPLATES' | 'API_KEYS' | 'GATEWAY';
 
 export interface PresetSnippet {
   label: string;
@@ -39,6 +40,7 @@ export const PRESET_SNIPPETS: PresetSnippet[] = [
 export type {
   SMSLogItem,
   SMSTemplateItem,
+  SMSApiClientItem,
   GatewayStatusItem,
   PaginatedResult,
 };

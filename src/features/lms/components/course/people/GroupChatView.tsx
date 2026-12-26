@@ -89,6 +89,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
 
   return (
     <div
+      className="canvas-groups-workspace-grid"
       style={{
         display: 'grid',
         gridTemplateColumns: showMembersDrawer ? 'minmax(0, 1fr) 300px' : 'minmax(0, 1fr)',
@@ -104,7 +105,8 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
-          height: '660px',
+          height: 'min(660px, calc(100vh - 200px))',
+          minHeight: '420px',
           boxShadow: '0 4px 6px -1px rgba(0,0,0,0.06)',
           border: '1px solid #E2E8F0',
         }}

@@ -239,10 +239,14 @@ export const StartExamPage: React.FC = () => {
     };
   }, [activePhone, loadCandidateData]);
 
-  // 5-hour Ready Room inactivity/idle timeout
+  // Ready Room session timeout: 3 minutes (180s) when issued by an agent, otherwise 5 hours
+  const [agentCountdownSecs, setAgentCountdownSecs] = useState<number | null>(null);
+
   useEffect(() => {
-    const IDLE_TIMEOUT_MS = 5 * 60 * 60 * 1000;
+    const ttlMs = (balance?.session_ttl_seconds || 5 * 60 * 60) * 1000;
+    const isAgentSession = Boolean(balance?.issued_by_agent || balance?.session_ttl_seconds === 180);
     let idleTimer: number;
+    let countdownInterval: number | undefined;
 
     const clearCandidateSession = () => {
       try {
@@ -255,17 +259,40 @@ export const StartExamPage: React.FC = () => {
       } catch {}
     };
 
+    const handleExpire = () => {
+      clearCandidateSession();
+      toastError(
+        isAgentSession
+          ? (language === 'rw'
+              ? 'Igihe cy\'iminota 3 cyarangiye. Nyamuneka ongera wemeze nimero yawe.'
+              : '3-minute agent-assisted Ready Room session expired. Please verify again.')
+          : (language === 'rw'
+              ? 'Igihe cyo kuba mu cyumba cy\'ikizamini cyarangiye kubera kutagikoresha. Nyamuneka ongera wemeze nimero yawe.'
+              : 'Ready Room session expired after 5 hours of inactivity. Please verify again.')
+      );
+      navigate(`/pricing?lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}`, { replace: true });
+    };
+
+    if (isAgentSession) {
+      let remaining = balance?.session_ttl_seconds || 180;
+      setAgentCountdownSecs(remaining);
+      countdownInterval = window.setInterval(() => {
+        remaining -= 1;
+        setAgentCountdownSecs(Math.max(0, remaining));
+        if (remaining <= 0) {
+          if (countdownInterval) window.clearInterval(countdownInterval);
+          handleExpire();
+        }
+      }, 1000);
+      return () => {
+        if (countdownInterval) window.clearInterval(countdownInterval);
+      };
+    }
+
+    setAgentCountdownSecs(null);
     const resetIdleTimer = () => {
       window.clearTimeout(idleTimer);
-      idleTimer = window.setTimeout(() => {
-        clearCandidateSession();
-        toastError(
-          language === 'rw'
-            ? 'Igihe cyo kuba mu cyumba cy\'ikizamini cyarangiye kubera kutagikoresha. Nyamuneka ongera wemeze nimero yawe.'
-            : 'Ready Room session expired after 5 hours of inactivity. Please verify again.'
-        );
-        navigate(`/pricing?lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}`, { replace: true });
-      }, IDLE_TIMEOUT_MS);
+      idleTimer = window.setTimeout(handleExpire, ttlMs);
     };
 
     const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'];
@@ -276,7 +303,7 @@ export const StartExamPage: React.FC = () => {
       window.clearTimeout(idleTimer);
       events.forEach((evt) => window.removeEventListener(evt, resetIdleTimer));
     };
-  }, [activePhone, language, theme, navigate, toastError]);
+  }, [activePhone, balance?.issued_by_agent, balance?.session_ttl_seconds, language, theme, navigate, toastError]);
 
   // Launch exam in new tab and auto deduct remaining attempts without overwriting current page
   const handleStartExam = async () => {
@@ -286,8 +313,9 @@ export const StartExamPage: React.FC = () => {
       return;
     }
 
+    const isUnlimited = Boolean(balance?.is_unlimited || balance?.is_enterprise);
     const available = balance?.credits ?? 0;
-    if (available <= 0) {
+    if (!isUnlimited && available <= 0) {
       toastError(language === 'rw' ? 'Nta bizamini byo kwitoza usigaranye. Gura ibindi kugira ngo utangire.' : 'You have 0 exam attempts remaining. Please purchase an exam package to continue.');
       handleGoToPricing();
       return;
@@ -430,6 +458,26 @@ export const StartExamPage: React.FC = () => {
             position: static !important;
           }
         }
+        @media (max-width: 600px) {
+          .start-exam-actions {
+            width: 100%;
+          }
+          .start-exam-actions > button {
+            flex: 1 1 100%;
+            justify-content: center;
+          }
+          .start-exam-history-controls {
+            width: 100%;
+          }
+          .start-exam-history-controls > select {
+            flex: 1 1 130px;
+            min-width: 0;
+          }
+          .start-exam-history-row-btn {
+            width: 100%;
+            justify-content: center;
+          }
+        }
       `}</style>
 
       {/* Minimal Top Header with Language Dropdown & Exit Button */}
@@ -535,7 +583,7 @@ export const StartExamPage: React.FC = () => {
       </header>
 
       {/* Main Examination Center: Split into 2 distinct parts */}
-      <main style={{ position: 'relative', zIndex: 1, flex: 1, padding: '36px 0 60px 0' }}>
+      <main style={{ position: 'relative', zIndex: 1, flex: 1, padding: 'clamp(20px, 4vw, 36px) 0 clamp(40px, 6vw, 60px) 0' }}>
         <div
           className="start-exam-layout-grid"
           style={{
@@ -567,14 +615,21 @@ export const StartExamPage: React.FC = () => {
 
             {/* User Info (Candidate Name & Phone Number) */}
             <div style={{ marginBottom: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {balance?.full_name && (
+              {(balance?.enterprise_name || balance?.full_name) && (
                 <div>
                   <div style={{ fontSize: '0.8rem', color: c.textSecondary, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>
-                    {t('examLifecycle.readyRoom.candidateName')}
+                    {balance?.is_enterprise ? (language === 'rw' ? 'Izina ry\'Ikigo' : 'Enterprise Name') : t('examLifecycle.readyRoom.candidateName')}
                   </div>
                   <div style={{ fontSize: '1.2rem', fontWeight: 800, color: c.textPrimary, marginTop: '2px' }}>
-                    {balance.full_name}
+                    {balance?.enterprise_name || balance?.full_name}
                   </div>
+                </div>
+              )}
+              {agentCountdownSecs !== null && (
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#D97706' }}>
+                  {language === 'rw'
+                    ? `Icyumba kirafunga mu masegonda: ${Math.floor(agentCountdownSecs / 60)}:${String(agentCountdownSecs % 60).padStart(2, '0')}`
+                    : `Session expires in ${Math.floor(agentCountdownSecs / 60)}:${String(agentCountdownSecs % 60).padStart(2, '0')}`}
                 </div>
               )}
               <div>
@@ -619,22 +674,24 @@ export const StartExamPage: React.FC = () => {
                 >
                   {loading
                     ? t('examLifecycle.readyRoom.checkingAttempts')
-                    : (remainingCredits === 1
-                      ? (language === 'rw' ? 'Ikizamini 1 Gisigaye' : '1 Attempt Remaining')
-                      : (language === 'rw' ? `Ibizamini ${remainingCredits} Bisigaye` : `${remainingCredits} Attempts Remaining`))}
+                    : (balance?.is_unlimited || balance?.is_enterprise)
+                      ? (language === 'rw' ? 'Ibizamini: Bitagira umupaka (Unlimited)' : 'Unlimited')
+                      : (remainingCredits === 1
+                        ? (language === 'rw' ? 'Ikizamini 1 Gisigaye' : '1 Attempt Remaining')
+                        : (language === 'rw' ? `Ibizamini ${remainingCredits} Bisigaye` : `${remainingCredits} Attempts Remaining`))}
                 </div>
 
                 <div>
                   <p style={{ fontSize: '0.96rem', color: c.textSecondary, margin: 0, lineHeight: 1.6 }}>
-                    {remainingCredits > 0
+                    {(balance?.is_unlimited || balance?.is_enterprise || remainingCredits > 0)
                       ? t('examLifecycle.readyRoom.activeInstructions')
                       : t('examLifecycle.readyRoom.zeroCreditsInstructions')}
                   </p>
                 </div>
 
                 {/* ACTION BUTTONS */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-                  {remainingCredits > 0 ? (
+                <div className="start-exam-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+                  {(balance?.is_unlimited || balance?.is_enterprise || remainingCredits > 0) ? (
                     <button
                       type="button"
                       onClick={handleStartExam}
@@ -725,7 +782,7 @@ export const StartExamPage: React.FC = () => {
                 backgroundColor: c.bgCard,
                 border: `1px solid ${c.borderCard}`,
                 borderRadius: '12px',
-                padding: '24px',
+                padding: 'clamp(16px, 4vw, 24px)',
                 boxShadow: c.shadowCard,
               }}
             >
@@ -736,7 +793,7 @@ export const StartExamPage: React.FC = () => {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))',
                   gap: '12px',
                 }}
               >
@@ -1089,7 +1146,7 @@ export const StartExamPage: React.FC = () => {
                           marginBottom: '16px',
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                        <div className="start-exam-history-controls" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                           {(
                             [
                               {
@@ -1136,7 +1193,7 @@ export const StartExamPage: React.FC = () => {
                           })}
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                        <div className="start-exam-history-controls" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                           <select
                             aria-label="Filter past exam attempts by date"
                             value={historyDateFilter}
@@ -1285,6 +1342,7 @@ export const StartExamPage: React.FC = () => {
 
                                 <button
                                   type="button"
+                                  className="start-exam-history-row-btn"
                                   onClick={() => {
                                     try {
                                       if (activePhone) localStorage.setItem('sifo_last_candidate_phone', activePhone);

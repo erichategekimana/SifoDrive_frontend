@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Lock, ArrowLeft } from 'lucide-react';
 import type { CourseAssignmentItem } from '../types/courseWorkspace.types';
 import { AssignmentList } from './AssignmentList';
-import { AssignmentDetailView } from './AssignmentDetailView';
-import { TutorGradingView } from './TutorGradingView';
+import { lazyLoad } from '../../../../../routes/lazyLoad';
+import { Spinner } from '../../../../../components/common/Spinner';
+
+const AssignmentDetailView = lazyLoad(() => import('./AssignmentDetailView'), 'AssignmentDetailView');
+const TutorGradingView = lazyLoad(() => import('./TutorGradingView'), 'TutorGradingView');
 
 export interface CourseAssignmentsTabProps {
   isTutor: boolean;
@@ -128,43 +131,47 @@ export const CourseAssignmentsTab: React.FC<CourseAssignmentsTabProps> = ({
             });
 
             return (
-              <TutorGradingView
-                currentAsg={currentAsg}
-                activeCohortName={activeCohortName}
-                submissionsWithStudent={submissionsWithStudent}
-                assignmentFilter={assignmentFilter}
-                setAssignmentFilter={setAssignmentFilter}
-                onExitGradingView={() => setIsGradingView(false)}
-                onAutoGradeCompleted={onAutoGradeCompleted}
-                onPublishGrades={onPublishGrades}
-                onSelectStudentForGrading={onSelectStudentForGrading}
-              />
+              <Suspense fallback={<div style={{ padding: '40px 0', display: 'flex', justifyContent: 'center' }}><Spinner /></div>}>
+                <TutorGradingView
+                  currentAsg={currentAsg}
+                  activeCohortName={activeCohortName}
+                  submissionsWithStudent={submissionsWithStudent}
+                  assignmentFilter={assignmentFilter}
+                  setAssignmentFilter={setAssignmentFilter}
+                  onExitGradingView={() => setIsGradingView(false)}
+                  onAutoGradeCompleted={onAutoGradeCompleted}
+                  onPublishGrades={onPublishGrades}
+                  onSelectStudentForGrading={onSelectStudentForGrading}
+                />
+              </Suspense>
             );
           }
 
           // ASSIGNMENT / ACTIVITY DETAIL VIEW
           return (
-            <AssignmentDetailView
-              currentAsg={currentAsg}
-              isTutor={isTutor}
-              activeCohortName={activeCohortName}
-              togglingLockActivityId={togglingLockActivityId}
-              publishingGradesActivityId={publishingGradesActivityId}
-              togglingQuizLockId={togglingQuizLockId}
-              onCloseAssignment={() => {
-                onSelectAssignment(null);
-                setAssignmentFilter('all');
-              }}
-              onToggleActivityLock={onToggleActivityLock}
-              onEditActivity={onEditActivity}
-              onReviewSubmissions={onReviewSubmissions}
-              onPublishGradesDirect={onPublishGradesDirect}
-              onToggleQuizLock={onToggleQuizLock}
-              onUpdateQuiz={onUpdateQuiz}
-              onOpenGradingView={() => setIsGradingView(true)}
-              onWorkOnActivity={onWorkOnActivity}
-              onTakeQuiz={onTakeQuiz}
-            />
+            <Suspense fallback={<div style={{ padding: '40px 0', display: 'flex', justifyContent: 'center' }}><Spinner /></div>}>
+              <AssignmentDetailView
+                currentAsg={currentAsg}
+                isTutor={isTutor}
+                activeCohortName={activeCohortName}
+                togglingLockActivityId={togglingLockActivityId}
+                publishingGradesActivityId={publishingGradesActivityId}
+                togglingQuizLockId={togglingQuizLockId}
+                onCloseAssignment={() => {
+                  onSelectAssignment(null);
+                  setAssignmentFilter('all');
+                }}
+                onToggleActivityLock={onToggleActivityLock}
+                onEditActivity={onEditActivity}
+                onReviewSubmissions={onReviewSubmissions}
+                onPublishGradesDirect={onPublishGradesDirect}
+                onToggleQuizLock={onToggleQuizLock}
+                onUpdateQuiz={onUpdateQuiz}
+                onOpenGradingView={() => setIsGradingView(true)}
+                onWorkOnActivity={onWorkOnActivity}
+                onTakeQuiz={onTakeQuiz}
+              />
+            </Suspense>
           );
         })()
       ) : (

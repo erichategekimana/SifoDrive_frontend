@@ -11,13 +11,10 @@ import {
 import { useTranslation } from '../../context/I18nContext';
 import { useAuth } from '../../context/AuthContext';
 import { LmsService } from '../../core/services/LmsService';
+import { ResponseCache } from '../../core/api/ResponseCache';
 import { RecentHistoryService } from '../../core/services/RecentHistoryService';
 import { Course } from '../../core/models/Course';
 import { Spinner } from '../../components/common/Spinner';
-import {
-  SupportTicketService,
-  type SupportAnnouncementDTO,
-} from '../../core/services/SupportTicketService';
 import { lazyLoad } from '../../routes/lazyLoad';
 
 const CanvasCourseWorkspace = lazyLoad(
@@ -33,24 +30,25 @@ export const CoursesView: React.FC = () => {
   const [searchParams] = useSearchParams();
   const { id: courseIdParam } = useParams<{ id?: string }>();
   const highlightAnnouncementId = searchParams.get('announcement');
-  const isEndedCohort =
-    user?.role === 'STUDENT' &&
-    user.enrollmentStatus === 'ENROLLED' &&
-    user.cohortPhase === 'ENDED';
+  const isEndedCohort = Boolean(user?.isEndedCohortStudent());
 
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
-  const [announcements, setAnnouncements] = useState<SupportAnnouncementDTO[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedCourses = ResponseCache.getInstance().peek<Course[]>('lms:courses', true);
+  const [courses, setCourses] = useState<Course[]>(() => cachedCourses || []);
+  const [selectedCourse, setSelectedCourse] = useState<Course | null>(() =>
+    courseIdParam ? ResponseCache.getInstance().peek<Course>(`lms:course:${courseIdParam}`, true) || null : null
+  );
+  const [loading, setLoading] = useState(!cachedCourses);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [detailErrorStatus, setDetailErrorStatus] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  // 1. Load published courses list from backend database
+  // 1. Load published courses list from backend database (only when catalogue is needed)
   const loadCourses = async () => {
     try {
-      setLoading(true);
+      if (!ResponseCache.getInstance().peek<Course[]>('lms:courses', true)) {
+        setLoading(true);
+      }
       setError(null);
       const data = await LmsService.getInstance().getCourses();
       setCourses(data);
@@ -69,10 +67,7 @@ export const CoursesView: React.FC = () => {
       return;
     }
     loadCourses();
-    SupportTicketService.getInstance().getAnnouncements().then((data) => {
-      setAnnouncements(data || []);
-    });
-  }, [isEndedCohort, courseIdParam]);
+  }, [isEndedCohort]);
 
   // 2. If a specific course ID is in the URL, load full course detail
   useEffect(() => {
@@ -82,9 +77,13 @@ export const CoursesView: React.FC = () => {
     }
 
     let isMounted = true;
+    const cachedDetail = ResponseCache.getInstance().peek<Course>(`lms:course:${courseIdParam}`, true);
+    if (cachedDetail) {
+      setSelectedCourse(cachedDetail);
+    }
     const fetchDetail = async () => {
       try {
-        setLoadingDetail(true);
+        if (!cachedDetail) setLoadingDetail(true);
         setDetailErrorStatus(null);
         const detail = await LmsService.getInstance().getCourseDetail(courseIdParam);
         if (isMounted) {
@@ -148,7 +147,8 @@ export const CoursesView: React.FC = () => {
 
 
 
-  if (loading) {
+  // Don't block rendering an open course workspace on catalogue loading
+  if (!courseIdParam && loading) {
     return (
       <div style={{ padding: '48px 0', display: 'flex', justifyContent: 'center' }}>
         <Spinner message="Loading courses catalogue from database..." />
@@ -196,7 +196,6 @@ export const CoursesView: React.FC = () => {
       >
         <CanvasCourseWorkspace
           course={selectedCourse}
-          announcements={announcements}
           onBackToCourses={handleBackToCourses}
           highlightAnnouncementId={highlightAnnouncementId}
         />
@@ -338,7 +337,7 @@ export const CoursesView: React.FC = () => {
         </div>
       ) : (
         /* Course Cards Grid */
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))', gap: '20px' }}>
           {filteredCourses.map((course) => (
             <div
               key={course.id}
