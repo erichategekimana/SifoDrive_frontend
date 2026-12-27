@@ -1,6 +1,6 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { Outlet, Link, useNavigate } from 'react-router-dom';
-import { Sun, Moon, LogOut, Clock, Activity, Shield, GraduationCap } from 'lucide-react';
+import { Sun, Moon, LogOut, Clock, Shield, GraduationCap } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useTranslation } from '../../context/I18nContext';
@@ -149,27 +149,6 @@ export const AdminLayout: React.FC = () => {
         <div className="admin-topbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
           {/* Live Clock (Kigali CAT) — isolated component to avoid re-rendering AdminLayout every second */}
           <KigaliLiveClock />
-
-          {/* Backend API Status Indicator (hidden for Board Reviewer & mobile) */}
-          {!user?.isBoardReviewer() && (
-            <div
-              className="admin-topbar-secondary"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 12px',
-                borderRadius: 'var(--radius-full)',
-                background: 'var(--bg-surface-elevated)',
-                border: '1px solid var(--border-subtle)',
-                fontSize: '0.78rem',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              <Activity size={14} color="var(--success)" />
-              <span>Backend: <strong style={{ color: 'var(--text-primary)' }}>/api/v1</strong></span>
-            </div>
-          )}
 
           {/* Language Toggle: Training Admin and Board Reviewer */}
           {(user?.isTrainingAdmin() || user?.isBoardReviewer()) && (

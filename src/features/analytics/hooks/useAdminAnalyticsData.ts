@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import {
-  AdminService,
-} from '../../../core/services/AdminService';
+import { AdminService } from '../../../core/services/AdminService';
+import { ResponseCache } from '../../../core/api/ResponseCache';
 import { useToast } from '../../../context/ToastContext';
 import type {
   PlatformAnalyticsData,
@@ -13,162 +12,154 @@ export const useAdminAnalyticsData = () => {
   const { showToast } = useToast();
   const adminService = AdminService.getInstance();
 
+  const currentYear = new Date().getFullYear();
   const [timeframe, setTimeframe] = useState<AnalyticsTimeframe>('30d');
+  const [year, setYear] = useState<number>(currentYear);
+  const [customStart, setCustomStart] = useState<string>('');
+  const [customEnd, setCustomEnd] = useState<string>('');
   const [activeTab, setActiveTab] = useState<AnalyticsTab>('finance');
-  const [analyticsData, setAnalyticsData] = useState<PlatformAnalyticsData | null>(null);
+  const [data, setData] = useState<PlatformAnalyticsData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
-  const fetchAnalytics = useCallback(async (selectedTimeframe: AnalyticsTimeframe) => {
-    try {
+  const fetchAnalytics = useCallback(
+    async (opts?: { force?: boolean }) => {
+      if (timeframe === 'custom' && (!customStart || !customEnd)) {
+        return;
+      }
+      if (opts?.force) {
+        ResponseCache.getInstance().invalidate('admin:analytics:');
+      }
       setIsLoading(true);
-      const data = await adminService.getPlatformAnalytics(selectedTimeframe);
-      setAnalyticsData(data);
-    } catch (err: any) {
-      showToast('Failed to load analytics: ' + (err.message || ''), 'error');
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, [adminService, showToast]);
+      try {
+        const res = (await adminService.getPlatformAnalytics({
+          timeframe,
+          year: ['q1', 'q2', 'q3', 'q4'].includes(timeframe) ? year : undefined,
+          start: timeframe === 'custom' ? customStart : undefined,
+          end: timeframe === 'custom' ? customEnd : undefined,
+        })) as unknown as PlatformAnalyticsData;
+        setData(res);
+        // Ensure active tab is allowed for the signed-in role
+        const allowed = res?.meta?.sections_allowed || [];
+        if (allowed.length > 0 && !allowed.includes(activeTab)) {
+          setActiveTab(allowed[0] as AnalyticsTab);
+        }
+      } catch (err: any) {
+        showToast('Failed to load analytics: ' + (err?.message || ''), 'error');
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
+    },
+    [timeframe, year, customStart, customEnd]
+  );
 
   useEffect(() => {
-    fetchAnalytics(timeframe);
-  }, [timeframe, fetchAnalytics]);
+    fetchAnalytics();
+  }, [fetchAnalytics]);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
-    fetchAnalytics(timeframe);
+    fetchAnalytics({ force: true });
   };
 
-  const handleExportSummary = () => {
-    if (!analyticsData) return;
-    const jsonStr = JSON.stringify(analyticsData, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json' });
+  const handleExportJson = () => {
+    if (!data) return;
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `sifodrive_analytics_${timeframe}_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Analytics summary exported successfully', 'success');
+    showToast('Analytics exported (JSON)', 'success');
   };
 
-  const formatCurrency = (val: number) => {
-    return new Intl.NumberFormat('en-RW', { maximumFractionDigits: 0 }).format(val) + ' RWF';
-  };
+  const handleExportCsv = () => {
+    if (!data) return;
+    const rows: string[][] = [['Section', 'Metric', 'Value']];
+    const push = (sec: string, k: string, v: unknown) => {
+      rows.push([sec, k, String(v ?? '')]);
+    };
 
-  const formatNumber = (val: number) => {
-    return new Intl.NumberFormat('en-US').format(val);
-  };
+    push('Meta', 'Timeframe', data.meta.label);
+    push('Meta', 'Generated At', data.meta.generated_at);
+    push('Meta', 'Query Time (ms)', data.meta.query_time_ms);
 
-  const formatPeriodLabel = (period: string) => {
-    if (period.startsWith('Week ')) {
-      return `W${period.replace('Week ', '')}`;
+    if (data.finance) {
+      push('Finance', 'Gross Revenue (RWF)', data.finance.gross_revenue_rwf);
+      push('Finance', 'Previous Revenue (RWF)', data.finance.previous_revenue_rwf);
+      push('Finance', 'Transactions Total', data.finance.transactions.total);
+      push('Finance', 'Transactions Success Rate (%)', data.finance.transactions.success_rate);
+      push('Finance', 'Avg Ticket (RWF)', data.finance.avg_ticket_rwf);
+      push('Finance', 'Tuition Paid', data.finance.tuition.paid);
+      push('Finance', 'Tuition Unpaid', data.finance.tuition.unpaid);
+      push('Finance', 'Tuition Sponsored', data.finance.tuition.by_method.SPONSORED);
+      push('Finance', 'Commissions Lifetime Accrued (RWF)', data.finance.commissions.lifetime_accrued_rwf);
+      push('Finance', 'Commissions Lifetime Paid (RWF)', data.finance.commissions.lifetime_paid_rwf);
     }
-    if (period.includes(' ')) {
-      const parts = period.split(' ');
-      if (parts[1] && /^\d{4}$/.test(parts[1])) {
-        return parts[0];
-      }
-      return period;
+    if (data.students) {
+      push('Students', 'Total Students', data.students.total_students);
+      push('Students', 'New Students', data.students.new_students);
+      push('Students', 'Exam Pass Rate (%)', data.students.exams.pass_rate);
+      push('Students', 'Certificates Issued', data.students.exams.certificates_issued);
+      push('Students', 'Attendance Rate (%)', data.students.attendance.attendance_rate);
     }
-    return period;
+    if (data.users) {
+      push('Users', 'Total Users', data.users.total_users);
+      push('Users', 'New Users', data.users.new_users);
+      push('Users', '2FA Adoption (%)', data.users.two_factor.rate);
+    }
+    if (data.apps) {
+      push('Apps', 'Bookings Total', data.apps.bookings.total);
+      push('Apps', 'Bookings Completed', data.apps.bookings.completed);
+      push('Apps', 'SMS API Clients Active', data.apps.sms_api_clients.active);
+      push('Apps', 'Courses Total', data.apps.lms_content.courses_total);
+    }
+    if (data.operations) {
+      push('Operations', 'DB Health', data.operations.health.status);
+      push('Operations', 'DB Latency (ms)', data.operations.health.database_latency_ms);
+      push('Operations', 'SMS Delivery Rate (%)', data.operations.sms.delivery_rate);
+      push('Operations', 'Audit Alerts (WARN/ERR/CRIT)', data.operations.audit.alerts_total);
+    }
+
+    const csv = rows
+      .map((r) => r.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sifodrive_analytics_${timeframe}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Analytics exported (CSV)', 'success');
   };
 
-  const exec = analyticsData?.executive;
-  const fin = analyticsData?.finance;
-  const act = analyticsData?.activities;
-  const stu = analyticsData?.students;
-  const gst = analyticsData?.guests;
-  const ops = analyticsData?.operations;
+  const formatCurrency = (val: number) =>
+    `${new Intl.NumberFormat('en-RW', { maximumFractionDigits: 0 }).format(val || 0)} RWF`;
 
-  // Chart data transforms
-  const revenueChartData = (fin?.revenue_trend || []).map((p) => ({
-    label: formatPeriodLabel(p.period),
-    value: p.revenue,
-    secondaryValue: Math.round(p.revenue * 0.72),
-  }));
-
-  const feeStreamSegments = (fin?.fee_streams || []).map((s, idx) => {
-    const colors = ['#38bdf8', '#f87171', '#a78bfa', '#34d399'];
-    return {
-      label: s.name,
-      value: s.amount,
-      percentage: s.percentage,
-      color: colors[idx % colors.length],
-    };
-  });
-
-  const domainRadarData = (act?.domain_performance || []).map((d) => ({
-    name: d.name,
-    score: d.avg_pass_rate,
-    questions: d.questions,
-  }));
-
-  const bookingBarsData = [
-    { label: 'Completed', value: act?.bookings.completed || 0, color: '#34d399' },
-    { label: 'Confirmed', value: act?.bookings.confirmed || 0, color: '#38bdf8' },
-    { label: 'In Progress', value: act?.bookings.in_progress || 0, color: '#fbbf24' },
-    { label: 'Cancelled', value: act?.bookings.cancelled || 0, color: '#f87171' },
-  ];
-
-  const guestFunnelStages = (gst?.funnel || []).map((stg, i) => {
-    const colors = ['#38bdf8', '#60a5fa', '#818cf8', '#34d399'];
-    return {
-      stage: stg.stage,
-      count: stg.count,
-      rate: stg.rate,
-      description: stg.description,
-      color: colors[i % colors.length],
-    };
-  });
-
-  const totalSms = ops?.sms_sent || 140;
-  const totalDelivered = ops?.sms_delivered || 135;
-  const operationsChartData = (fin?.revenue_trend || []).map((p, idx, arr) => {
-    const ratio = (idx + 1) / Math.max(arr.length, 1);
-    const value = Math.round(totalSms * (0.68 + 0.32 * ratio));
-    const secondaryValue = Math.round(totalDelivered * (0.68 + 0.32 * ratio));
-    return {
-      label: formatPeriodLabel(p.period),
-      value,
-      secondaryValue,
-    };
-  });
-
-  const timeframeLabels: Record<string, string> = {
-    '7d': 'Past 7 Days',
-    '30d': 'Past 30 Days',
-    '90d': 'Past 90 Days',
-    '1y': 'Past 1 Year',
-    'all': 'All Time Lifetime',
-  };
+  const formatNumber = (val: number) =>
+    new Intl.NumberFormat('en-US').format(val || 0);
 
   return {
     timeframe,
     setTimeframe,
+    year,
+    setYear,
+    customStart,
+    setCustomStart,
+    customEnd,
+    setCustomEnd,
     activeTab,
     setActiveTab,
-    analyticsData,
+    data,
     isLoading,
     isRefreshing,
     handleRefresh,
-    handleExportSummary,
+    handleExportJson,
+    handleExportCsv,
     formatCurrency,
     formatNumber,
-    exec,
-    fin,
-    act,
-    stu,
-    gst,
-    ops,
-    revenueChartData,
-    feeStreamSegments,
-    domainRadarData,
-    bookingBarsData,
-    guestFunnelStages,
-    operationsChartData,
-    timeframeLabels,
   };
 };

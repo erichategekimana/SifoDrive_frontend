@@ -1,9 +1,6 @@
 import React from 'react';
 import {
   Radio,
-  Sparkles,
-  Wrench,
-  HelpCircle,
   Pin,
   Send,
   AlertCircle,
@@ -52,7 +49,7 @@ interface BroadcastComposerProps {
   onPublish: (e: React.FormEvent) => void;
   onClear: () => void;
   onCancelEdit: () => void;
-  onApplyTemplate: (type: 'UPDATE' | 'MAINTENANCE' | 'SUPPORT') => void;
+  onApplyTemplate?: (type: 'UPDATE' | 'MAINTENANCE' | 'SUPPORT') => void;
   userFullName?: string;
 }
 
@@ -80,7 +77,6 @@ export const BroadcastComposer: React.FC<BroadcastComposerProps> = ({
   onPublish,
   onClear,
   onCancelEdit,
-  onApplyTemplate,
   userFullName,
 }) => {
   const { t } = useTranslation();
@@ -127,44 +123,6 @@ export const BroadcastComposer: React.FC<BroadcastComposerProps> = ({
             </button>
           )}
         </div>
-
-        {/* Quick Templates */}
-        {!editingId && (
-          <div style={{ backgroundColor: 'var(--bg-base)', padding: '10px 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)' }}>
-            <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-              {t('broadcast.presetsLabel')}
-            </div>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => onApplyTemplate('UPDATE')}
-                className="btn btn-secondary btn-sm"
-                style={{ fontSize: '0.74rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '5px' }}
-              >
-                <Sparkles size={12} />
-                <span>{t('broadcast.catPlatformUpdate')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onApplyTemplate('MAINTENANCE')}
-                className="btn btn-secondary btn-sm"
-                style={{ fontSize: '0.74rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '5px' }}
-              >
-                <Wrench size={12} />
-                <span>{t('broadcast.catMaintenance')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onApplyTemplate('SUPPORT')}
-                className="btn btn-secondary btn-sm"
-                style={{ fontSize: '0.74rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '5px' }}
-              >
-                <HelpCircle size={12} />
-                <span>{t('broadcast.catHelpSupport')}</span>
-              </button>
-            </div>
-          </div>
-        )}
 
         <form onSubmit={onPublish} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
           {/* Audience Target Selector */}

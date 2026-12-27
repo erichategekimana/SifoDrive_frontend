@@ -326,7 +326,8 @@ export const ApiEndpoints = {
     AUDIT_USER_TRAIL: (userId: string) => `${API_BASE_URL}/audit/users/${userId}/`,
 
     // Analytics Hub
-    ANALYTICS: (timeframe: string = '30d') => `${API_BASE_URL}/auth/admin/analytics/?timeframe=${encodeURIComponent(timeframe)}`,
+    ANALYTICS: (timeframe: string = '30d', extraQuery: string = '') =>
+      `${API_BASE_URL}/auth/admin/analytics/?timeframe=${encodeURIComponent(timeframe)}${extraQuery ? `&${extraQuery}` : ''}`,
 
     // Agents & Staff Hub
     STAFF: `${API_BASE_URL}/auth/staff/`,

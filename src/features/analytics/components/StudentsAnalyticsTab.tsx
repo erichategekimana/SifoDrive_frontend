@@ -1,167 +1,117 @@
 import React from 'react';
-import type { PlatformAnalyticsData } from '../types';
+import type { AnalyticsStudents } from '../types';
+import { SectionCard, StatCard, BarList } from './AnalyticsPrimitives';
 
 interface StudentsAnalyticsTabProps {
-  stu?: PlatformAnalyticsData['students'];
+  students?: AnalyticsStudents | null;
+  formatNumber: (val: number) => string;
 }
 
-export const StudentsAnalyticsTab: React.FC<StudentsAnalyticsTabProps> = ({ stu }) => {
+export const StudentsAnalyticsTab: React.FC<StudentsAnalyticsTabProps> = ({
+  students,
+  formatNumber,
+}) => {
+  if (!students) {
+    return (
+      <SectionCard title="Students">
+        <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>No student data available.</div>
+      </SectionCard>
+    );
+  }
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Student Overview Metrics */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-          gap: '14px',
-        }}
-      >
-        <div className="glass-panel" style={{ padding: '16px 20px', borderRadius: '10px' }}>
-          <div style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600 }}>
-            Enrolled Students
-          </div>
-          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#ffffff', marginTop: '4px' }}>
-            {stu?.total_enrolled || 0}
-          </div>
-          <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-            {stu?.active_students || 0} actively studying
-          </div>
-        </div>
-
-        <div className="glass-panel" style={{ padding: '16px 20px', borderRadius: '10px' }}>
-          <div style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600 }}>
-            Average Curriculum Progress
-          </div>
-          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#ffffff', marginTop: '4px' }}>
-            {stu?.avg_course_progress || 0}%
-          </div>
-          <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-            Across highway code & theory modules
-          </div>
-        </div>
-
-        <div className="glass-panel" style={{ padding: '16px 20px', borderRadius: '10px' }}>
-          <div style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600 }}>
-            Certification Rate
-          </div>
-          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#ffffff', marginTop: '4px' }}>
-            {stu?.completion_rate || 0}%
-          </div>
-          <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-            {stu?.certificates_issued || 0} verified certificates issued
-          </div>
-        </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+        <StatCard
+          label="Students"
+          value={formatNumber(students.total_students)}
+          sub={`${formatNumber(students.new_students)} new in period`}
+        />
+        <StatCard
+          label="Exam Pass Rate"
+          value={`${students.exams.pass_rate}%`}
+          sub={`${students.exams.passed}/${students.exams.submitted} passed`}
+        />
+        <StatCard
+          label="Avg Score"
+          value={`${students.exams.avg_score}`}
+          sub={`Integrity: ${students.exams.avg_integrity}%`}
+        />
+        <StatCard
+          label="Attendance Rate"
+          value={`${students.attendance.attendance_rate}%`}
+          sub={`Avg ${students.attendance.avg_minutes} min`}
+        />
       </div>
 
-      {/* Curriculum Progression Roadmap */}
-      <div className="glass-panel" style={{ padding: '22px', borderRadius: '12px' }}>
-        <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: '0 0 16px', color: '#ffffff' }}>
-          Academy Progression Milestone Funnel
-        </h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-          {[
-            { stage: 'Theory Enrollment', count: stu?.total_enrolled || 0, percent: 100, color: '#38bdf8' },
-            { stage: 'Traffic Law Practice', count: Math.round((stu?.total_enrolled || 0) * 0.85), percent: 85, color: '#60a5fa' },
-            { stage: 'Mock Exam Clearance', count: Math.round((stu?.total_enrolled || 0) * 0.68), percent: 68, color: '#818cf8' },
-            { stage: 'Certified Graduate', count: stu?.certificates_issued || 0, percent: stu?.completion_rate || 35, color: '#34d399' },
-          ].map((m, i) => (
-            <div
-              key={m.stage}
-              style={{
-                padding: '14px',
-                borderRadius: '8px',
-                background: 'rgba(0,0,0,0.25)',
-                border: '1px solid rgba(255,255,255,0.06)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', color: '#94a3b8' }}>
-                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: m.color }} />
-                Stage {i + 1}
-              </div>
-              <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#ffffff', marginTop: '4px' }}>
-                {m.stage}
-              </div>
-              <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#ffffff', marginTop: '6px' }}>
-                {m.count}
-              </div>
-              {/* Colored progress bar */}
-              <div style={{ height: '4px', background: 'rgba(255,255,255,0.06)', borderRadius: '2px', marginTop: '8px', overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: `${m.percent}%`, background: m.color, borderRadius: '2px' }} />
-              </div>
-            </div>
-          ))}
-        </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+        <SectionCard title="Exam Review Pipeline" subtitle={`${students.exams.total_attempts} attempts • ${students.exams.total_violations} violations`}>
+          <BarList
+            items={[
+              { label: 'Stage 1: Board Review', value: students.exams.pipeline.board_review },
+              { label: 'Stage 2: Training Audit', value: students.exams.pipeline.training_review },
+              { label: 'Stage 3: System Approval', value: students.exams.pipeline.system_review },
+              { label: 'Approved', value: students.exams.pipeline.approved },
+              { label: 'Published', value: students.exams.pipeline.published },
+              { label: 'Rejected', value: students.exams.pipeline.rejected },
+            ]}
+          />
+        </SectionCard>
+
+        <SectionCard title="Tuition Status">
+          <BarList
+            items={[
+              { label: 'Paid', value: students.tuition.paid },
+              { label: 'Conditional', value: students.tuition.conditional },
+              { label: 'Unpaid', value: students.tuition.unpaid },
+              { label: 'Sponsored', value: students.tuition.sponsored },
+            ]}
+          />
+        </SectionCard>
+
+        <SectionCard title="LMS & Attendance">
+          <BarList
+            items={[
+              { label: 'Submissions Total', value: students.lms.submissions_total },
+              { label: 'Submissions Graded', value: students.lms.submissions_graded, meta: `Avg ${students.lms.avg_submission_score}` },
+              { label: 'Present', value: students.attendance.present },
+              { label: 'Late', value: students.attendance.late },
+              { label: 'Absent', value: students.attendance.absent },
+            ]}
+          />
+        </SectionCard>
       </div>
 
-      {/* Cohorts Table */}
-      <div className="glass-panel" style={{ padding: '20px', borderRadius: '12px' }}>
-        <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: '0 0 16px', color: '#ffffff' }}>
-          Training Cohorts
-        </h3>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.82rem' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: '#64748b' }}>
-                <th style={{ padding: '10px 12px' }}>Cohort</th>
-                <th style={{ padding: '10px 12px' }}>Start Date</th>
-                <th style={{ padding: '10px 12px' }}>Students</th>
-                <th style={{ padding: '10px 12px' }}>Progress</th>
-                <th style={{ padding: '10px 12px' }}>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stu?.cohorts.map((c) => (
-                <tr key={c.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                  <td style={{ padding: '10px 12px', fontWeight: 700, color: '#ffffff' }}>{c.name}</td>
-                  <td style={{ padding: '10px 12px', color: '#94a3b8' }}>{c.start_date}</td>
-                  <td style={{ padding: '10px 12px', fontWeight: 600, color: '#ffffff' }}>
-                    {c.students_count}
-                  </td>
-                  <td style={{ padding: '10px 12px', minWidth: '160px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div
-                        style={{
-                          flex: 1,
-                          height: '6px',
-                          background: 'rgba(255,255,255,0.06)',
-                          borderRadius: '3px',
-                          overflow: 'hidden',
-                        }}
-                      >
-                        <div
-                          style={{
-                            height: '100%',
-                            width: `${c.avg_progress}%`,
-                            background: 'linear-gradient(90deg, #38bdf8, #60a5fa)',
-                            borderRadius: '3px',
-                          }}
-                        />
-                      </div>
-                      <span style={{ fontSize: '0.76rem', color: '#ffffff', fontWeight: 700 }}>
-                        {c.avg_progress}%
-                      </span>
-                    </div>
-                  </td>
-                  <td style={{ padding: '10px 12px' }}>
-                    <span
-                      style={{
-                        padding: '2px 8px',
-                        borderRadius: '4px',
-                        fontSize: '0.72rem',
-                        fontWeight: 600,
-                        background: 'rgba(255, 255, 255, 0.05)',
-                        color: '#ffffff',
-                      }}
-                    >
-                      {c.status}
-                    </span>
-                  </td>
+      <SectionCard title="Cohorts Performance">
+        {students.cohorts.length === 0 ? (
+          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>No cohorts found.</div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border-subtle)', textAlign: 'left', color: 'var(--text-muted)', fontSize: '0.74rem', textTransform: 'uppercase' }}>
+                  <th style={{ padding: '10px 12px' }}>Cohort</th>
+                  <th style={{ padding: '10px 12px' }}>Code</th>
+                  <th style={{ padding: '10px 12px' }}>Status</th>
+                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>Exams</th>
+                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>Pass Rate</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+              </thead>
+              <tbody>
+                {students.cohorts.map((c) => (
+                  <tr key={c.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-primary)' }}>{c.name}</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-secondary)', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace', fontSize: '0.78rem' }}>{c.code}</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>{c.status}</td>
+                    <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--text-primary)' }}>{c.exam_count}</td>
+                    <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--text-primary)', fontWeight: 600 }}>{c.pass_rate}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </SectionCard>
     </div>
   );
 };

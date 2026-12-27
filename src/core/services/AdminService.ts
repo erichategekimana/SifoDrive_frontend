@@ -2419,9 +2419,25 @@ export class AdminService {
   }
 
 
-  public async getPlatformAnalytics(timeframe: string = '30d'): Promise<PlatformAnalyticsData> {
-    return ResponseCache.getInstance().getOrFetch(`admin:analytics:${timeframe}`, () =>
-      this.http.get<PlatformAnalyticsData>(ApiEndpoints.ADMIN.ANALYTICS(timeframe)), 45_000);
+  public async getPlatformAnalytics(
+    params: string | { timeframe?: string; year?: number; start?: string; end?: string; sections?: string[] } = '30d'
+  ): Promise<PlatformAnalyticsData> {
+    const normalized = typeof params === 'string' ? { timeframe: params } : params;
+    const tf = normalized.timeframe || '30d';
+    const extra = new URLSearchParams();
+    if (normalized.year) extra.set('year', String(normalized.year));
+    if (normalized.start) extra.set('start', normalized.start);
+    if (normalized.end) extra.set('end', normalized.end);
+    if (normalized.sections && normalized.sections.length > 0) {
+      extra.set('sections', normalized.sections.join(','));
+    }
+    const qs = extra.toString();
+    const cacheKey = `admin:analytics:${tf}:${qs}`;
+    return ResponseCache.getInstance().getOrFetch(
+      cacheKey,
+      () => this.http.get<PlatformAnalyticsData>(ApiEndpoints.ADMIN.ANALYTICS(tf, qs)),
+      15_000
+    );
   }
 
   // ---------------------------------------------------------------------------

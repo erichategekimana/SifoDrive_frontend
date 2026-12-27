@@ -1,196 +1,135 @@
 import React from 'react';
-import { AreaSplineChart } from '../../../components/admin/analytics/AnalyticsCharts';
-import type { PlatformAnalyticsData } from '../types';
+import type { AnalyticsOperations } from '../types';
+import { SectionCard, StatCard, BarList } from './AnalyticsPrimitives';
 
 interface OperationsAnalyticsTabProps {
-  ops?: PlatformAnalyticsData['operations'];
-  operationsChartData: Array<{ label: string; value: number; secondaryValue: number }>;
+  operations?: AnalyticsOperations | null;
   formatNumber: (val: number) => string;
-  formatCurrency: (val: number) => string;
 }
 
 export const OperationsAnalyticsTab: React.FC<OperationsAnalyticsTabProps> = ({
-  ops,
-  operationsChartData,
+  operations,
   formatNumber,
-  formatCurrency,
 }) => {
+  if (!operations) {
+    return (
+      <SectionCard title="System & Errors">
+        <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>No operations data available.</div>
+      </SectionCard>
+    );
+  }
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Operations KPI Row */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '14px',
-        }}
-      >
-        <div className="glass-panel" style={{ padding: '16px 20px', borderRadius: '10px' }}>
-          <div style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600 }}>
-            Total SMS Dispatched
-          </div>
-          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#ffffff', marginTop: '4px' }}>
-            {formatNumber(ops?.sms_sent || 0)}
-          </div>
-          <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-            {ops?.sms_delivered || 0} Delivered &bull; {ops?.sms_failed || 0} Failed
-          </div>
-        </div>
-
-        <div className="glass-panel" style={{ padding: '16px 20px', borderRadius: '10px' }}>
-          <div style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600 }}>
-            Pindo Gateway Delivery Rate
-          </div>
-          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#ffffff', marginTop: '4px' }}>
-            {ops?.sms_delivery_rate || 0}%
-          </div>
-          <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-            High Reliability SMS Gateway
-          </div>
-        </div>
-
-        <div className="glass-panel" style={{ padding: '16px 20px', borderRadius: '10px' }}>
-          <div style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600 }}>
-            Estimated Gateway Cost
-          </div>
-          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#ffffff', marginTop: '4px' }}>
-            {formatCurrency(ops?.estimated_sms_cost_rwf || 0)}
-          </div>
-          <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-            15 RWF / transactional SMS
-          </div>
-        </div>
-
-        <div className="glass-panel" style={{ padding: '16px 20px', borderRadius: '10px' }}>
-          <div style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600 }}>
-            Security Audit Events
-          </div>
-          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#ffffff', marginTop: '4px' }}>
-            {formatNumber(ops?.audit_events_count || 0)}
-          </div>
-          <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-            Rwanda Law 058/2021 Compliant
-          </div>
-        </div>
-      </div>
-
-      {/* Graph: SMS Dispatch & Delivery Rate Trajectory */}
-      <div className="glass-panel" style={{ padding: '22px', borderRadius: '12px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-          <div>
-            <h3 style={{ fontSize: '0.92rem', fontWeight: 700, margin: 0, color: '#ffffff' }}>
-              SMS Dispatch & Delivery Velocity
-            </h3>
-            <p style={{ margin: '2px 0 0', fontSize: '0.74rem', color: '#94a3b8' }}>
-              Weekly notification traffic dispatched vs successfully delivered
-            </p>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.72rem', color: '#94a3b8' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#38bdf8' }} />
-              Dispatched
-            </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#34d399' }} />
-              Delivered
-            </span>
-          </div>
-        </div>
-
-        <AreaSplineChart
-          data={operationsChartData}
-          height={180}
-          formatValue={(v) => `${v} SMS`}
-          primaryColor="#38bdf8"
-          secondaryColor="#34d399"
-          primaryName="Dispatched"
-          secondaryName="Delivered"
-          showSecondary={true}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+        <StatCard
+          label="System Health"
+          value={operations.health.status}
+          sub={`DB ping: ${operations.health.database_latency_ms} ms`}
+        />
+        <StatCard
+          label="SMS Delivery"
+          value={`${operations.sms.delivery_rate}%`}
+          sub={`${operations.sms.delivered} ok • ${operations.sms.failed} failed`}
+        />
+        <StatCard
+          label="Audit Events"
+          value={formatNumber(operations.audit.total)}
+          sub={`${operations.audit.info} info`}
+        />
+        <StatCard
+          label="Warnings & Errors"
+          value={formatNumber(operations.audit.alerts_total)}
+          sub={`${operations.audit.error} error • ${operations.audit.critical} critical`}
         />
       </div>
 
-      {/* Infrastructure Health Matrix */}
-      <div className="glass-panel" style={{ padding: '20px', borderRadius: '12px' }}>
-        <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: '0 0 16px', color: '#ffffff' }}>
-          Infrastructure & Service Gateways
-        </h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
-          {[
-            {
-              service: 'Pindo SMS Gateway',
-              endpoint: 'https://api.pindo.io/v1/sms/',
-              status: 'OPERATIONAL',
-              metric: `${ops?.sms_delivery_rate || 96.6}% delivery rate`,
-              statusColor: '#34d399',
-            },
-            {
-              service: 'MTN Mobile Money Open API',
-              endpoint: 'MTN Rwanda MoMo Gateway',
-              status: 'ACTIVE',
-              metric: 'Instant callback webhooks',
-              statusColor: '#34d399',
-            },
-            {
-              service: 'Airtel Money Merchant API',
-              endpoint: 'Airtel Rwanda Gateway',
-              status: 'ACTIVE',
-              metric: 'Automatic reconciliation',
-              statusColor: '#34d399',
-            },
-            {
-              service: 'IremboGov Concierge Sync',
-              endpoint: 'Irembo Driving License Registry',
-              status: 'SYNCED',
-              metric: 'Direct exam slot verification',
-              statusColor: '#34d399',
-            },
-          ].map((srv) => (
-            <div
-              key={srv.service}
-              style={{
-                padding: '16px',
-                borderRadius: '8px',
-                background: 'rgba(0,0,0,0.25)',
-                border: '1px solid rgba(255,255,255,0.06)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '6px',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 600, fontSize: '0.84rem', color: '#ffffff' }}>{srv.service}</span>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    padding: '2px 8px',
-                    borderRadius: '4px',
-                    fontSize: '0.7rem',
-                    fontWeight: 600,
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    color: '#ffffff',
-                  }}
-                >
-                  <span
-                    style={{
-                      width: '6px',
-                      height: '6px',
-                      borderRadius: '50%',
-                      background: srv.statusColor,
-                    }}
-                  />
-                  {srv.status}
-                </span>
-              </div>
-              <div style={{ fontSize: '0.74rem', color: '#64748b' }}>{srv.endpoint}</div>
-              <div style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 500, marginTop: '4px' }}>
-                {srv.metric}
-              </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+        <SectionCard title="SMS Health by Source App">
+          <BarList
+            items={operations.sms.by_app.map((a) => ({
+              label: a.source_app,
+              value: a.total,
+              meta: `${a.delivered} ok / ${a.failed} fail`,
+            }))}
+          />
+          {operations.sms.failure_reasons.length > 0 && (
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '8px', borderTop: '1px solid var(--border-subtle)' }}>
+              <div style={{ fontWeight: 700, color: 'var(--text-muted)', fontSize: '0.72rem', textTransform: 'uppercase' }}>Top SMS Errors</div>
+              {operations.sms.failure_reasons.map((r) => (
+                <div key={r.reason} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.reason}</span>
+                  <span>{r.count}</span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </SectionCard>
+
+        <SectionCard title="Audit Severity Breakdown">
+          <BarList
+            items={[
+              { label: 'Info', value: operations.audit.info },
+              { label: 'Warning', value: operations.audit.warning },
+              { label: 'Error', value: operations.audit.error },
+              { label: 'Critical', value: operations.audit.critical },
+            ]}
+          />
+        </SectionCard>
+
+        <SectionCard title="Top Audited Actions">
+          <BarList
+            items={operations.audit.top_actions.map((a) => ({
+              label: a.action,
+              value: a.count,
+            }))}
+          />
+        </SectionCard>
       </div>
+
+      <SectionCard title="Recent Warnings, Errors & Critical Events">
+        {operations.audit.recent_alerts.length === 0 ? (
+          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>No warnings or errors in selected period.</div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border-subtle)', textAlign: 'left', color: 'var(--text-muted)', fontSize: '0.72rem', textTransform: 'uppercase' }}>
+                  <th style={{ padding: '10px 12px' }}>Severity</th>
+                  <th style={{ padding: '10px 12px' }}>Action</th>
+                  <th style={{ padding: '10px 12px' }}>Endpoint</th>
+                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody>
+                {operations.audit.recent_alerts.map((ev) => (
+                  <tr key={ev.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                    <td
+                      style={{
+                        padding: '10px 12px',
+                        fontWeight: 700,
+                        color:
+                          ev.severity === 'CRITICAL' || ev.severity === 'ERROR'
+                            ? 'var(--danger, #ef4444)'
+                            : 'var(--warning, #f59e0b)',
+                      }}
+                    >
+                      {ev.severity}
+                    </td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-primary)', fontWeight: 600 }}>{ev.action}</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-secondary)', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace', fontSize: '0.76rem' }}>
+                      {[ev.http_method, ev.endpoint].filter(Boolean).join(' ') || '—'}
+                    </td>
+                    <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--text-muted)', fontSize: '0.76rem', whiteSpace: 'nowrap' }}>
+                      {ev.timestamp ? new Date(ev.timestamp).toLocaleString('en-RW') : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </SectionCard>
     </div>
   );
 };

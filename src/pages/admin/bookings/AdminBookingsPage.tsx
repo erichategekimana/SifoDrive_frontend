@@ -4,19 +4,14 @@ import {
   BookingsHeader,
   BookingFiltersBar,
   BookingOrdersTable,
-  CategoryPricingSection,
   BookingActionDialog,
   BookingDetailModal,
 } from '../../../features/bookings';
-import { BookingsTabsNav } from './BookingsTabsNav';
 
 export const AdminBookingsPage: React.FC = () => {
   const {
     ordersData,
-    pricing,
     assignableAgents,
-    activeTab,
-    setActiveTab,
     statusFilter,
     setStatusFilter,
     searchTerm,
@@ -62,33 +57,20 @@ export const AdminBookingsPage: React.FC = () => {
         onRefresh={loadData}
       />
 
-      {/* Tabs */}
-      <BookingsTabsNav
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        ordersCount={ordersData.count}
+      <BookingFiltersBar
+        searchTerm={searchTerm}
+        setSearchTerm={setSearchTerm}
+        statusFilter={statusFilter}
+        setStatusFilter={setStatusFilter}
+        onSearch={handleSearch}
       />
 
-      {activeTab === 'ORDERS' ? (
-        <>
-          <BookingFiltersBar
-            searchTerm={searchTerm}
-            setSearchTerm={setSearchTerm}
-            statusFilter={statusFilter}
-            setStatusFilter={setStatusFilter}
-            onSearch={handleSearch}
-          />
-
-          <BookingOrdersTable
-            ordersData={ordersData}
-            isLoading={isLoading}
-            onOpenAction={openAction}
-            onSelectOrder={openDetail}
-          />
-        </>
-      ) : (
-        <CategoryPricingSection pricing={pricing} />
-      )}
+      <BookingOrdersTable
+        ordersData={ordersData}
+        isLoading={isLoading}
+        onOpenAction={openAction}
+        onSelectOrder={openDetail}
+      />
 
       {/* Detail Modal */}
       <BookingDetailModal
