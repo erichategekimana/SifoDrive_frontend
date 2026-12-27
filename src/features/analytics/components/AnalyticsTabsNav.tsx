@@ -1,5 +1,5 @@
 import React from 'react';
-import { DollarSign, GraduationCap, Users, Layers, Activity } from 'lucide-react';
+import { DollarSign, GraduationCap, BookOpen, Globe, Users, Layers, Activity } from 'lucide-react';
 import type { AnalyticsTab } from '../types';
 
 interface AnalyticsTabsNavProps {
@@ -11,6 +11,8 @@ interface AnalyticsTabsNavProps {
 const ALL_TABS: Array<{ key: AnalyticsTab; label: string; icon: React.ReactNode }> = [
   { key: 'finance', label: 'Finance', icon: <DollarSign size={14} /> },
   { key: 'students', label: 'Students', icon: <GraduationCap size={14} /> },
+  { key: 'lms', label: 'LMS & Studies', icon: <BookOpen size={14} /> },
+  { key: 'public', label: 'Public & Exams', icon: <Globe size={14} /> },
   { key: 'users', label: 'Users & Partners', icon: <Users size={14} /> },
   { key: 'apps', label: 'Apps & Services', icon: <Layers size={14} /> },
   { key: 'operations', label: 'System & Errors', icon: <Activity size={14} /> },

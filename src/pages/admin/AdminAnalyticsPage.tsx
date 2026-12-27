@@ -7,6 +7,8 @@ import {
   AnalyticsTabsNav,
   FinanceAnalyticsTab,
   StudentsAnalyticsTab,
+  LmsAnalyticsTab,
+  PublicAnalyticsTab,
   UsersAnalyticsTab,
   AppsAnalyticsTab,
   OperationsAnalyticsTab,
@@ -84,6 +86,21 @@ export const AdminAnalyticsPage: React.FC = () => {
           {activeTab === 'students' && (
             <StudentsAnalyticsTab
               students={data?.students}
+              formatNumber={formatNumber}
+            />
+          )}
+
+          {activeTab === 'lms' && (
+            <LmsAnalyticsTab
+              lms={data?.lms}
+              formatNumber={formatNumber}
+            />
+          )}
+
+          {activeTab === 'public' && (
+            <PublicAnalyticsTab
+              pub={data?.public}
+              formatCurrency={formatCurrency}
               formatNumber={formatNumber}
             />
           )}

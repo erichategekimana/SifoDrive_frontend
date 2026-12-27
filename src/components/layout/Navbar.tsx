@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Home,
@@ -16,6 +16,7 @@ import { useTranslation } from '../../context/I18nContext';
 import { Badge } from '../common/Badge';
 import { usePublicNavigation } from '../../hooks/usePublicNavigation';
 import type { PublicNavTabConfig } from '../../features/settings/types';
+import { trackPublicPageView, trackPublicInteraction } from '../../core/utils/publicAnalytics';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
@@ -25,6 +26,10 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const { visibleTabs } = usePublicNavigation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    trackPublicPageView(location.pathname, language);
+  }, [location.pathname, language]);
 
   const handleLogout = () => {
     logout();
@@ -186,6 +191,7 @@ export const Navbar: React.FC = () => {
               <Link
                 key={tab.id}
                 to={tab.path}
+                onClick={() => trackPublicInteraction(tab.label || tab.id, 'TAB_CLICK', language)}
                 className={`nav-btn ${active ? 'active' : ''}`}
                 title={tab.description}
               >

@@ -4,6 +4,8 @@ export * from './AnalyticsExecutiveRibbon';
 export * from './AnalyticsTabsNav';
 export * from './FinanceAnalyticsTab';
 export * from './StudentsAnalyticsTab';
+export * from './LmsAnalyticsTab';
+export * from './PublicAnalyticsTab';
 export * from './UsersAnalyticsTab';
 export * from './AppsAnalyticsTab';
 export * from './OperationsAnalyticsTab';

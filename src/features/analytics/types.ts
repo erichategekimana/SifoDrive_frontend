@@ -13,6 +13,8 @@ export type AnalyticsTimeframe =
 export type AnalyticsTab =
   | 'finance'
   | 'students'
+  | 'lms'
+  | 'public'
   | 'users'
   | 'apps'
   | 'operations';
@@ -291,10 +293,119 @@ export interface AnalyticsOperations {
   };
 }
 
+export interface AnalyticsLms {
+  summary: {
+    courses_total: number;
+    modules_total: number;
+    lessons_total: number;
+    activities_total: number;
+    groups_total: number;
+    announcements_count: number;
+    discussions_count: number;
+    replies_count: number;
+    cohorts_total: number;
+    cohorts_active: number;
+  };
+  submissions: {
+    total: number;
+    graded: number;
+    pending: number;
+    avg_score: number;
+  };
+  live_classes: {
+    total: number;
+    scheduled: number;
+    live: number;
+    completed: number;
+    cancelled: number;
+  };
+  attendance: {
+    total_records: number;
+    present: number;
+    late: number;
+    absent: number;
+    attendance_rate: number;
+    avg_minutes: number;
+  };
+  exams: {
+    total_attempts: number;
+    submitted: number;
+    passed: number;
+    failed: number;
+    pass_rate: number;
+    avg_score: number;
+    certificates_issued: number;
+    pipeline: {
+      board_review: number;
+      training_review: number;
+      system_review: number;
+      approved: number;
+      published: number;
+      rejected: number;
+    };
+  };
+  cohorts: Array<{
+    id: string;
+    name: string;
+    code: string;
+    status: string;
+    is_active: boolean;
+    exam_count: number;
+    submitted_count: number;
+    passed_count: number;
+    pass_rate: number;
+    live_class_count: number;
+    activity_count: number;
+  }>;
+  courses: Array<{
+    id: string;
+    title: string;
+    modules: number;
+    lessons: number;
+    quizzes: number;
+    activities: number;
+    announcements: number;
+    discussions: number;
+  }>;
+}
+
+export interface AnalyticsPublic {
+  visits: {
+    total_page_views: number;
+    unique_sessions: number;
+    trend: Array<{
+      period: string;
+      iso: string | null;
+      views: number;
+      sessions: number;
+    }>;
+    by_device: Array<{ device: string; count: number }>;
+    by_language: Array<{ language: string; count: number }>;
+  };
+  top_pages: Array<{ page_path: string; views: number; sessions: number }>;
+  top_interactions: Array<{ label: string; event_type: string; count: number }>;
+  exam_purchases: {
+    count: number;
+    revenue_rwf: number;
+    credits_sold: number;
+  };
+  public_exams: {
+    total_attempts: number;
+    submitted: number;
+    passed: number;
+    failed: number;
+    pass_rate: number;
+    avg_score: number;
+  };
+  inquiries_count: number;
+}
+
 export interface PlatformAnalyticsData {
   executive: AnalyticsExecutive;
   finance?: AnalyticsFinance | null;
   students?: AnalyticsStudents | null;
+  lms?: AnalyticsLms | null;
+  public?: AnalyticsPublic | null;
   users?: AnalyticsUsers | null;
   apps?: AnalyticsApps | null;
   operations?: AnalyticsOperations | null;
