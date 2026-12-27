@@ -29,7 +29,8 @@ export const Navbar: React.FC = () => {
 
   useEffect(() => {
     trackPublicPageView(location.pathname, language);
-  }, [location.pathname, language]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   const handleLogout = () => {
     logout();

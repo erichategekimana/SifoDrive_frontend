@@ -52,22 +52,21 @@ export const CanvasLayout: React.FC = () => {
 
   // Real published course items loaded dynamically from database
   const [coursesList, setCoursesList] = useState<ChildSidebarItem[]>([]);
-  // Real study groups across courses loaded dynamically
+  // Real study groups across courses loaded lazily when drawer opens or on /groups
   const [groupsList, setGroupsList] = useState<ChildSidebarItem[]>([]);
+  const [groupsLoaded, setGroupsLoaded] = useState(false);
 
   useEffect(() => {
     if (isPreActiveStudent) {
       setCoursesList([]);
       setGroupsList([]);
+      setGroupsLoaded(false);
       return;
     }
     let isMounted = true;
-    const fetchDrawerData = async () => {
+    const fetchCourses = async () => {
       try {
-        const [courses, groups] = await Promise.all([
-          LmsService.getInstance().getCourses().catch(() => []),
-          isGuest ? Promise.resolve([]) : CourseGroupService.getInstance().getAllGroups().catch(() => []),
-        ]);
+        const courses = await LmsService.getInstance().getCourses().catch(() => []);
         if (!isMounted) return;
 
         setCoursesList(
@@ -81,7 +80,26 @@ export const CanvasLayout: React.FC = () => {
             path: `/courses/${c.id}`,
           }))
         );
+      } catch (err) {
+        console.error('Failed to load courses drawer data from DB:', err);
+      }
+    };
+    fetchCourses();
+    return () => {
+      isMounted = false;
+    };
+  }, [isPreActiveStudent]);
 
+  useEffect(() => {
+    if (isPreActiveStudent || isGuest || groupsLoaded) return;
+    const needsGroups = activeDrawer === 'groups' || location.pathname.startsWith('/groups');
+    if (!needsGroups) return;
+
+    let isMounted = true;
+    const fetchGroups = async () => {
+      try {
+        const groups = await CourseGroupService.getInstance().getAllGroups().catch(() => []);
+        if (!isMounted) return;
         setGroupsList(
           groups.map((g) => ({
             id: g.id,
@@ -92,15 +110,16 @@ export const CanvasLayout: React.FC = () => {
             path: `/groups/${g.id}`,
           }))
         );
+        setGroupsLoaded(true);
       } catch (err) {
-        console.error('Failed to load drawer data from DB:', err);
+        console.error('Failed to load groups drawer data from DB:', err);
       }
     };
-    fetchDrawerData();
+    fetchGroups();
     return () => {
       isMounted = false;
     };
-  }, [isPreActiveStudent, isGuest]);
+  }, [isPreActiveStudent, isGuest, groupsLoaded, activeDrawer, location.pathname]);
 
   // Automatically log meaningful student/tutor visits into Recent History
   useEffect(() => {

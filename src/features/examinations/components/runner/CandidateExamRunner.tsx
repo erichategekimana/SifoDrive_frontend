@@ -647,19 +647,22 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
     return () => window.clearInterval(id);
   }, [isStudentProctored, step]);
 
-  // Capture and validate identity / ID photo
+  // Capture and validate identity / ID photo (capped to 640x480 @ 0.72 JPEG)
   const handleCaptureSelfie = async () => {
     if (!videoRef.current) return;
     setIsVerifyingIdentity(true);
     setPreflightError('');
     try {
+      const srcW = videoRef.current.videoWidth || 640;
+      const srcH = videoRef.current.videoHeight || 480;
+      const scale = Math.min(1, 640 / srcW, 480 / srcH);
       const canvas = document.createElement('canvas');
-      canvas.width = videoRef.current.videoWidth || 640;
-      canvas.height = videoRef.current.videoHeight || 480;
+      canvas.width = Math.max(1, Math.round(srcW * scale));
+      canvas.height = Math.max(1, Math.round(srcH * scale));
       const ctx = canvas.getContext('2d');
       if (ctx) {
         ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
         await adminService.verifyStudentIdentityPhoto(dataUrl);
         setSelfieSnapshot(dataUrl);
         success('Identity photo verified.');
@@ -1158,17 +1161,37 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
   }, [isStudentProctored, step, session?.id]);
 
   // ────────────────────────────────────────────────────────────────────────────
-  // Answer Selection & Auto-Save
+  // Answer Selection & Auto-Save (with sessionStorage draft + unsaved flush)
   // ────────────────────────────────────────────────────────────────────────────
+  const pendingSavesRef = useRef<Map<number, 'A' | 'B' | 'C' | 'D'>>(new Map());
+  const draftStorageKey = session?.id ? `sifo_exam_draft_${session.id}` : '';
+
+  const persistDraftAnswer = (seq: number, optionKey: 'A' | 'B' | 'C' | 'D') => {
+    if (!draftStorageKey) return;
+    try {
+      const raw = sessionStorage.getItem(draftStorageKey);
+      const draft = raw ? JSON.parse(raw) : {};
+      draft[seq] = optionKey;
+      sessionStorage.setItem(draftStorageKey, JSON.stringify(draft));
+    } catch {
+      // ignore storage quota issues
+    }
+  };
+
   const handleSelectOption = async (seq: number, optionKey: 'A' | 'B' | 'C' | 'D') => {
     if (!session || step !== 'RUNNING') return;
 
     setSelectedAnswers((prev) => ({ ...prev, [seq]: optionKey }));
+    persistDraftAnswer(seq, optionKey);
+    pendingSavesRef.current.set(seq, optionKey);
 
     try {
       await adminService.recordCandidateAnswer(session.id, seq, optionKey);
+      if (pendingSavesRef.current.get(seq) === optionKey) {
+        pendingSavesRef.current.delete(seq);
+      }
     } catch (err: any) {
-      console.warn('Failed to auto-save answer:', err);
+      console.warn('Failed to auto-save answer (queued for submit flush):', err);
     }
   };
 
@@ -1183,7 +1206,24 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
     setShowSubmitConfirm(false);
 
     try {
+      // Flush any unsaved answers before final server-side grading
+      if (pendingSavesRef.current.size > 0) {
+        const entries = Array.from(pendingSavesRef.current.entries());
+        await Promise.allSettled(
+          entries.map(async ([seq, opt]) => {
+            await adminService.recordCandidateAnswer(activeSession.id, seq, opt);
+            if (pendingSavesRef.current.get(seq) === opt) {
+              pendingSavesRef.current.delete(seq);
+            }
+          })
+        );
+      }
       const graded = await adminService.submitCandidateExam(activeSession.id);
+      if (draftStorageKey) {
+        try {
+          sessionStorage.removeItem(draftStorageKey);
+        } catch {}
+      }
       setSession(graded);
       sessionRef.current = graded;
       setStep('RESULTS');
@@ -2378,7 +2418,6 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                               <label
                                 key={optKey}
                                 className="exam-runner-option"
-                                onClick={() => handleSelectOption(seq, optKey)}
                                 style={{
                                   color: isSelected ? '#0369a1' : '#374151',
                                   border: isSelected ? '1px solid #7dd3fc' : '1px solid #e5e7eb',

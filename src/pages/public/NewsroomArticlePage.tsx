@@ -382,6 +382,8 @@ export const NewsroomArticlePage: React.FC = () => {
                                   <img
                                     src={item.url}
                                     alt={item.caption || (isRw ? article.title.rw : article.title.en)}
+                                    loading="lazy"
+                                    decoding="async"
                                     style={{
                                       width: '100%',
                                       maxHeight: '480px',
@@ -403,6 +405,7 @@ export const NewsroomArticlePage: React.FC = () => {
                                 ) : (
                                   <video
                                     controls
+                                    preload="none"
                                     src={item.url}
                                     style={{ width: '100%', maxHeight: '480px', borderRadius: '14px', display: 'block', background: '#000' }}
                                   />

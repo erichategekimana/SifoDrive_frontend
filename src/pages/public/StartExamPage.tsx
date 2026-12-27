@@ -149,19 +149,28 @@ export const StartExamPage: React.FC = () => {
     });
   };
 
-  // Load balance and past attempts for active phone
+  const uiLangRef = useRef(language);
+  const uiThemeRef = useRef(theme);
+  const toastErrorRef = useRef(toastError);
+  const lastLoadedAtRef = useRef(0);
+  uiLangRef.current = language;
+  uiThemeRef.current = theme;
+  toastErrorRef.current = toastError;
+
+  // Load balance and past attempts for active phone (UI lang/theme changes never trigger refetches)
   const loadCandidateData = useCallback(async (phoneToQuery: string) => {
     const clean = phoneToQuery.trim();
     if (!clean) {
       setBalance(null);
       setHistoryList([]);
       setLoading(false);
-      navigate(`/pricing?lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}`, { replace: true });
+      navigate(`/pricing?lang=${encodeURIComponent(uiLangRef.current)}&theme=${encodeURIComponent(uiThemeRef.current)}`, { replace: true });
       return;
     }
 
     try {
       setLoading(true);
+      lastLoadedAtRef.current = Date.now();
 
       const [creditsRes, historyRes] = await Promise.allSettled([
         adminService.getPublicExamCredits(clean, urlToken || undefined),
@@ -181,12 +190,12 @@ export const StartExamPage: React.FC = () => {
       if (!isAuth) {
         if (!hasRedirectedRef.current) {
           hasRedirectedRef.current = true;
-          toastError(
-            language === 'rw'
+          toastErrorRef.current(
+            uiLangRef.current === 'rw'
               ? 'Uyu murongo ntiwemerewe. Nyamuneka banza winjirire ku rupapuro rw\'ibiciro.'
               : 'Unauthorized access link. Redirecting to pricing...'
           );
-          navigate(`/pricing?lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}`, { replace: true });
+          navigate(`/pricing?lang=${encodeURIComponent(uiLangRef.current)}&theme=${encodeURIComponent(uiThemeRef.current)}`, { replace: true });
         }
         return;
       }
@@ -197,25 +206,25 @@ export const StartExamPage: React.FC = () => {
       }
     } catch (err: any) {
       console.warn('Could not load candidate exam data:', err);
-      navigate(`/pricing?lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}`, { replace: true });
+      navigate(`/pricing?lang=${encodeURIComponent(uiLangRef.current)}&theme=${encodeURIComponent(uiThemeRef.current)}`, { replace: true });
     } finally {
       setLoading(false);
     }
-  }, [adminService, language, theme, navigate, user, urlToken, toastError]);
+  }, [adminService, navigate, user, urlToken]);
 
   useEffect(() => {
     if (activePhone) {
       loadCandidateData(activePhone);
     } else {
       setLoading(false);
-      navigate(`/pricing?lang=${encodeURIComponent(language)}&theme=${encodeURIComponent(theme)}`, { replace: true });
+      navigate(`/pricing?lang=${encodeURIComponent(uiLangRef.current)}&theme=${encodeURIComponent(uiThemeRef.current)}`, { replace: true });
     }
-  }, [activePhone, loadCandidateData, language, theme, navigate]);
+  }, [activePhone, loadCandidateData, navigate]);
 
-  // Auto-refresh candidate data whenever user switches back to this tab or exam tab pings presence
+  // Auto-refresh candidate data on tab focus (20s cooldown) or exam tab presence ping
   useEffect(() => {
     const handleFocus = () => {
-      if (activePhone) {
+      if (activePhone && Date.now() - lastLoadedAtRef.current > 20_000) {
         loadCandidateData(activePhone);
       }
     };

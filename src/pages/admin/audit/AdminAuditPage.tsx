@@ -2,67 +2,78 @@ import React from 'react';
 import {
   useAdminAuditData,
   AuditHeader,
-  AuditIntegrityHeader,
-  CriticalEventsWidget,
   AuditFiltersBar,
   AuditLogsTable,
+  AuditDetailModal,
 } from '../../../features/audit';
 
 export const AdminAuditPage: React.FC = () => {
   const {
     logsData,
-    criticalEvents,
     integrityStats,
-    isVerifying,
     isLoading,
+    isVerifying,
+    search,
+    setSearch,
+    actionFilter,
+    setActionFilter,
     severityFilter,
     setSeverityFilter,
-    actionSearch,
-    setActionSearch,
+    dateFrom,
+    setDateFrom,
+    dateTo,
+    setDateTo,
+    includeReads,
+    setIncludeReads,
     page,
     setPage,
-    loadData,
+    selectedLog,
+    isDetailLoading,
+    openDetail,
+    closeDetail,
+    loadLogs,
     handleVerifyIntegrity,
+    resetFilters,
   } = useAdminAuditData();
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      {/* Title & Actions */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
       <AuditHeader
-        isLoading={isLoading}
-        isVerifying={isVerifying}
-        onRefresh={loadData}
-        onVerifyIntegrity={handleVerifyIntegrity}
-      />
-
-      {/* Integrity Card */}
-      <AuditIntegrityHeader
         integrityStats={integrityStats}
-        totalLogsCount={logsData.count}
+        isVerifying={isVerifying}
+        isLoading={isLoading}
+        onRefresh={loadLogs}
+        onVerify={handleVerifyIntegrity}
       />
 
-      {/* Critical Events Strip (If Any) */}
-      <CriticalEventsWidget criticalEvents={criticalEvents} />
-
-      {/* Filter Bar */}
       <AuditFiltersBar
-        actionSearch={actionSearch}
-        setActionSearch={setActionSearch}
+        search={search}
+        setSearch={setSearch}
+        actionFilter={actionFilter}
+        setActionFilter={setActionFilter}
         severityFilter={severityFilter}
         setSeverityFilter={setSeverityFilter}
-        onSearchEnter={loadData}
-        onSeverityChange={(val) => {
-          setSeverityFilter(val);
-          setPage(1);
-        }}
+        dateFrom={dateFrom}
+        setDateFrom={setDateFrom}
+        dateTo={dateTo}
+        setDateTo={setDateTo}
+        includeReads={includeReads}
+        setIncludeReads={setIncludeReads}
+        onReset={resetFilters}
       />
 
-      {/* Audit Logs Table */}
       <AuditLogsTable
         logsData={logsData}
         isLoading={isLoading}
         page={page}
-        onPageChange={setPage}
+        setPage={setPage}
+        onSelectLog={openDetail}
+      />
+
+      <AuditDetailModal
+        log={selectedLog}
+        isLoading={isDetailLoading}
+        onClose={closeDetail}
       />
     </div>
   );

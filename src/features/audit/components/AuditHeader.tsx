@@ -1,47 +1,77 @@
 import React from 'react';
-import { RefreshCw, Lock } from 'lucide-react';
+import { RefreshCw, ShieldCheck } from 'lucide-react';
+import type { AuditIntegrityStats } from '../../../core/services/AdminService';
 
 interface AuditHeaderProps {
-  isLoading: boolean;
+  integrityStats: AuditIntegrityStats | null;
   isVerifying: boolean;
+  isLoading: boolean;
   onRefresh: () => void;
-  onVerifyIntegrity: () => void;
+  onVerify: () => void;
 }
 
 export const AuditHeader: React.FC<AuditHeaderProps> = ({
-  isLoading,
+  integrityStats,
   isVerifying,
+  isLoading,
   onRefresh,
-  onVerifyIntegrity,
+  onVerify,
 }) => {
+  const checked = integrityStats !== null;
+  const tamperedCount = integrityStats?.tampered_count ?? integrityStats?.failed ?? 0;
+  const isTampered = checked && tamperedCount > 0;
+
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
-      <div>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-          Security & Cryptographic Audit
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '12px',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        <h1 style={{ margin: 0, fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+          Audit Logs
         </h1>
-        <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-          Immutable SHA-256 audit ledger, critical compliance events, and security access timelines.
-        </p>
+        {checked && (
+          <span
+            style={{
+              fontSize: '0.74rem',
+              fontWeight: 700,
+              color: isTampered ? '#ef4444' : '#10b981',
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+            }}
+          >
+            {isTampered
+              ? `TAMPERED (${tamperedCount})`
+              : `INTACT (${integrityStats.total_records ?? integrityStats.checked ?? 0} checked)`}
+          </span>
+        )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
         <button
+          type="button"
           onClick={onRefresh}
+          disabled={isLoading}
           className="btn btn-secondary btn-sm"
-          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
         >
-          <RefreshCw size={14} className={isLoading ? 'spin' : ''} />
+          <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
           <span>Refresh</span>
         </button>
+
         <button
-          onClick={onVerifyIntegrity}
+          type="button"
+          onClick={onVerify}
           disabled={isVerifying}
           className="btn btn-primary btn-sm"
-          style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
         >
-          <Lock size={15} />
-          <span>{isVerifying ? 'Verifying Chain...' : 'Verify Cryptographic Integrity'}</span>
+          <ShieldCheck size={14} />
+          <span>{isVerifying ? 'Verifying...' : 'Verify Integrity'}</span>
         </button>
       </div>
     </div>

@@ -229,12 +229,12 @@ export const GroupsView: React.FC = () => {
     // Initial load
     fetchActiveGroupDetail(routeGroupId);
 
-    // Background polling every 8 seconds while tab is visible (reduces server churn vs 2.5s)
+    // Background polling every 25 seconds while tab is visible (focus/visibility sync covers instant updates)
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') {
         fetchActiveGroupDetail(routeGroupId, true);
       }
-    }, 8000);
+    }, 25000);
 
     // Immediate sync on window focus or tab visibility return
     const handleFocusOrVisible = () => {

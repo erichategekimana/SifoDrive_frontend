@@ -8,7 +8,7 @@ type ConfigListener = (config: PlatformEnvironmentConfig) => void;
 let memoryCache: PlatformEnvironmentConfig | null = null;
 let inflightRequest: Promise<PlatformEnvironmentConfig | null> | null = null;
 let lastFetchedAt = 0;
-const FETCH_TTL_MS = 30_000; // 30 seconds cache TTL across route navigations
+const FETCH_TTL_MS = import.meta.env.DEV ? 30_000 : 300_000; // 30s dev / 5m prod cache TTL across route navigations
 const listeners = new Set<ConfigListener>();
 let listenersInitialized = false;
 

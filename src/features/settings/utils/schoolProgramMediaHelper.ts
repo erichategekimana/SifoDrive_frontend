@@ -10,6 +10,11 @@
  * - Server storage sync via /platform-media-upload with local dataURL fallback
  */
 
+import {
+  compressImageDataUrl,
+  replaceFileExtension,
+} from '../../../core/utils/mediaCompression';
+
 export interface ProcessedImageResult {
   dataUrl: string;
   width: number;
@@ -34,8 +39,8 @@ export interface ProcessedVideoResult {
  */
 export async function validateAndConvertImage(
   file: File,
-  maxDimension = 1920,
-  quality = 0.85
+  maxDimension = 1440,
+  quality = 0.8
 ): Promise<ProcessedImageResult> {
   const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
   if (!validTypes.includes(file.type) && !file.name.match(/\.(jpg|jpeg|png|webp|avif|gif)$/i)) {
@@ -50,10 +55,11 @@ export async function validateAndConvertImage(
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Failed to read image file.'));
-    reader.onload = () => {
+    reader.onload = async () => {
+      const rawDataUrl = reader.result as string;
       const img = new Image();
       img.onerror = () => reject(new Error('Corrupted image or unreadable format.'));
-      img.onload = () => {
+      img.onload = async () => {
         const origW = img.naturalWidth || img.width;
         const origH = img.naturalHeight || img.height;
 
@@ -62,44 +68,27 @@ export async function validateAndConvertImage(
           return;
         }
 
-        // Downscale proportionally if larger than maxDimension
-        let targetW = origW;
-        let targetH = origH;
-        if (targetW > maxDimension) {
-          const scale = maxDimension / targetW;
-          targetW = Math.round(targetW * scale);
-          targetH = Math.round(targetH * scale);
-        }
+        const compressed = await compressImageDataUrl(rawDataUrl, {
+          maxDimension,
+          quality,
+          preserveAlpha: false,
+          skipBelowBytes: 0,
+        });
 
-        const canvas = document.createElement('canvas');
-        canvas.width = targetW;
-        canvas.height = targetH;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Failed to create canvas context for image conversion.'));
-          return;
-        }
-
-        // Draw image onto canvas
-        ctx.drawImage(img, 0, 0, targetW, targetH);
-
-        // Convert to optimized JPEG (or WebP if preferred)
-        const convertedDataUrl = canvas.toDataURL('image/jpeg', quality);
-        const base64Length = convertedDataUrl.length - (convertedDataUrl.indexOf(',') + 1);
-        const approxBytes = Math.round((base64Length * 3) / 4);
-
-        const cleanName = file.name.replace(/\.[^/.]+$/, '') + '.jpg';
+        const cleanName = compressed.extension
+          ? replaceFileExtension(file.name, compressed.extension)
+          : file.name;
 
         resolve({
-          dataUrl: convertedDataUrl,
-          width: targetW,
-          height: targetH,
+          dataUrl: compressed.dataUrl,
+          width: compressed.width || origW,
+          height: compressed.height || origH,
           filename: cleanName,
           originalSize: file.size,
-          convertedSize: approxBytes,
+          convertedSize: compressed.compressedBytes,
         });
       };
-      img.src = reader.result as string;
+      img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
   });
@@ -200,14 +189,33 @@ export async function validateAndProcessVideo(
 
 /**
  * Uploads media data URL to Vite/Django server backend.
- * Falls back transparently to dataURL if server is unreachable.
+ * Always auto-compresses raster images (WebP/JPEG + max dimension cap) before upload
+ * so oversized PNGs or cropped blobs never bypass compression.
+ * Falls back transparently to the compressed dataURL if server is unreachable.
  */
 export async function uploadSchoolMedia(filename: string, dataUrl: string): Promise<string> {
+  let finalFilename = filename;
+  let finalDataUrl = dataUrl;
+
+  if (dataUrl.startsWith('data:image/')) {
+    const isLogo = /logo/i.test(filename);
+    const compressed = await compressImageDataUrl(dataUrl, {
+      maxDimension: isLogo ? 480 : 1440,
+      quality: isLogo ? 0.85 : 0.8,
+      preserveAlpha: isLogo,
+      skipBelowBytes: 40 * 1024,
+    });
+    finalDataUrl = compressed.dataUrl;
+    if (compressed.extension) {
+      finalFilename = replaceFileExtension(filename, compressed.extension);
+    }
+  }
+
   try {
     const res = await fetch('/platform-media-upload', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filename, dataUrl }),
+      body: JSON.stringify({ filename: finalFilename, dataUrl: finalDataUrl }),
     });
 
     if (res.ok) {
@@ -220,6 +228,5 @@ export async function uploadSchoolMedia(filename: string, dataUrl: string): Prom
     console.warn('Local media upload endpoint unavailable, falling back to data URL', err);
   }
 
-  // Fallback to dataUrl directly if server route is not responding
-  return dataUrl;
+  return finalDataUrl;
 }

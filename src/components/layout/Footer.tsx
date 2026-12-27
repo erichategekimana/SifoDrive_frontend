@@ -63,6 +63,8 @@ export const Footer: React.FC = () => {
               <img
                 src="/sifo-group-logo.png"
                 alt="Sifo Group Ltd"
+                loading="lazy"
+                decoding="async"
                 style={{
                   height: '30px',
                   width: 'auto',

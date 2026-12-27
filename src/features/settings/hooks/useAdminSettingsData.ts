@@ -1799,11 +1799,13 @@ export const useAdminSettingsData = () => {
         localStorage.setItem('sifo_admin_settings_academy', JSON.stringify(academy));
         window.dispatchEvent(new CustomEvent('sifo_platform_config_updated', { detail: platformConfig }));
         window.dispatchEvent(new CustomEvent('sifo_feature_flags_updated', { detail: featureFlags }));
-        fetch('/platform-settings-sync', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(platformConfig),
-        }).catch(() => {});
+        if (import.meta.env.DEV) {
+          fetch('/platform-settings-sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(platformConfig),
+          }).catch(() => {});
+        }
         showToast('Changes saved successfully', 'success');
       } catch (err) {
         console.error('Error saving settings to storage:', err);

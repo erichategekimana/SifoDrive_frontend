@@ -170,7 +170,7 @@ export const CoursePeopleTab: React.FC<CoursePeopleTabProps> = ({
       if (document.visibilityState === 'visible') {
         fetchGroupDetail(activeGroupId, true);
       }
-    }, 8000);
+    }, 25000);
 
     const handleFocus = () => {
       if (document.visibilityState === 'visible') {

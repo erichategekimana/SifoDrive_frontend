@@ -92,11 +92,13 @@ export function usePublicNavigation() {
           ch.close();
         } catch {}
 
-        fetch('/platform-settings-sync', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(nextConfig),
-        }).catch(console.error);
+        if (import.meta.env.DEV) {
+          fetch('/platform-settings-sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(nextConfig),
+          }).catch(console.error);
+        }
       } catch (err) {
         console.error('Failed to persist nav tab toggle:', err);
       }

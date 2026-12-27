@@ -284,67 +284,101 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
     };
   }, []);
 
-  // Countdown timer for 5-minute OTP validity
+  // Countdown timer for 5-minute OTP validity (single interval, no per-second teardown)
   useEffect(() => {
-    let timer: any = null;
-    if (step === 'OTP' && isTimerRunning && timeLeft > 0) {
-      timer = setInterval(() => {
-        setTimeLeft((prev) => {
-          if (prev <= 1) {
-            setIsTimerRunning(false);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    }
-    return () => {
-      if (timer) clearInterval(timer);
-    };
-  }, [step, isTimerRunning, timeLeft]);
-
-  // Polling loop for MoMo payment authorization (must be called at top-level before any return)
-  useEffect(() => {
-    let interval: any = null;
-    if (isOpen && step === 'PROCESSING' && paymentRefId) {
-      interval = setInterval(async () => {
-        try {
-          const res = await adminService.getPublicExamPaymentStatus(paymentRefId);
-          if (res?.status === 'SUCCESSFUL') {
-            clearInterval(interval);
-            setConfirmedResult(res);
-            setStep('CONFIRMED');
-            success(isRw ? 'Kwishyura byemejwe neza! Ibizamini byo kwitoza byongerewe.' : 'Payment confirmed! Practice exam credits added.');
-            const updated = await adminService.getPublicExamCredits(phoneNumber.trim());
-            onSuccess(updated);
-
-            // Automatically close modal and navigate to starting exam page
-            setTimeout(() => {
-              onClose();
-              const clean = phoneNumber.trim();
-              try {
-                if (clean) localStorage.setItem('sifo_last_candidate_phone', clean);
-              } catch {}
-              const token =
-                (res as any)?.access_token ||
-                sessionStorage.getItem('sifo_candidate_access_token') ||
-                localStorage.getItem('sifo_candidate_access_token');
-              const tokenParam = token ? `token=${encodeURIComponent(token)}&` : '';
-              navigate(`/practice-exams?${tokenParam}lang=${encodeURIComponent(language)}`);
-            }, 1200);
-          } else if (res?.status === 'FAILED') {
-            clearInterval(interval);
-            toastError(res?.message || (isRw ? 'Kwishyura byahagaritswe cyangwa byanze kuri terefone yawe.' : 'Payment was cancelled or failed on your phone.'));
-            setStep('PAYMENT');
-          }
-        } catch {
-          // Ignore transient polling network errors
+    if (step !== 'OTP' || !isTimerRunning) return;
+    const timer = window.setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          setIsTimerRunning(false);
+          return 0;
         }
-      }, 2500);
-    }
+        return prev - 1;
+      });
+    }, 1000);
     return () => {
-      if (interval) clearInterval(interval);
+      window.clearInterval(timer);
     };
+  }, [step, isTimerRunning]);
+
+  // Recursive polling loop for MoMo payment authorization (no overlap, backoff, max timeout, clean cancel)
+  useEffect(() => {
+    if (!isOpen || step !== 'PROCESSING' || !paymentRefId) return;
+
+    let cancelled = false;
+    let pollTimer: number | null = null;
+    let redirectTimer: number | null = null;
+    let attempts = 0;
+    const MAX_ATTEMPTS = 36; // ~3 minutes with backoff
+
+    const scheduleNext = () => {
+      if (cancelled) return;
+      const delay = attempts < 6 ? 2500 : attempts < 14 ? 4000 : 6000;
+      pollTimer = window.setTimeout(pollOnce, delay);
+    };
+
+    const pollOnce = async () => {
+      if (cancelled) return;
+      attempts += 1;
+      try {
+        const res = await adminService.getPublicExamPaymentStatus(paymentRefId);
+        if (cancelled) return;
+
+        if (res?.status === 'SUCCESSFUL') {
+          setConfirmedResult(res);
+          setStep('CONFIRMED');
+          success(isRw ? 'Kwishyura byemejwe neza! Ibizamini byo kwitoza byongerewe.' : 'Payment confirmed! Practice exam credits added.');
+          const updated = await adminService.getPublicExamCredits(phoneNumber.trim());
+          if (cancelled) return;
+          onSuccess(updated);
+
+          redirectTimer = window.setTimeout(() => {
+            if (cancelled) return;
+            onClose();
+            const clean = phoneNumber.trim();
+            try {
+              if (clean) localStorage.setItem('sifo_last_candidate_phone', clean);
+            } catch {}
+            const token =
+              (res as any)?.access_token ||
+              sessionStorage.getItem('sifo_candidate_access_token') ||
+              localStorage.getItem('sifo_candidate_access_token');
+            const tokenParam = token ? `token=${encodeURIComponent(token)}&` : '';
+            navigate(`/practice-exams?${tokenParam}lang=${encodeURIComponent(language)}`);
+          }, 1200);
+          return;
+        }
+
+        if (res?.status === 'FAILED') {
+          toastError(res?.message || (isRw ? 'Kwishyura byahagaritswe cyangwa byanze kuri terefone yawe.' : 'Payment was cancelled or failed on your phone.'));
+          setStep('PAYMENT');
+          return;
+        }
+      } catch {
+        // Ignore transient polling network errors and continue until MAX_ATTEMPTS
+      }
+
+      if (attempts >= MAX_ATTEMPTS) {
+        toastError(
+          isRw
+            ? 'Igihe cyo kwemeza cyarangiye. Niba wishyuye, reba niba amanota yagezeho cyangwa ongera ugerageze.'
+            : 'Payment confirmation timed out. If you approved the prompt, check your balance or try again.'
+        );
+        setStep('PAYMENT');
+        return;
+      }
+
+      scheduleNext();
+    };
+
+    pollTimer = window.setTimeout(pollOnce, 2500);
+
+    return () => {
+      cancelled = true;
+      if (pollTimer !== null) window.clearTimeout(pollTimer);
+      if (redirectTimer !== null) window.clearTimeout(redirectTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, step, paymentRefId, phoneNumber]);
 
   const selectedPkg = packages.find((p) => p.key === selectedKey);

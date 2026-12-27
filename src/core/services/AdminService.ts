@@ -628,33 +628,42 @@ export interface SMSTemplateItem {
 export interface AuditLogItem {
   id: string;
   action: string;
+  summary?: string;
   severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'INFO' | 'WARNING';
   created_at: string;
   timestamp?: string;
-  performed_by_id?: string;
+  performed_by_id?: string | null;
   performed_by_phone?: string;
-  target_user_id?: string;
+  actor_phone?: string | null;
+  actor_role?: string | null;
+  target_user_id?: string | null;
+  target_phone?: string | null;
+  target_role?: string | null;
   object_type?: string;
   object_id?: string;
   ip_address?: string;
+  user_agent?: string;
   request_id?: string;
   http_method?: string;
   endpoint?: string;
   context?: Record<string, unknown>;
   record_hash?: string;
   hash_valid?: boolean | null;
-  actor_phone?: string;
-  actor_role?: string;
-  payload?: Record<string, unknown>;
-  checksum_valid?: boolean;
 }
 
 export interface AuditIntegrityStats {
-  verified: boolean;
+  status?: 'INTACT' | 'TAMPERED';
+  checked?: number;
+  passed?: number;
+  failed?: number;
+  all_passed?: boolean;
+  verified?: boolean;
+  verified_at?: string;
   total_records: number;
   tampered_count: number;
   last_verified_hash?: string;
-  system_integrity: 'SECURE' | 'COMPROMISED';
+  system_integrity?: 'SECURE' | 'COMPROMISED';
+  actions?: Array<{ value: string; label: string }>;
 }
 
 export interface AdminDashboardStats {
@@ -1814,18 +1823,33 @@ export class AdminService {
   public async getAuditLogs(params?: {
     action?: string;
     severity?: string;
+    search?: string;
+    date_from?: string;
+    date_to?: string;
+    include_reads?: boolean;
     page?: number;
+    page_size?: number;
   }): Promise<PaginatedResult<AuditLogItem>> {
     const query = new URLSearchParams();
-    if (params?.action) query.set('action', params.action);
-    if (params?.severity) query.set('severity', params.severity);
+    if (params?.action && params.action !== 'ALL') query.set('action', params.action);
+    if (params?.severity && params.severity !== 'ALL') query.set('severity', params.severity);
+    if (params?.search) query.set('search', params.search);
+    if (params?.date_from) query.set('date_from', params.date_from);
+    if (params?.date_to) query.set('date_to', params.date_to);
+    if (params?.include_reads) query.set('include_reads', 'true');
     if (params?.page) query.set('page', String(params.page));
+    query.set('page_size', String(params?.page_size || 25));
 
-    const url = `${ApiEndpoints.ADMIN.AUDIT_LOGS}${query.toString() ? `?${query.toString()}` : ''}`;
+    const url = `${ApiEndpoints.ADMIN.AUDIT_LOGS}?${query.toString()}`;
     const res = await this.http.get<any>(url);
     if (res && Array.isArray(res.results)) return res;
     if (Array.isArray(res)) return { count: res.length, results: res };
     return { count: 0, results: [] };
+  }
+
+  public async getAuditLogDetail(id: string): Promise<AuditLogItem> {
+    const res = await this.http.get<any>(ApiEndpoints.ADMIN.AUDIT_LOG_DETAIL(id));
+    return (res?.data || res) as AuditLogItem;
   }
 
 

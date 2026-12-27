@@ -1,78 +1,145 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
   AdminService,
-  type AuditIntegrityStats,
   type AuditLogItem,
+  type AuditIntegrityStats,
   type PaginatedResult,
 } from '../../../core/services/AdminService';
 import { useToast } from '../../../context/ToastContext';
 
 export const useAdminAuditData = () => {
   const [logsData, setLogsData] = useState<PaginatedResult<AuditLogItem>>({ count: 0, results: [] });
-  const [criticalEvents, setCriticalEvents] = useState<AuditLogItem[]>([]);
   const [integrityStats, setIntegrityStats] = useState<AuditIntegrityStats | null>(null);
-  const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isVerifying, setIsVerifying] = useState<boolean>(false);
+
+  // Filters
+  const [search, setSearch] = useState<string>('');
+  const [actionFilter, setActionFilter] = useState<string>('ALL');
   const [severityFilter, setSeverityFilter] = useState<string>('ALL');
-  const [actionSearch, setActionSearch] = useState<string>('');
+  const [dateFrom, setDateFrom] = useState<string>('');
+  const [dateTo, setDateTo] = useState<string>('');
+  const [includeReads, setIncludeReads] = useState<boolean>(false);
   const [page, setPage] = useState<number>(1);
+
+  // Detail modal
+  const [selectedLog, setSelectedLog] = useState<AuditLogItem | null>(null);
+  const [isDetailLoading, setIsDetailLoading] = useState<boolean>(false);
 
   const adminService = AdminService.getInstance();
   const { success, error: toastError } = useToast();
 
-  const loadData = useCallback(async () => {
+  const loadLogs = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [logsRes, criticalRes, integrityRes] = await Promise.allSettled([
-        adminService.getAuditLogs({
-          severity: severityFilter !== 'ALL' ? severityFilter : undefined,
-          action: actionSearch.trim() || undefined,
-          page,
-        }),
-        adminService.getCriticalAuditEvents(),
-        adminService.getIntegrityStats(),
-      ]);
-
-      if (logsRes.status === 'fulfilled') setLogsData(logsRes.value);
-      if (criticalRes.status === 'fulfilled') setCriticalEvents(criticalRes.value);
-      if (integrityRes.status === 'fulfilled') setIntegrityStats(integrityRes.value);
-    } catch (err) {
-      console.error('Failed loading audit logs:', err);
+      const res = await adminService.getAuditLogs({
+        action: actionFilter !== 'ALL' ? actionFilter : undefined,
+        severity: severityFilter !== 'ALL' ? severityFilter : undefined,
+        search: search.trim() || undefined,
+        date_from: dateFrom || undefined,
+        date_to: dateTo || undefined,
+        include_reads: includeReads,
+        page,
+        page_size: 25,
+      });
+      setLogsData(res);
+    } catch (err: any) {
+      toastError(err?.message || 'Failed to load audit logs.');
     } finally {
       setIsLoading(false);
     }
-  }, [severityFilter, actionSearch, page]);
+  }, [actionFilter, severityFilter, search, dateFrom, dateTo, includeReads, page]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    loadLogs();
+  }, [loadLogs]);
 
   const handleVerifyIntegrity = async () => {
     setIsVerifying(true);
     try {
-      const res = await adminService.getIntegrityStats();
-      setIntegrityStats(res);
-      success(`Database SHA-256 block chain verified across ${res.total_records} records.`);
+      const stats = await adminService.getIntegrityStats();
+      setIntegrityStats(stats);
+      const tampered = stats?.tampered_count ?? stats?.failed ?? 0;
+      if (tampered === 0) {
+        success(`Verified ${stats?.total_records ?? stats?.checked ?? 0} recent records: intact.`);
+      } else {
+        toastError(`Integrity check found ${tampered} tampered record(s).`);
+      }
     } catch (err: any) {
-      toastError(err?.message || 'Verification could not be completed.');
+      toastError(err?.message || 'Failed to verify integrity.');
     } finally {
       setIsVerifying(false);
     }
   };
 
+  const openDetail = async (log: AuditLogItem) => {
+    setSelectedLog(log);
+    setIsDetailLoading(true);
+    try {
+      const full = await adminService.getAuditLogDetail(log.id);
+      setSelectedLog(full);
+    } catch (err: any) {
+      toastError(err?.message || 'Failed to load event details.');
+    } finally {
+      setIsDetailLoading(false);
+    }
+  };
+
+  const closeDetail = () => setSelectedLog(null);
+
+  const resetFilters = () => {
+    setSearch('');
+    setActionFilter('ALL');
+    setSeverityFilter('ALL');
+    setDateFrom('');
+    setDateTo('');
+    setIncludeReads(false);
+    setPage(1);
+  };
+
   return {
     logsData,
-    criticalEvents,
     integrityStats,
-    isVerifying,
     isLoading,
+    isVerifying,
+    search,
+    setSearch: (v: string) => {
+      setSearch(v);
+      setPage(1);
+    },
+    actionFilter,
+    setActionFilter: (v: string) => {
+      setActionFilter(v);
+      setPage(1);
+    },
     severityFilter,
-    setSeverityFilter,
-    actionSearch,
-    setActionSearch,
+    setSeverityFilter: (v: string) => {
+      setSeverityFilter(v);
+      setPage(1);
+    },
+    dateFrom,
+    setDateFrom: (v: string) => {
+      setDateFrom(v);
+      setPage(1);
+    },
+    dateTo,
+    setDateTo: (v: string) => {
+      setDateTo(v);
+      setPage(1);
+    },
+    includeReads,
+    setIncludeReads: (v: boolean) => {
+      setIncludeReads(v);
+      setPage(1);
+    },
     page,
     setPage,
-    loadData,
+    selectedLog,
+    isDetailLoading,
+    openDetail,
+    closeDetail,
+    loadLogs,
     handleVerifyIntegrity,
+    resetFilters,
   };
 };

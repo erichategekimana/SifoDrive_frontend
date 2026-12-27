@@ -158,7 +158,7 @@ export const SchoolProgramPage: React.FC = () => {
               zIndex: 0,
             }}
           >
-            {isVideoMedia && !videoError ? (
+            {isVideoMedia && !videoError && typeof window !== 'undefined' && window.innerWidth >= 768 && !(navigator as any)?.connection?.saveData ? (
               <video
                 key={activeVideoSrc}
                 ref={videoRef}
@@ -166,6 +166,7 @@ export const SchoolProgramPage: React.FC = () => {
                 loop
                 muted
                 playsInline
+                preload="metadata"
                 onError={() => setVideoError(true)}
                 poster={activeSlide?.posterUrl || schoolProgramConfig.videoPosterUrl || '/default-public-bg.jpg'}
                 style={{
@@ -810,6 +811,8 @@ export const SchoolProgramPage: React.FC = () => {
                   <img
                     src={journey.portraitImageUrl || '/images/school-graduates-journey.jpg'}
                     alt="Sifo Drive Academy Scholars & Graduates"
+                    loading="lazy"
+                    decoding="async"
                     style={{
                       width: '100%',
                       height: 'auto',
@@ -1245,6 +1248,8 @@ export const SchoolProgramPage: React.FC = () => {
                             <img
                               src={item.logoUrl}
                               alt={item.name}
+                              loading="lazy"
+                              decoding="async"
                               onLoad={checkSponsorsOverflow}
                               style={{
                                 maxHeight: '100%',

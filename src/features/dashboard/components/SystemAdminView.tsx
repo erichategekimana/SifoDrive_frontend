@@ -78,11 +78,13 @@ export const SystemAdminView: React.FC<SystemAdminViewProps> = ({
         ch.postMessage({ publicPartnerWithUs: nextPartner });
         ch.close();
       }
-      fetch('/platform-settings-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nextConfig),
-      }).catch(() => {});
+      if (import.meta.env.DEV) {
+        fetch('/platform-settings-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextConfig),
+        }).catch(() => {});
+      }
     } catch (err) {
       console.warn('Failed to update partner submission status', err);
     }
