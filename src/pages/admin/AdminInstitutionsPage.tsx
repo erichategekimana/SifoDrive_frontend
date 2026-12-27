@@ -17,16 +17,13 @@ import {
   getPlatformConfigSnapshot,
   subscribePlatformConfig,
 } from '../../utils/platformConfigStore';
-import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
 import { HttpClient } from '../../core/api/HttpClient';
 import { ApiEndpoints } from '../../core/api/ApiEndpoints';
 
 export const AdminInstitutionsPage: React.FC = () => {
   const navigate = useNavigate();
-  const { theme } = useTheme();
   const { showToast } = useToast();
-  const isDark = theme === 'dark';
 
   const httpClient = HttpClient.getInstance();
   const [institutions, setInstitutions] = useState<PartnerInstitutionSubmission[]>(() => {
@@ -36,6 +33,7 @@ export const AdminInstitutionsPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
+  const [selectedInstitution, setSelectedInstitution] = useState<PartnerInstitutionSubmission | null>(null);
   const [newInst, setNewInst] = useState({
     institutionName: '',
     contactPerson: '',
@@ -91,6 +89,7 @@ export const AdminInstitutionsPage: React.FC = () => {
       await httpClient.patch(`${ApiEndpoints.ENTERPRISE.REGISTRATIONS}${id}/`, { status });
       const next = institutions.map((s) => (s.id === id ? { ...s, status } : s));
       persistInstitutions(next, status === 'APPROVED' ? 'Institution approved' : 'Institution rejected');
+      setSelectedInstitution((prev) => (prev && prev.id === id ? { ...prev, status } : prev));
     } catch (err: any) {
       showToast(err?.message || 'Failed to update institution status', 'error');
     }
@@ -101,8 +100,24 @@ export const AdminInstitutionsPage: React.FC = () => {
       await httpClient.delete(`${ApiEndpoints.ENTERPRISE.REGISTRATIONS}${id}/`);
       const next = institutions.filter((s) => s.id !== id);
       persistInstitutions(next, 'Institution removed');
+      setSelectedInstitution((prev) => (prev && prev.id === id ? null : prev));
     } catch (err: any) {
       showToast(err?.message || 'Failed to remove institution', 'error');
+    }
+  };
+
+  const formatInstitutionType = (t?: string) => {
+    switch (t) {
+      case 'auto_school':
+        return 'Licensed Driving School';
+      case 'high_school':
+        return 'Secondary / TVET School';
+      case 'university':
+        return 'University / Higher Institute';
+      case 'corporate':
+        return 'Corporate Company or NGO';
+      default:
+        return t || '—';
     }
   };
 
@@ -323,23 +338,17 @@ export const AdminInstitutionsPage: React.FC = () => {
           gap: '12px',
         }}
       >
-        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-          {(['ALL', 'PENDING', 'APPROVED', 'REJECTED'] as const).map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className="btn btn-secondary btn-sm"
-              style={{
-                borderColor: statusFilter === st ? '#0284c7' : undefined,
-                color: statusFilter === st ? (isDark ? '#38bdf8' : '#0284c7') : undefined,
-                fontWeight: statusFilter === st ? 700 : 600,
-              }}
-            >
-              {st}
-            </button>
-          ))}
-        </div>
+        <select
+          className="input"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED')}
+          style={{ width: 'auto', minWidth: '160px', fontSize: '0.84rem' }}
+        >
+          <option value="ALL">All Statuses</option>
+          <option value="PENDING">Pending</option>
+          <option value="APPROVED">Approved</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
 
         <div style={{ position: 'relative', minWidth: '240px', flex: '0 1 300px' }}>
           <Search
@@ -393,7 +402,14 @@ export const AdminInstitutionsPage: React.FC = () => {
               </thead>
               <tbody>
                 {filtered.map((sub) => (
-                  <tr key={sub.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                  <tr
+                    key={sub.id}
+                    onClick={() => setSelectedInstitution(sub)}
+                    style={{
+                      borderBottom: '1px solid var(--border-subtle)',
+                      cursor: 'pointer',
+                    }}
+                  >
                     <td style={{ padding: '12px', fontWeight: 600, color: 'var(--text-primary)' }}>
                       <div>{sub.institutionName || 'Institution'}</div>
                       {sub.notes && (
@@ -430,29 +446,29 @@ export const AdminInstitutionsPage: React.FC = () => {
                     <td style={{ padding: '12px', color: 'var(--text-muted)', fontSize: '0.78rem' }}>
                       {new Date(sub.createdAt).toLocaleDateString('en-RW')}
                     </td>
-                    <td style={{ padding: '12px', textAlign: 'right' }}>
+                    <td style={{ padding: '12px', textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                       <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
-                        {sub.status !== 'APPROVED' && (
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => handleUpdateStatus(sub.id, 'APPROVED')}
-                            title="Approve"
-                            style={{ padding: '5px 8px', color: '#059669' }}
-                          >
-                            <Check size={14} />
-                          </button>
-                        )}
-                        {sub.status !== 'REJECTED' && (
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => handleUpdateStatus(sub.id, 'REJECTED')}
-                            title="Reject"
-                            style={{ padding: '5px 8px', color: '#f59e0b' }}
-                          >
-                            <X size={14} />
-                          </button>
+                        {sub.status === 'PENDING' && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => handleUpdateStatus(sub.id, 'APPROVED')}
+                              title="Approve"
+                              style={{ padding: '5px 8px', color: '#059669' }}
+                            >
+                              <Check size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => handleUpdateStatus(sub.id, 'REJECTED')}
+                              title="Reject"
+                              style={{ padding: '5px 8px', color: '#f59e0b' }}
+                            >
+                              <X size={14} />
+                            </button>
+                          </>
                         )}
                         <button
                           type="button"
@@ -472,6 +488,207 @@ export const AdminInstitutionsPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Application Detail Modal */}
+      {selectedInstitution && (
+        <div
+          onClick={() => setSelectedInstitution(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+            zIndex: 1000,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="glass-panel"
+            style={{
+              width: '100%',
+              maxWidth: '560px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              padding: '24px',
+              borderRadius: '16px',
+              border: '1px solid var(--border-subtle)',
+              background: 'var(--bg-surface)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '18px',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                  <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    {selectedInstitution.institutionName || 'Institution'}
+                  </h3>
+                  <Badge
+                    variant={
+                      selectedInstitution.status === 'APPROVED'
+                        ? 'success'
+                        : selectedInstitution.status === 'REJECTED'
+                        ? 'neutral'
+                        : 'warning'
+                    }
+                  >
+                    {selectedInstitution.status}
+                  </Badge>
+                </div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  Submitted {new Date(selectedInstitution.createdAt).toLocaleString('en-RW')}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedInstitution(null)}
+                aria-label="Close"
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                  padding: '4px',
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                gap: '14px',
+                padding: '16px',
+                borderRadius: '12px',
+                border: '1px solid var(--border-subtle)',
+                background: 'var(--bg-surface-elevated)',
+                fontSize: '0.86rem',
+              }}
+            >
+              <div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '3px' }}>
+                  Contact Person
+                </div>
+                <div style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                  {selectedInstitution.contactPerson || '—'}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '3px' }}>
+                  Phone
+                </div>
+                <div style={{ color: 'var(--text-primary)' }}>
+                  {selectedInstitution.phone || '—'}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '3px' }}>
+                  Email
+                </div>
+                <div style={{ color: 'var(--text-primary)', wordBreak: 'break-word' }}>
+                  {selectedInstitution.email || '—'}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '3px' }}>
+                  Institution Type
+                </div>
+                <div style={{ color: 'var(--text-primary)' }}>
+                  {formatInstitutionType(selectedInstitution.institutionType)}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '3px' }}>
+                  Student Volume
+                </div>
+                <div style={{ color: 'var(--text-primary)' }}>
+                  {selectedInstitution.studentVolume ? `${selectedInstitution.studentVolume} students/mo` : '—'}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '3px' }}>
+                  Reference ID
+                </div>
+                <div style={{ color: 'var(--text-secondary)', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace', fontSize: '0.76rem', wordBreak: 'break-all' }}>
+                  {selectedInstitution.id}
+                </div>
+              </div>
+            </div>
+
+            {selectedInstitution.notes && (
+              <div>
+                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '6px' }}>
+                  Application Notes
+                </div>
+                <div
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border-subtle)',
+                    background: 'var(--bg-surface-elevated)',
+                    fontSize: '0.86rem',
+                    color: 'var(--text-primary)',
+                    lineHeight: 1.55,
+                    whiteSpace: 'pre-line',
+                  }}
+                >
+                  {selectedInstitution.notes}
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => handleDelete(selectedInstitution.id)}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#ef4444' }}
+              >
+                <Trash2 size={14} />
+                <span>Delete</span>
+              </button>
+
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                {selectedInstitution.status === 'PENDING' && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => handleUpdateStatus(selectedInstitution.id, 'REJECTED')}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#f59e0b' }}
+                    >
+                      <X size={14} />
+                      <span>Reject</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => handleUpdateStatus(selectedInstitution.id, 'APPROVED')}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      <Check size={14} />
+                      <span>Approve</span>
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setSelectedInstitution(null)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

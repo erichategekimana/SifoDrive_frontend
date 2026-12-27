@@ -380,37 +380,41 @@ export const SystemAdminView: React.FC<SystemAdminViewProps> = ({
                 {bookings.map((b) => (
                   <tr key={b.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      <div>{b.applicant_name || 'Learner Applicant'}</div>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{b.applicant_phone}</div>
+                      <div>{b.full_name || `${b.first_name || ''} ${b.last_name || ''}`.trim() || 'Applicant'}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                        {[b.ticket_number, b.phone_number].filter(Boolean).join(' • ')}
+                      </div>
                     </td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-primary)', fontWeight: 600 }}>
-                      Category {b.category}
+                      {b.license_category ? `Cat ${b.license_category}` : '—'}
                     </td>
-                    <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>{b.district}</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>
+                      {b.preferred_district || '—'}
+                    </td>
                     <td style={{ padding: '10px 12px' }}>
                       <Badge
                         variant={
-                          b.status === 'COMPLETED'
+                          b.state === 'COMPLETED'
                             ? 'success'
-                            : b.status === 'PAID' || b.status === 'CODE_GENERATED'
+                            : b.state === 'PROCESSING'
                             ? 'info'
-                            : b.status === 'PENDING' || b.status === 'SUBMITTED'
+                            : b.state === 'PENDING' || b.state === 'SLOTS_UNAVAILABLE'
                             ? 'warning'
                             : 'neutral'
                         }
                       >
-                        {b.status}
+                        {b.state.replace(/_/g, ' ')}
                       </Badge>
                     </td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>
-                      {b.assigned_agent?.full_name || (
+                      {b.assigned_agent_name || (
                         <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
                           Unassigned
                         </span>
                       )}
                     </td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)', fontSize: '0.78rem', textAlign: 'right' }}>
-                      {new Date(b.created_at).toLocaleDateString('en-RW')}
+                      {b.submitted_at ? new Date(b.submitted_at).toLocaleDateString('en-RW') : '—'}
                     </td>
                   </tr>
                 ))}

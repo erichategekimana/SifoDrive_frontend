@@ -2,62 +2,41 @@ import type { HelpTicketDTO } from '../../../core/services/SupportTicketService'
 
 export const getRoleBadge = (role?: string) => {
   const r = role ? role.toUpperCase() : 'STUDENT';
-  let bgColor = '#DBEAFE';
-  let textColor = '#1E40AF';
   let label = 'Student';
 
   switch (r) {
     case 'TUTOR':
-      bgColor = '#D1FAE5';
-      textColor = '#065F46';
-      label = 'Tutor / Instructor';
+      label = 'Tutor';
       break;
     case 'TRAINING_ADMIN':
-      bgColor = '#E0F2FE';
-      textColor = '#0369A1';
       label = 'Training Admin';
       break;
     case 'BOARD_REVIEWER':
-      bgColor = '#CCFBF1';
-      textColor = '#115E59';
       label = 'Board Reviewer';
       break;
     case 'AGENT':
-      bgColor = '#FFEDD5';
-      textColor = '#9A3412';
-      label = 'Agent / Field';
+      label = 'Agent';
       break;
     case 'ENTERPRISE_ADMIN':
-      bgColor = '#DCFCE7';
-      textColor = '#166534';
       label = 'Enterprise Admin';
       break;
     case 'SYSTEM_ADMIN':
-      bgColor = '#FEE2E2';
-      textColor = '#991B1B';
-      label = 'Super Admin';
+      label = 'System Admin';
       break;
     case 'GUEST':
-      bgColor = '#F3F4F6';
-      textColor = '#374151';
       label = 'Guest';
       break;
     default:
-      bgColor = '#DBEAFE';
-      textColor = '#1E40AF';
       label = 'Student';
   }
 
   return (
     <span
       style={{
-        display: 'inline-block',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
         fontSize: '0.72rem',
-        fontWeight: 700,
-        padding: '2px 8px',
-        borderRadius: '4px',
-        backgroundColor: bgColor,
-        color: textColor,
+        fontWeight: 600,
+        color: 'var(--text-secondary)',
         letterSpacing: '0.02em',
       }}
     >
@@ -86,25 +65,25 @@ export const getStatusBadge = (status: HelpTicketDTO['status']) => {
 export const getPriorityBadge = (prio: HelpTicketDTO['priority']) => {
   switch (prio) {
     case 'URGENT':
-      return <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#DC2626', backgroundColor: '#FEE2E2', padding: '2px 6px', borderRadius: '3px' }}>URGENT</span>;
+      return <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-primary)' }}>URGENT</span>;
     case 'HIGH':
-      return <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#D97706', backgroundColor: '#FEF3C7', padding: '2px 6px', borderRadius: '3px' }}>HIGH</span>;
+      return <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--text-primary)' }}>HIGH</span>;
     case 'MEDIUM':
-      return <span style={{ fontSize: '0.7rem', fontWeight: 600, color: '#2563EB', backgroundColor: '#DBEAFE', padding: '2px 6px', borderRadius: '3px' }}>MEDIUM</span>;
+      return <span style={{ fontSize: '0.7rem', fontWeight: 500, color: 'var(--text-secondary)' }}>MEDIUM</span>;
     default:
-      return <span style={{ fontSize: '0.7rem', fontWeight: 500, color: '#6B7280', backgroundColor: '#F3F4F6', padding: '2px 6px', borderRadius: '3px' }}>LOW</span>;
+      return <span style={{ fontSize: '0.7rem', fontWeight: 500, color: 'var(--text-muted)' }}>LOW</span>;
   }
 };
 
 export const getAnnouncementCategoryBadge = (cat?: string) => {
-  switch (cat) {
-    case 'PLATFORM_UPDATE':
-      return <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#EDE9FE', color: '#6D28D9', padding: '2px 6px', borderRadius: '3px' }}>Platform Update</span>;
-    case 'HELP_SUPPORT':
-      return <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#E0F2FE', color: '#0369A1', padding: '2px 6px', borderRadius: '3px' }}>Help & Support Message</span>;
-    case 'MAINTENANCE':
-      return <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#FFE4E6', color: '#E11D48', padding: '2px 6px', borderRadius: '3px' }}>Maintenance Notice</span>;
-    default:
-      return <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#FEF3C7', color: '#B45309', padding: '2px 6px', borderRadius: '3px' }}>System Announcement</span>;
-  }
+  let label = 'System Announcement';
+  if (cat === 'PLATFORM_UPDATE') label = 'Platform Update';
+  else if (cat === 'HELP_SUPPORT') label = 'Help & Support Message';
+  else if (cat === 'MAINTENANCE') label = 'Maintenance Notice';
+
+  return (
+    <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+      {label}
+    </span>
+  );
 };

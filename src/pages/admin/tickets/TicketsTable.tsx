@@ -68,7 +68,7 @@ export const TicketsTable: React.FC<TicketsTableProps> = ({
                     }}
                   >
                     <td>
-                      <div style={{ fontWeight: 600, color: '#0284c7', fontSize: '0.86rem' }}>
+                      <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.86rem' }}>
                         {tkt.subject}
                       </div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -95,7 +95,7 @@ export const TicketsTable: React.FC<TicketsTableProps> = ({
                     <td>
                       <div style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-primary)' }}>
                         {tkt.assigned_to_name ? (
-                          <span style={{ color: '#059669', fontWeight: 600 }}>{tkt.assigned_to_name}</span>
+                          <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{tkt.assigned_to_name}</span>
                         ) : (
                           <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Unassigned (Desk)</span>
                         )}
@@ -109,24 +109,16 @@ export const TicketsTable: React.FC<TicketsTableProps> = ({
 
                     <td>
                       {tkt.feedback_submitted_at ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          {tkt.feedback_rating === 'LIKE' ? (
-                            <span style={{ fontSize: '0.75rem', color: '#047857', fontWeight: 700, backgroundColor: '#D1FAE5', padding: '1px 5px', borderRadius: '3px' }}>
-                              👍 Liked
-                            </span>
-                          ) : (
-                            <span style={{ fontSize: '0.75rem', color: '#DC2626', fontWeight: 700, backgroundColor: '#FEE2E2', padding: '1px 5px', borderRadius: '3px' }}>
-                              👎 Disliked
-                            </span>
-                          )}
-                          {tkt.feedback_resolution === 'SOLVED' ? (
-                            <span style={{ fontSize: '0.7rem', color: '#059669', fontWeight: 600 }}>✓ Solved</span>
-                          ) : (
-                            <span style={{ fontSize: '0.7rem', color: '#DC2626', fontWeight: 600 }}>✗ Unsolved</span>
-                          )}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span style={{ fontSize: '0.74rem', color: 'var(--text-primary)', fontWeight: 600 }}>
+                            {tkt.feedback_rating === 'LIKE' ? 'Liked' : 'Disliked'}
+                          </span>
+                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                            {tkt.feedback_resolution === 'SOLVED' ? '• Solved' : '• Unsolved'}
+                          </span>
                         </div>
                       ) : tkt.status === 'RESOLVED' || tkt.status === 'CLOSED' ? (
-                        <span style={{ fontSize: '0.7rem', color: '#D97706', fontStyle: 'italic' }}>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                           Awaiting Feedback
                         </span>
                       ) : (

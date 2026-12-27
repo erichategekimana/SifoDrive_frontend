@@ -21,7 +21,7 @@ export const TicketDetailDrawer: React.FC<TicketDetailDrawerProps> = ({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0284c7' }}>
+            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' }}>
               TICKET #{selectedTicket.id.slice(0, 8).toUpperCase()}
             </span>
             {getPriorityBadge(selectedTicket.priority)}
@@ -89,11 +89,11 @@ export const TicketDetailDrawer: React.FC<TicketDetailDrawerProps> = ({
 
       {/* Internal Staff Notes */}
       {selectedTicket.internal_notes && (
-        <div style={{ padding: '10px 14px', backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 'var(--radius-md)' }}>
-          <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#B45309', textTransform: 'uppercase', marginBottom: '2px' }}>
-            🔒 Internal Notes
+        <div style={{ padding: '10px 14px', backgroundColor: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)' }}>
+          <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>
+            Internal Notes
           </div>
-          <div style={{ fontSize: '0.8rem', color: '#92400E' }}>{selectedTicket.internal_notes}</div>
+          <div style={{ fontSize: '0.8rem', color: 'var(--text-primary)' }}>{selectedTicket.internal_notes}</div>
         </div>
       )}
 
@@ -123,10 +123,10 @@ export const TicketDetailDrawer: React.FC<TicketDetailDrawerProps> = ({
       {/* Response from Academy */}
       {selectedTicket.response && (
         <div>
-          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#047857', display: 'block', marginBottom: '4px' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
             Staff Resolution Response:
           </span>
-          <p style={{ fontSize: '0.85rem', color: '#065F46', lineHeight: 1.5, margin: 0, padding: '12px', backgroundColor: '#F0FDF4', borderRadius: 'var(--radius-md)', border: '1px solid #BBF7D0', whiteSpace: 'pre-line' }}>
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5, margin: 0, padding: '12px', backgroundColor: 'var(--bg-surface-elevated)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)', whiteSpace: 'pre-line' }}>
             {selectedTicket.response}
           </p>
         </div>
@@ -135,26 +135,17 @@ export const TicketDetailDrawer: React.FC<TicketDetailDrawerProps> = ({
       {/* Feedback Summary */}
       {selectedTicket.feedback_submitted_at && (
         <div style={{ padding: '12px', backgroundColor: 'var(--bg-surface-elevated)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0284c7', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
             <Sparkles size={14} />
             Sender Satisfaction Feedback
           </div>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-            {selectedTicket.feedback_rating === 'LIKE' ? (
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#047857', backgroundColor: '#D1FAE5', padding: '2px 8px', borderRadius: '3px' }}>
-                👍 Liked (Helpful)
-              </span>
-            ) : (
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#DC2626', backgroundColor: '#FEE2E2', padding: '2px 8px', borderRadius: '3px' }}>
-                👎 Disliked (Unhelpful)
-              </span>
-            )}
-
-            {selectedTicket.feedback_resolution === 'SOLVED' ? (
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#047857' }}>✓ Issue Solved</span>
-            ) : (
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#DC2626' }}>✗ Unsolved / Reopened</span>
-            )}
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+              {selectedTicket.feedback_rating === 'LIKE' ? 'Liked (Helpful)' : 'Disliked (Unhelpful)'}
+            </span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+              {selectedTicket.feedback_resolution === 'SOLVED' ? '• Issue Solved' : '• Unsolved / Reopened'}
+            </span>
           </div>
           {selectedTicket.feedback_notes && (
             <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '6px', fontStyle: 'italic' }}>

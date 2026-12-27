@@ -6,6 +6,7 @@ import {
   BookingOrdersTable,
   CategoryPricingSection,
   BookingActionDialog,
+  BookingDetailModal,
 } from '../../../features/bookings';
 import { BookingsTabsNav } from './BookingsTabsNav';
 
@@ -13,6 +14,7 @@ export const AdminBookingsPage: React.FC = () => {
   const {
     ordersData,
     pricing,
+    assignableAgents,
     activeTab,
     setActiveTab,
     statusFilter,
@@ -20,16 +22,30 @@ export const AdminBookingsPage: React.FC = () => {
     searchTerm,
     setSearchTerm,
     isLoading,
+    detailOrder,
+    isDetailLoading,
+    openDetail,
+    closeDetail,
     actionOrder,
     actionType,
     agentId,
     setAgentId,
     nextStatus,
     setNextStatus,
+    agentNotes,
+    setAgentNotes,
+    billingNumber,
+    setBillingNumber,
     applicationNumber,
     setApplicationNumber,
-    billId,
-    setBillId,
+    confirmedTestDate,
+    setConfirmedTestDate,
+    confirmedTestTime,
+    setConfirmedTestTime,
+    confirmedVenue,
+    setConfirmedVenue,
+    confirmationPdf,
+    setConfirmationPdf,
     isSubmitting,
     loadData,
     handleSearch,
@@ -67,26 +83,46 @@ export const AdminBookingsPage: React.FC = () => {
             ordersData={ordersData}
             isLoading={isLoading}
             onOpenAction={openAction}
+            onSelectOrder={openDetail}
           />
         </>
       ) : (
         <CategoryPricingSection pricing={pricing} />
       )}
 
+      {/* Detail Modal */}
+      <BookingDetailModal
+        order={detailOrder}
+        isLoading={isDetailLoading}
+        onClose={closeDetail}
+        onOpenAction={openAction}
+      />
+
       {/* Action Dialog Modal */}
       <BookingActionDialog
         actionOrder={actionOrder}
         actionType={actionType}
+        assignableAgents={assignableAgents}
         onClose={closeAction}
         onSubmit={handleExecuteAction}
         agentId={agentId}
         setAgentId={setAgentId}
         nextStatus={nextStatus}
         setNextStatus={setNextStatus}
+        agentNotes={agentNotes}
+        setAgentNotes={setAgentNotes}
+        billingNumber={billingNumber}
+        setBillingNumber={setBillingNumber}
         applicationNumber={applicationNumber}
         setApplicationNumber={setApplicationNumber}
-        billId={billId}
-        setBillId={setBillId}
+        confirmedTestDate={confirmedTestDate}
+        setConfirmedTestDate={setConfirmedTestDate}
+        confirmedTestTime={confirmedTestTime}
+        setConfirmedTestTime={setConfirmedTestTime}
+        confirmedVenue={confirmedVenue}
+        setConfirmedVenue={setConfirmedVenue}
+        confirmationPdf={confirmationPdf}
+        setConfirmationPdf={setConfirmationPdf}
         isSubmitting={isSubmitting}
       />
     </div>

@@ -46,19 +46,49 @@ export interface PaginatedResult<T> {
   previous?: string | null;
 }
 
+export type BookingStateValue =
+  | 'PENDING'
+  | 'PROCESSING'
+  | 'SLOTS_UNAVAILABLE'
+  | 'COMPLETED'
+  | 'CANCELLED';
+
 export interface BookingOrderItem {
   id: string;
-  applicant_name?: string;
-  applicant_phone?: string;
-  category: string;
-  district: string;
-  preferred_date?: string;
-  status: 'PENDING' | 'SUBMITTED' | 'CODE_GENERATED' | 'PAID' | 'COMPLETED' | 'CANCELLED';
-  application_number?: string | null;
-  bill_id?: string | null;
-  assigned_agent?: { id: string; full_name?: string; phone_number?: string } | null;
-  created_at: string;
-  amount?: number;
+  ticket_number: string;
+  first_name?: string;
+  last_name?: string;
+  full_name: string;
+  phone_number: string;
+  phone_masked?: string;
+  license_category?: string | null;
+  provisional_license_number?: string | null;
+  preferred_district?: string | null;
+  testing_center?: string | null;
+  working_site?: string | null;
+  price_rwf?: number;
+  state: BookingStateValue;
+  partner_teacher_name?: string | null;
+  teacher_name?: string | null;
+  assigned_agent?: string | null;
+  assigned_agent_name?: string | null;
+  irembo_billing_number?: string;
+  irembo_application_number?: string;
+  confirmed_test_date?: string | null;
+  confirmed_test_time?: string | null;
+  confirmed_venue?: string;
+  submitted_at: string;
+  completed_at?: string | null;
+}
+
+export interface BookingOrderDetailItem extends BookingOrderItem {
+  applicant?: string;
+  date_of_birth?: string | null;
+  decrypted_national_id?: string | null;
+  confirmation_pdf?: string | null;
+  agent_notes?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface CategoryPricingItem {
@@ -1375,12 +1405,14 @@ export class AdminService {
   // 3. Irembo Booking Concierge Operations
   // -------------------------------------------------------------------------
   public async getBookingOrders(params?: {
+    state?: string;
     status?: string;
     search?: string;
   }): Promise<PaginatedResult<BookingOrderItem>> {
     logger.debug('Fetching Irembo admin orders queue');
     const query = new URLSearchParams();
-    if (params?.status && params.status !== 'ALL') query.set('status', params.status);
+    const stateVal = params?.state || params?.status;
+    if (stateVal && stateVal !== 'ALL') query.set('state', stateVal);
     if (params?.search) query.set('search', params.search);
 
     const url = `${ApiEndpoints.ADMIN.BOOKING_ORDERS}${query.toString() ? `?${query.toString()}` : ''}`;
@@ -1390,20 +1422,58 @@ export class AdminService {
     return { count: 0, results: [] };
   }
 
-
-  public async assignBookingAgent(orderId: string, agentId: string): Promise<any> {
-    return this.http.post(ApiEndpoints.ADMIN.BOOKING_ASSIGN_AGENT(orderId), { agent_id: agentId });
+  public async getBookingOrderDetail(orderId: string): Promise<BookingOrderDetailItem> {
+    const res = await this.http.get<any>(ApiEndpoints.ADMIN.BOOKING_ORDER_DETAIL(orderId));
+    return (res?.data || res) as BookingOrderDetailItem;
   }
 
-  public async updateBookingStatus(orderId: string, payload: { status: string; notes?: string }): Promise<any> {
-    return this.http.post(ApiEndpoints.ADMIN.BOOKING_STATUS_UPDATE(orderId), payload);
+  public async assignBookingAgent(orderId: string, agentId: string): Promise<BookingOrderDetailItem> {
+    const res = await this.http.post<any>(ApiEndpoints.ADMIN.BOOKING_ASSIGN_AGENT(orderId), { agent_id: agentId });
+    return (res?.data || res) as BookingOrderDetailItem;
+  }
+
+  public async updateBookingStatus(
+    orderId: string,
+    payload: { state: BookingStateValue; agent_notes?: string }
+  ): Promise<BookingOrderDetailItem> {
+    const res = await this.http.patch<any>(ApiEndpoints.ADMIN.BOOKING_STATUS_UPDATE(orderId), payload);
+    return (res?.data || res) as BookingOrderDetailItem;
   }
 
   public async completeBookingOrder(
     orderId: string,
-    payload: { application_number: string; bill_id?: string; notes?: string }
-  ): Promise<any> {
-    return this.http.post(ApiEndpoints.ADMIN.BOOKING_COMPLETE(orderId), payload);
+    payload: {
+      irembo_billing_number: string;
+      irembo_application_number?: string;
+      confirmed_test_date?: string;
+      confirmed_test_time?: string;
+      confirmed_venue?: string;
+      confirmation_pdf?: File | null;
+      agent_notes?: string;
+    }
+  ): Promise<BookingOrderDetailItem> {
+    if (payload.confirmation_pdf) {
+      const formData = new FormData();
+      formData.append('irembo_billing_number', payload.irembo_billing_number);
+      if (payload.irembo_application_number) formData.append('irembo_application_number', payload.irembo_application_number);
+      if (payload.confirmed_test_date) formData.append('confirmed_test_date', payload.confirmed_test_date);
+      if (payload.confirmed_test_time) formData.append('confirmed_test_time', payload.confirmed_test_time);
+      if (payload.confirmed_venue) formData.append('confirmed_venue', payload.confirmed_venue);
+      if (payload.agent_notes) formData.append('agent_notes', payload.agent_notes);
+      formData.append('confirmation_pdf', payload.confirmation_pdf);
+      const res = await this.http.post<any>(ApiEndpoints.ADMIN.BOOKING_COMPLETE(orderId), formData);
+      return (res?.data || res) as BookingOrderDetailItem;
+    }
+
+    const res = await this.http.post<any>(ApiEndpoints.ADMIN.BOOKING_COMPLETE(orderId), {
+      irembo_billing_number: payload.irembo_billing_number,
+      irembo_application_number: payload.irembo_application_number || '',
+      confirmed_test_date: payload.confirmed_test_date || null,
+      confirmed_test_time: payload.confirmed_test_time || null,
+      confirmed_venue: payload.confirmed_venue || '',
+      agent_notes: payload.agent_notes || '',
+    });
+    return (res?.data || res) as BookingOrderDetailItem;
   }
 
   public async getCategoryPricing(): Promise<CategoryPricingItem[]> {

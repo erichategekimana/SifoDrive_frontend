@@ -30,28 +30,9 @@ export const TicketsHeader: React.FC<TicketsHeaderProps> = ({
       }}
     >
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <h1 style={{ fontSize: '1.45rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
-            Tickets & Inquiries Desk
-          </h1>
-          <span
-            style={{
-              fontSize: '0.72rem',
-              backgroundColor: isSystemAdmin ? '#EF4444' : '#0284c7',
-              color: '#ffffff',
-              fontWeight: 700,
-              padding: '2px 8px',
-              borderRadius: '12px',
-            }}
-          >
-            {isSystemAdmin ? 'SUPER ADMIN CONSOLE' : 'TRAINING ADMIN CONSOLE'}
-          </span>
-        </div>
-        <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '4px', marginBottom: 0 }}>
-          {isSystemAdmin
-            ? 'Manage inquiries, forward to tutors/specialists, track resolutions, and broadcast platform updates & help support messages to all users.'
-            : 'Process inquiries from students and all platform roles. Forward to instructors, update statuses, and monitor resolution feedback.'}
-        </p>
+        <h1 style={{ fontSize: '1.45rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
+          Tickets & Inquiries Desk
+        </h1>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

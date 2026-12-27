@@ -9,7 +9,6 @@ import {
 import { useTranslation } from '../../../context/I18nContext';
 import { useAuth } from '../../../context/AuthContext';
 import { TicketsHeader } from './TicketsHeader';
-import { TicketsKpiCards } from './TicketsKpiCards';
 import { TicketsTabsNav } from './TicketsTabsNav';
 import { TicketsFilterBar } from './TicketsFilterBar';
 import { TicketsTable } from './TicketsTable';
@@ -218,17 +217,8 @@ export const AdminTicketsPage: React.FC = () => {
     return true;
   });
 
-  // KPI Metrics
-  const totalCount = tickets.length;
-  const openCount = tickets.filter((t) => t.status === 'OPEN' || t.status === 'IN_PROGRESS').length;
-  const resolvedCount = tickets.filter((t) => t.status === 'RESOLVED' || t.status === 'CLOSED').length;
-  const reopenedCount = tickets.filter((t) => t.status === 'REOPENED').length;
-  const feedbackLikesCount = tickets.filter((t) => t.feedback_rating === 'LIKE').length;
-  const feedbackTotalCount = tickets.filter((t) => Boolean(t.feedback_submitted_at)).length;
-  const satisfactionRate = feedbackTotalCount > 0 ? Math.round((feedbackLikesCount / feedbackTotalCount) * 100) : 100;
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Top Header */}
       <TicketsHeader
         isSystemAdmin={isSystemAdmin}
@@ -236,16 +226,6 @@ export const AdminTicketsPage: React.FC = () => {
         onRefresh={() => loadData(true)}
         onOpenBroadcastStudio={() => navigate('/admin/broadcast-studio')}
         onNewTicket={() => setShowNewTicketModal(true)}
-      />
-
-      {/* KPI Cards Bar */}
-      <TicketsKpiCards
-        totalCount={totalCount}
-        openCount={openCount}
-        resolvedCount={resolvedCount}
-        reopenedCount={reopenedCount}
-        satisfactionRate={satisfactionRate}
-        feedbackLikesCount={feedbackLikesCount}
       />
 
       {/* Switcher for System Admin & Training Admin: Tickets Desk vs Bulletins */}

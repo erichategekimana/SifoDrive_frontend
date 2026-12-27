@@ -45,6 +45,7 @@ export const AdminStudentsPage: React.FC = () => {
   const [students, setStudents] = useState<AdminStudentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [cohortFilter, setCohortFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | TuitionStatus>('ALL');
   const [methodFilter, setMethodFilter] = useState<'ALL' | 'MOMO' | 'BANK_TRANSFER' | 'SPONSORED'>('ALL');
 
@@ -86,9 +87,26 @@ export const AdminStudentsPage: React.FC = () => {
     return { total: students.length, paid, conditional, unpaid };
   }, [students]);
 
+  const cohortOptions = useMemo(() => {
+    const names = new Set<string>();
+    let hasUnassigned = false;
+    for (const s of students) {
+      const cohort = (s.cohort_name || s.reserved_cohort_name || '').trim();
+      if (cohort) names.add(cohort);
+      else hasUnassigned = true;
+    }
+    return {
+      names: Array.from(names).sort((a, b) => a.localeCompare(b)),
+      hasUnassigned,
+    };
+  }, [students]);
+
   const filteredStudents = useMemo(() => {
     const q = search.trim().toLowerCase();
     return students.filter((s) => {
+      const cohort = (s.cohort_name || s.reserved_cohort_name || '').trim();
+      if (cohortFilter === '__UNASSIGNED__' && cohort) return false;
+      if (cohortFilter !== 'ALL' && cohortFilter !== '__UNASSIGNED__' && cohort !== cohortFilter) return false;
       const st = s.tuition_payment_status || 'UNPAID';
       if (statusFilter !== 'ALL' && st !== statusFilter) return false;
       if (methodFilter !== 'ALL' && s.tuition_payment_method !== methodFilter) return false;
@@ -98,10 +116,11 @@ export const AdminStudentsPage: React.FC = () => {
         (s.phone_number || '').toLowerCase().includes(q) ||
         (s.student_id || '').toLowerCase().includes(q) ||
         (s.tuition_payment_reference || '').toLowerCase().includes(q) ||
-        (s.cohort_name || '').toLowerCase().includes(q)
+        (s.cohort_name || '').toLowerCase().includes(q) ||
+        (s.reserved_cohort_name || '').toLowerCase().includes(q)
       );
     });
-  }, [students, search, statusFilter, methodFilter]);
+  }, [students, search, cohortFilter, statusFilter, methodFilter]);
 
   const openManageModal = (student: AdminStudentRow) => {
     setEditingStudent(student);
@@ -257,6 +276,27 @@ export const AdminStudentsPage: React.FC = () => {
             }}
           />
         </div>
+
+        <select
+          value={cohortFilter}
+          onChange={(e) => setCohortFilter(e.target.value)}
+          style={{
+            padding: '8px 12px',
+            borderRadius: '8px',
+            border: '1px solid var(--border-medium)',
+            background: 'var(--bg-surface-elevated)',
+            color: 'var(--text-primary)',
+            fontSize: '0.84rem',
+          }}
+        >
+          <option value="ALL">All Cohorts</option>
+          {cohortOptions.names.map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+          {cohortOptions.hasUnassigned && (
+            <option value="__UNASSIGNED__">No Cohort</option>
+          )}
+        </select>
 
         <select
           value={statusFilter}

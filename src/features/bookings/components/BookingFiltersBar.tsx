@@ -74,9 +74,8 @@ export const BookingFiltersBar: React.FC<BookingFiltersBarProps> = ({
         >
           <option value="ALL">All Statuses</option>
           <option value="PENDING">Pending</option>
-          <option value="SUBMITTED">Submitted</option>
-          <option value="CODE_GENERATED">Code Generated</option>
-          <option value="PAID">Paid</option>
+          <option value="PROCESSING">Processing</option>
+          <option value="SLOTS_UNAVAILABLE">Slots Unavailable</option>
           <option value="COMPLETED">Completed</option>
           <option value="CANCELLED">Cancelled</option>
         </select>

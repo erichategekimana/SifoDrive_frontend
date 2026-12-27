@@ -86,20 +86,17 @@ export const UserTable: React.FC<UserTableProps> = ({
                       </div>
                     </td>
 
-                    <td style={{ padding: '14px 16px' }}>
-                      <Badge
-                        variant={
-                          isSysAdmin
-                            ? 'danger'
-                            : u.role === 'STUDENT'
-                            ? 'success'
-                            : u.role === 'TUTOR' || u.role === 'ENTERPRISE_ADMIN'
-                            ? 'info'
-                            : 'neutral'
-                        }
-                      >
-                        {u.role}
-                      </Badge>
+                    <td
+                      style={{
+                        padding: '14px 16px',
+                        color: 'var(--text-secondary)',
+                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+                        fontSize: '0.76rem',
+                        fontWeight: 600,
+                        letterSpacing: '0.04em',
+                      }}
+                    >
+                      {u.role}
                     </td>
 
                     <td style={{ padding: '14px 16px', color: 'var(--text-primary)', fontWeight: 600 }}>
