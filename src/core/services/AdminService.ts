@@ -87,6 +87,12 @@ export interface BookingOrderDetailItem extends BookingOrderItem {
   decrypted_national_id?: string | null;
   confirmation_pdf?: string | null;
   agent_notes?: string;
+  commission_info?: {
+    amount_rwf: number;
+    status: string;
+    agent_name: string;
+  } | null;
+  is_self_assigned?: boolean;
   created_at?: string;
   updated_at?: string;
 }

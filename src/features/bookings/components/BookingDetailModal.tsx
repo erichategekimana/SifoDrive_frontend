@@ -192,7 +192,32 @@ export const BookingDetailModal: React.FC<BookingDetailModalProps> = ({
             <div style={fieldLabelStyle}>Partner Teacher</div>
             <div style={fieldValueStyle}>{order.partner_teacher_name || order.teacher_name || '—'}</div>
           </div>
+          <div>
+            <div style={fieldLabelStyle}>Agent Commission</div>
+            <div style={fieldValueStyle}>
+              {order.commission_info
+                ? `${order.commission_info.amount_rwf.toLocaleString()} RWF • ${order.commission_info.status}`
+                : order.is_self_assigned
+                ? 'Skipped (Self-assigned)'
+                : '—'}
+            </div>
+          </div>
         </div>
+
+        {order.is_self_assigned && (
+          <div
+            style={{
+              padding: '10px 14px',
+              borderRadius: '10px',
+              border: '1px solid var(--border-subtle)',
+              background: 'var(--bg-surface-elevated)',
+              fontSize: '0.82rem',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            Assigned agent is also the applicant. Self-commission is automatically blocked.
+          </div>
+        )}
 
         {order.agent_notes && (
           <div>
