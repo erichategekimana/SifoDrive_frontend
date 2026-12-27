@@ -185,8 +185,37 @@ async function fetchJsonEndpoint(url: string, timeoutMs = 4000): Promise<Platfor
 }
 
 /**
- * Deduplicated, cached fetcher that works in both Vite dev server (/platform-settings-sync)
- * and static production deployments (/platform-config.json).
+ * Saves one section to the persistent backend API (`/api/v1/auth/config/admin/<section_key>/`)
+ * so admin edits persist in production across all devices and browsers.
+ */
+export async function savePlatformConfigSection(
+  sectionKey: string,
+  data: unknown
+): Promise<boolean> {
+  try {
+    const token =
+      localStorage.getItem('sifo_access_token') ||
+      sessionStorage.getItem('sifo_access_token') ||
+      '';
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+    const res = await fetch(`${apiBase}/auth/config/admin/${encodeURIComponent(sectionKey)}/`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ data }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Deduplicated, cached fetcher: loads live config from the backend API
+ * (`/api/v1/auth/config/public/`) and falls back to `/platform-config.json`
+ * as the offline seed.
  */
 export function ensurePlatformConfigLoaded(force = false): Promise<PlatformEnvironmentConfig | null> {
   const now = Date.now();
@@ -200,11 +229,20 @@ export function ensurePlatformConfigLoaded(force = false): Promise<PlatformEnvir
 
   inflightRequest = (async () => {
     try {
-      // In production static builds, /platform-config.json is the primary static asset;
-      // in dev mode, /platform-settings-sync serves the live file with fallback to /platform-config.json.
       let serverData: PlatformEnvironmentConfig | null = null;
 
-      if (import.meta.env.DEV) {
+      // 1. Primary source: live PostgreSQL-backed public config API
+      const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+      const apiPayload = await fetchJsonEndpoint(`${apiBase}/auth/config/public/`);
+      if (apiPayload && typeof apiPayload === 'object') {
+        const inner = (apiPayload as any).data;
+        if (inner && typeof inner === 'object' && Object.keys(inner).length > 0) {
+          serverData = inner as PlatformEnvironmentConfig;
+        }
+      }
+
+      // 2. Fallback: Vite dev sync or static offline seed `/platform-config.json`
+      if (!serverData && import.meta.env.DEV) {
         serverData = await fetchJsonEndpoint('/platform-settings-sync');
       }
       if (!serverData) {

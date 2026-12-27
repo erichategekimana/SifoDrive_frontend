@@ -1161,10 +1161,54 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
   }, [isStudentProctored, step, session?.id]);
 
   // ────────────────────────────────────────────────────────────────────────────
-  // Answer Selection & Auto-Save (with sessionStorage draft + unsaved flush)
+  // Answer Selection & Auto-Save (with sessionStorage draft, offline pill & retry)
   // ────────────────────────────────────────────────────────────────────────────
   const pendingSavesRef = useRef<Map<number, 'A' | 'B' | 'C' | 'D'>>(new Map());
+  const [unsavedCount, setUnsavedCount] = useState(0);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
   const draftStorageKey = session?.id ? `sifo_exam_draft_${session.id}` : '';
+
+  const flushPendingAnswers = useCallback(async (sessionId: string) => {
+    if (pendingSavesRef.current.size === 0) return;
+    const entries = Array.from(pendingSavesRef.current.entries());
+    await Promise.allSettled(
+      entries.map(async ([seq, opt]) => {
+        await adminService.recordCandidateAnswer(sessionId, seq, opt);
+        if (pendingSavesRef.current.get(seq) === opt) {
+          pendingSavesRef.current.delete(seq);
+        }
+      })
+    );
+    setUnsavedCount(pendingSavesRef.current.size);
+  }, [adminService]);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      const activeId = sessionRef.current?.id;
+      if (activeId && pendingSavesRef.current.size > 0) {
+        flushPendingAnswers(activeId);
+      }
+    };
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    const retryTimer = window.setInterval(() => {
+      const activeId = sessionRef.current?.id;
+      if (activeId && navigator.onLine && pendingSavesRef.current.size > 0) {
+        flushPendingAnswers(activeId);
+      }
+    }, 15_000);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      window.clearInterval(retryTimer);
+    };
+  }, [flushPendingAnswers]);
 
   const persistDraftAnswer = (seq: number, optionKey: 'A' | 'B' | 'C' | 'D') => {
     if (!draftStorageKey) return;
@@ -1184,14 +1228,16 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
     setSelectedAnswers((prev) => ({ ...prev, [seq]: optionKey }));
     persistDraftAnswer(seq, optionKey);
     pendingSavesRef.current.set(seq, optionKey);
+    setUnsavedCount(pendingSavesRef.current.size);
 
     try {
       await adminService.recordCandidateAnswer(session.id, seq, optionKey);
       if (pendingSavesRef.current.get(seq) === optionKey) {
         pendingSavesRef.current.delete(seq);
+        setUnsavedCount(pendingSavesRef.current.size);
       }
     } catch (err: any) {
-      console.warn('Failed to auto-save answer (queued for submit flush):', err);
+      console.warn('Failed to auto-save answer (queued for retry/submit flush):', err);
     }
   };
 
@@ -2175,8 +2221,29 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
               </span>
             </div>
 
-            {/* Right: Answered Progress, Language Dropdown & Fullscreen Toggle */}
+            {/* Right: Sync Status, Answered Progress, Language Dropdown & Fullscreen Toggle */}
             <div className="exam-runner-controls">
+              {(!isOnline || unsavedCount > 0) && (
+                <span
+                  style={{
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    padding: '3px 8px',
+                    borderRadius: '999px',
+                    backgroundColor: !isOnline ? '#fee2e2' : 'rgba(255, 255, 255, 0.22)',
+                    color: !isOnline ? '#991b1b' : '#ffffff',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {!isOnline
+                    ? (language === 'RW'
+                        ? `Nta murongo • ${unsavedCount} bitarabikwa`
+                        : `Offline • ${unsavedCount} unsaved`)
+                    : (language === 'RW'
+                        ? `Birimo kubikwa (${unsavedCount})...`
+                        : `Syncing (${unsavedCount})…`)}
+                </span>
+              )}
               <span style={{ fontSize: '0.84rem', color: 'rgba(255, 255, 255, 0.92)', fontWeight: 600, whiteSpace: 'nowrap' }}>
                 {answeredCount}/{session?.total_questions || session?.questions?.length || 20} {language === 'RW' ? 'byasubijwe' : language === 'FR' ? 'répondues' : 'answered'}
               </span>

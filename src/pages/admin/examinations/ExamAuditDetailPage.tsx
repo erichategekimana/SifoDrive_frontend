@@ -31,6 +31,7 @@ import {
   persistPlatformConfigToLocal,
   ensurePlatformConfigLoaded,
   subscribePlatformConfig,
+  savePlatformConfigSection,
 } from '../../../utils/platformConfigStore';
 
 export const ExamAuditDetailPage: React.FC = () => {
@@ -115,11 +116,14 @@ export const ExamAuditDetailPage: React.FC = () => {
         ch.postMessage({ publicExamDisplayMode: mode });
         ch.close();
       }
-      fetch('/platform-settings-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nextConfig),
-      }).catch(() => {});
+      savePlatformConfigSection('publicExamDisplayMode', mode).catch(() => {});
+      if (import.meta.env.DEV) {
+        fetch('/platform-settings-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextConfig),
+        }).catch(() => {});
+      }
       success(
         mode === 'ONE_BY_ONE'
           ? 'Exam Panel updated: Questions will appear one by one.'

@@ -1,5 +1,3 @@
-import rwDict from '../../locales/rw.json';
-import enDict from '../../locales/en.json';
 import { LocalStorageService } from '../storage/LocalStorageService';
 import { Logger } from '../utils/Logger';
 
@@ -11,10 +9,8 @@ export class I18nService {
   private static instance: I18nService;
   private currentLanguage: SupportedLanguage = 'rw';
   private readonly storage: LocalStorageService;
-  private readonly dictionaries: Record<SupportedLanguage, Record<string, any>> = {
-    rw: rwDict,
-    en: enDict,
-  };
+  private readonly dictionaries: Partial<Record<SupportedLanguage, Record<string, any>>> = {};
+  private readonly loadingPromises: Partial<Record<SupportedLanguage, Promise<Record<string, any>>>> = {};
   private listeners: Array<(lang: SupportedLanguage) => void> = [];
 
   private constructor() {
@@ -36,6 +32,36 @@ export class I18nService {
     return I18nService.instance;
   }
 
+  /**
+   * Lazily loads only the active locale chunk so both 95KB dictionaries are not
+   * bundled eagerly into the initial entry chunk.
+   */
+  public async init(): Promise<void> {
+    await this.loadDictionary(this.currentLanguage);
+  }
+
+  private async loadDictionary(lang: SupportedLanguage): Promise<Record<string, any>> {
+    const existing = this.dictionaries[lang];
+    if (existing) return existing;
+
+    const inflight = this.loadingPromises[lang];
+    if (inflight) return inflight;
+
+    const promise = (
+      lang === 'en'
+        ? import('../../locales/en.json')
+        : import('../../locales/rw.json')
+    ).then((mod) => {
+      const dict = (mod.default || mod) as Record<string, any>;
+      this.dictionaries[lang] = dict;
+      delete this.loadingPromises[lang];
+      return dict;
+    });
+
+    this.loadingPromises[lang] = promise;
+    return promise;
+  }
+
   public getLanguage(): SupportedLanguage {
     return this.currentLanguage;
   }
@@ -54,15 +80,30 @@ export class I18nService {
   }
 
   public setLanguage(lang: SupportedLanguage, isManualUserSelection = true): void {
-    if (lang !== this.currentLanguage) {
-      logger.info(`Switching platform language: ${this.currentLanguage} -> ${lang}`);
-      this.currentLanguage = lang;
-      if (isManualUserSelection) {
-        this.storage.setItem('sifo_language', lang);
-      }
-      this.updateHtmlLangAttribute(lang);
-      this.listeners.forEach((listener) => listener(lang));
+    if (lang === this.currentLanguage) return;
+
+    logger.info(`Switching platform language: ${this.currentLanguage} -> ${lang}`);
+    this.currentLanguage = lang;
+    if (isManualUserSelection) {
+      this.storage.setItem('sifo_language', lang);
     }
+    this.updateHtmlLangAttribute(lang);
+
+    if (this.dictionaries[lang]) {
+      this.listeners.forEach((listener) => listener(lang));
+      return;
+    }
+
+    // Fetch requested locale chunk on demand, then notify subscribers once ready
+    this.loadDictionary(lang)
+      .then(() => {
+        if (this.currentLanguage === lang) {
+          this.listeners.forEach((listener) => listener(lang));
+        }
+      })
+      .catch((err) => {
+        logger.warn(`Failed to lazy-load locale '${lang}':`, err);
+      });
   }
 
   public subscribe(listener: (lang: SupportedLanguage) => void): () => void {
@@ -76,11 +117,11 @@ export class I18nService {
    * Translate a nested key (e.g. 'nav.courses') with optional parameters.
    */
   public t(key: string, params?: Record<string, string | number>): string {
-    const dict = this.dictionaries[this.currentLanguage] || this.dictionaries.rw;
-    const fallbackDict = this.dictionaries.rw;
+    const dict = this.dictionaries[this.currentLanguage];
+    const fallbackDict = this.dictionaries.rw || this.dictionaries.en;
 
-    let value = this.getNestedValue(dict, key);
-    if (!value && dict !== fallbackDict) {
+    let value = dict ? this.getNestedValue(dict, key) : undefined;
+    if (!value && fallbackDict && fallbackDict !== dict) {
       value = this.getNestedValue(fallbackDict, key);
     }
 

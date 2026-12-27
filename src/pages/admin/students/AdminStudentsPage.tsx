@@ -45,9 +45,14 @@ export const AdminStudentsPage: React.FC = () => {
   const [students, setStudents] = useState<AdminStudentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [cohortFilter, setCohortFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | TuitionStatus>('ALL');
   const [methodFilter, setMethodFilter] = useState<'ALL' | 'MOMO' | 'BANK_TRANSFER' | 'SPONSORED'>('ALL');
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [serverStats, setServerStats] = useState<{ total: number; paid: number; conditional: number; unpaid: number } | null>(null);
+  const PAGE_SIZE = 25;
 
   // Edit Tuition Modal state
   const [editingStudent, setEditingStudent] = useState<AdminStudentRow | null>(null);
@@ -56,13 +61,39 @@ export const AdminStudentsPage: React.FC = () => {
   const [editReference, setEditReference] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [statusFilter, methodFilter, cohortFilter]);
+
   const loadStudents = async () => {
     setLoading(true);
     try {
-      const res = await HttpClient.getInstance().get<any>('/api/v1/auth/users/?role=STUDENT&page_size=200');
-      const raw = res?.data?.results || res?.results || res?.data || res;
+      const qs = new URLSearchParams({
+        role: 'STUDENT',
+        page: String(page),
+        page_size: String(PAGE_SIZE),
+      });
+      if (debouncedSearch) qs.set('search', debouncedSearch);
+      if (statusFilter !== 'ALL') qs.set('tuition_status', statusFilter);
+      if (methodFilter !== 'ALL') qs.set('tuition_method', methodFilter);
+
+      const res = await HttpClient.getInstance().get<any>(`/api/v1/auth/users/?${qs.toString()}`);
+      const payload = res?.data || res;
+      const raw = payload?.results || (Array.isArray(payload) ? payload : []);
       const list: AdminStudentRow[] = Array.isArray(raw) ? raw : [];
       setStudents(list.filter((u: any) => !u.role || u.role === 'STUDENT'));
+      setTotalCount(Number(payload?.count ?? list.length));
+      if (payload?.summary_counts) {
+        setServerStats(payload.summary_counts);
+      }
     } catch (err: any) {
       toastError(err?.message || 'Failed to load students.');
     } finally {
@@ -72,9 +103,13 @@ export const AdminStudentsPage: React.FC = () => {
 
   useEffect(() => {
     loadStudents();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, debouncedSearch, statusFilter, methodFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   const stats = useMemo(() => {
+    if (serverStats) return serverStats;
     let paid = 0;
     let conditional = 0;
     let unpaid = 0;
@@ -84,8 +119,8 @@ export const AdminStudentsPage: React.FC = () => {
       else if (st === 'CONDITIONAL') conditional += 1;
       else unpaid += 1;
     }
-    return { total: students.length, paid, conditional, unpaid };
-  }, [students]);
+    return { total: totalCount || students.length, paid, conditional, unpaid };
+  }, [serverStats, students, totalCount]);
 
   const cohortOptions = useMemo(() => {
     const names = new Set<string>();
@@ -409,6 +444,41 @@ export const AdminStudentsPage: React.FC = () => {
               ))}
             </tbody>
           </table>
+        )}
+        {!loading && totalCount > PAGE_SIZE && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '12px 16px',
+              borderTop: '1px solid var(--border-subtle)',
+              fontSize: '0.82rem',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <span>
+              Page {page} of {totalPages} ({totalCount} students)
+            </span>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Next
+              </button>
+            </div>
+          </div>
         )}
       </div>
 

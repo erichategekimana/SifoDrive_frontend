@@ -26,7 +26,7 @@ import {
   DEFAULT_PUBLIC_PARTNER_WITH_US,
   DEFAULT_PARTNER_TYPES,
 } from '../hooks/useAdminSettingsData';
-import { persistPlatformConfigToLocal } from '../../../utils/platformConfigStore';
+import { persistPlatformConfigToLocal, savePlatformConfigSection } from '../../../utils/platformConfigStore';
 import { useTranslation } from '../../../context/I18nContext';
 import { useTheme } from '../../../context/ThemeContext';
 
@@ -110,11 +110,14 @@ export const PartnerWithUsSettingsSection: React.FC<PartnerWithUsSettingsSection
         ch.postMessage({ publicPartnerWithUs: nextPartner });
         ch.close();
       }
-      fetch('/platform-settings-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nextConfig),
-      }).catch(() => {});
+      savePlatformConfigSection('publicPartnerWithUs', nextPartner).catch(() => {});
+      if (import.meta.env.DEV) {
+        fetch('/platform-settings-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextConfig),
+        }).catch(() => {});
+      }
     } catch (e) {
       console.warn('Failed to persist partner-with-us settings', e);
     }

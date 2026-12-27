@@ -29,7 +29,7 @@ import {
   DEFAULT_SOCIAL_LINKS,
   DEFAULT_TEAM_MEMBERS,
 } from '../hooks/useAdminSettingsData';
-import { persistPlatformConfigToLocal } from '../../../utils/platformConfigStore';
+import { persistPlatformConfigToLocal, savePlatformConfigSection } from '../../../utils/platformConfigStore';
 import { validateAndConvertImage, uploadSchoolMedia } from '../utils/schoolProgramMediaHelper';
 import { useTranslation } from '../../../context/I18nContext';
 import { useTheme } from '../../../context/ThemeContext';
@@ -93,11 +93,14 @@ export const ContactSettingsSection: React.FC<ContactSettingsSectionProps> = ({
         ch.postMessage({ publicContact: nextContact });
         ch.close();
       }
-      fetch('/platform-settings-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nextConfig),
-      }).catch(() => {});
+      savePlatformConfigSection('publicContact', nextContact).catch(() => {});
+      if (import.meta.env.DEV) {
+        fetch('/platform-settings-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextConfig),
+        }).catch(() => {});
+      }
     } catch (e) {
       console.warn('Failed to persist contact settings', e);
     }

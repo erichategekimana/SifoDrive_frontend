@@ -28,7 +28,7 @@ import {
   validateAndConvertImage,
   uploadSchoolMedia,
 } from '../../../features/settings/utils/schoolProgramMediaHelper';
-import { persistPlatformConfigToLocal } from '../../../utils/platformConfigStore';
+import { persistPlatformConfigToLocal, savePlatformConfigSection } from '../../../utils/platformConfigStore';
 import { useTranslation } from '../../../context/I18nContext';
 import { useTheme } from '../../../context/ThemeContext';
 import { useToast } from '../../../context/ToastContext';
@@ -285,11 +285,14 @@ export const AdminNewsroomEditorPage: React.FC = () => {
         ch.postMessage({ publicNewsroom: nextNewsroom });
         ch.close();
       }
-      fetch('/platform-settings-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nextConfig),
-      }).catch(() => {});
+      savePlatformConfigSection('publicNewsroom', nextNewsroom).catch(() => {});
+      if (import.meta.env.DEV) {
+        fetch('/platform-settings-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextConfig),
+        }).catch(() => {});
+      }
     } catch (err) {
       console.warn('Failed to persist newsroom article', err);
     }
