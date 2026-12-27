@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { PublicStatsConfig } from '../features/settings/types';
-import { DEFAULT_PUBLIC_STATS } from '../features/settings/hooks/useAdminSettingsData';
+import { DEFAULT_PUBLIC_STATS } from '../core/config/publicDefaults';
 import { getPlatformConfigSnapshot, subscribePlatformConfig } from '../utils/platformConfigStore';
 
 /**

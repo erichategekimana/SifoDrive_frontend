@@ -20,7 +20,7 @@ import type {
   PartnerInstitutionSubmission,
   PublicPartnerWithUsConfig,
 } from '../../settings/types';
-import { DEFAULT_PUBLIC_PARTNER_WITH_US } from '../../settings/hooks/useAdminSettingsData';
+import { DEFAULT_PUBLIC_PARTNER_WITH_US } from '../../../core/config/publicDefaults';
 import {
   getPlatformConfigSnapshot,
   persistPlatformConfigToLocal,

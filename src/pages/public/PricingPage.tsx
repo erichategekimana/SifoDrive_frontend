@@ -15,10 +15,10 @@ import { Navbar } from '../../components/layout/Navbar';
 import { Footer } from '../../components/layout/Footer';
 import { PublicPageBackground } from '../../components/layout/PublicPageBackground';
 import {
-  AdminService,
+  PublicExamService,
   type ExamPackageItem,
   type ExamCreditBalance,
-} from '../../core/services/AdminService';
+} from '../../core/services/PublicExamService';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from '../../context/I18nContext';
@@ -82,7 +82,7 @@ export const PricingPage: React.FC = () => {
   const { theme } = useTheme();
   const { error: toastError, success } = useToast();
   const navigate = useNavigate();
-  const adminService = AdminService.getInstance();
+  const adminService = PublicExamService.getInstance();
 
   // Helper to get strictly disabled package keys from localStorage
   const getDisabledPackageKeys = (): Set<string> => {

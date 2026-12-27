@@ -1,5 +1,5 @@
 import type { PlatformEnvironmentConfig } from '../features/settings/types';
-import { DEFAULT_PLATFORM_CONFIG } from '../features/settings/hooks/useAdminSettingsData';
+import { DEFAULT_PLATFORM_CONFIG } from '../core/config/publicDefaults';
 
 export const PLATFORM_CONFIG_STORAGE_KEY = 'sifo_admin_settings_platform_config';
 

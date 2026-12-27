@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  Clock,
   ShieldCheck,
   AlertTriangle,
   CheckCircle2,
@@ -31,6 +30,8 @@ import {
   getPlatformConfigSnapshot,
   ensurePlatformConfigLoaded,
 } from '../../../../utils/platformConfigStore';
+import { ExamTimer, formatExamTime } from './ExamTimer';
+import { MicLevelMeter } from './MicLevelMeter';
 
 // ────────────────────────────────────────────────────────────────────────────
 // Flying Celebration Confetti Canvas
@@ -214,9 +215,10 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
     } catch {}
   }, [initialSessionId]);
 
-  // Active runner state
+  // Active runner state (countdown isolated inside <ExamTimer /> to avoid 1Hz full-tree re-renders)
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, string>>({});
-  const [timeRemaining, setTimeRemaining] = useState<number>(1200);
+  const [initialTimeRemaining, setInitialTimeRemaining] = useState<number>(1200);
+  const timeRemainingRef = useRef<number>(1200);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState<boolean>(false);
   const [showScoreModal, setShowScoreModal] = useState<boolean>(false);
@@ -233,7 +235,6 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
   const [camStatus, setCamStatus] = useState<'PENDING' | 'PASS' | 'FAIL'>('PENDING');
   const [micStatus, setMicStatus] = useState<'PENDING' | 'PASS' | 'FAIL'>('PENDING');
   const [screenStatus, setScreenStatus] = useState<'PENDING' | 'PASS' | 'FAIL'>('PENDING');
-  const [micLevel, setMicLevel] = useState<number>(0);
   const [isVerifyingCam, setIsVerifyingCam] = useState<boolean>(false);
   const [isTestingMic, setIsTestingMic] = useState<boolean>(false);
   const [isVerifyingIdentity, setIsVerifyingIdentity] = useState<boolean>(false);
@@ -251,7 +252,6 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
   const screenStreamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
-  const timerIntervalRef = useRef<any>(null);
   const proctorIntervalRef = useRef<any>(null);
   const stepRef = useRef<RunnerStep>(step);
   stepRef.current = step;
@@ -628,24 +628,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
     }
   }, [step, selfieSnapshot, screenStatus]);
 
-  // Live microphone level bar during PREFLIGHT
-  useEffect(() => {
-    if (!isStudentProctored || step !== 'PREFLIGHT') return;
-    const id = window.setInterval(() => {
-      const analyser = analyserRef.current;
-      if (!analyser) return;
-      const buf = new Uint8Array(analyser.fftSize);
-      analyser.getByteTimeDomainData(buf);
-      let sum = 0;
-      for (let i = 0; i < buf.length; i++) {
-        const v = (buf[i] - 128) / 128;
-        sum += v * v;
-      }
-      const rms = Math.sqrt(sum / buf.length);
-      setMicLevel(Math.min(100, Math.round(rms * 300)));
-    }, 150);
-    return () => window.clearInterval(id);
-  }, [isStudentProctored, step]);
+  // Live microphone level meter is isolated inside <MicLevelMeter /> to prevent 6.7Hz re-renders
 
   // Capture and validate identity / ID photo (capped to 640x480 @ 0.72 JPEG)
   const handleCaptureSelfie = async () => {
@@ -715,7 +698,8 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
         } catch {}
       }
       if (activeSession.time_remaining_seconds !== undefined) {
-        setTimeRemaining(activeSession.time_remaining_seconds);
+        setInitialTimeRemaining(activeSession.time_remaining_seconds);
+        timeRemainingRef.current = activeSession.time_remaining_seconds;
       }
 
       // Populate pre-selected answers if resumed
@@ -768,7 +752,8 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
             } catch {}
           }
           if (s.time_remaining_seconds !== undefined) {
-            setTimeRemaining(s.time_remaining_seconds);
+            setInitialTimeRemaining(s.time_remaining_seconds);
+            timeRemainingRef.current = s.time_remaining_seconds;
           }
           const preSelected: Record<number, string> = {};
           s.questions?.forEach((q) => {
@@ -798,33 +783,7 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
     }
   }, [initialSessionId]);
 
-  // ────────────────────────────────────────────────────────────────────────────
-  // Step 2: Live 20-Minute Timer
-  // ────────────────────────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (step !== 'RUNNING') return;
-
-    timerIntervalRef.current = setInterval(() => {
-      setTimeRemaining((prev) => {
-        if (prev <= 1) {
-          clearInterval(timerIntervalRef.current);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => {
-      if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
-    };
-  }, [step]);
-
-  // Automatically submit exam immediately when countdown reaches zero
-  useEffect(() => {
-    if (step === 'RUNNING' && timeRemaining === 0 && !isSubmittingRef.current && sessionRef.current) {
-      handleTimeExpiredAutoSubmit();
-    }
-  }, [timeRemaining, step]);
+  // Live 20-minute countdown now runs inside isolated <ExamTimer /> component
 
   // Auto-submit on countdown expiry
   const handleTimeExpiredAutoSubmit = async () => {
@@ -1287,13 +1246,6 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
       setIsSubmitting(false);
       isSubmittingRef.current = false;
     }
-  };
-
-  // Formatting helpers
-  const formatTime = (secs: number) => {
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
   const answeredCount = Object.keys(selectedAnswers).length;
@@ -1895,9 +1847,10 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                   )}
                 </div>
                 {micStatus === 'PASS' && (
-                  <div style={{ width: '100%', height: '4px', background: 'rgba(255,255,255,0.08)', borderRadius: '99px', overflow: 'hidden' }}>
-                    <div style={{ width: `${micLevel}%`, height: '100%', background: '#10b981', transition: 'width 0.12s ease' }} />
-                  </div>
+                  <MicLevelMeter
+                    analyserRef={analyserRef}
+                    active={Boolean(isStudentProctored && step === 'PREFLIGHT' && micStatus === 'PASS')}
+                  />
                 )}
               </div>
 
@@ -2022,8 +1975,6 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
   // RENDER 2: ACTIVE TIMED EXAMINATION RUNNER
   // ════════════════════════════════════════════════════════════════════════════
   if (step === 'RUNNING') {
-    const isWarningTime = timeRemaining <= 180; // under 3 min
-
     return (
       <div
         className="exam-runner-shell"
@@ -2205,21 +2156,13 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
               </span>
             </div>
 
-            {/* Center: Live Countdown Timer */}
-            <div
-              className="exam-runner-timer"
-              style={{
-                backgroundColor: isWarningTime ? '#fee2e2' : 'rgba(255, 255, 255, 0.2)',
-                border: isWarningTime ? '1px solid #f87171' : '1px solid rgba(255, 255, 255, 0.3)',
-                color: isWarningTime ? '#dc2626' : '#ffffff',
-                animation: isWarningTime ? 'pulse 1.5s infinite' : 'none',
-              }}
-            >
-              <Clock size={15} />
-              <span style={{ fontSize: '0.95rem', fontVariantNumeric: 'tabular-nums' }}>
-                {formatTime(timeRemaining)}
-              </span>
-            </div>
+            {/* Center: Live Countdown Timer (isolated component) */}
+            <ExamTimer
+              initialSeconds={initialTimeRemaining}
+              active={step === 'RUNNING'}
+              onExpire={handleTimeExpiredAutoSubmit}
+              timeRemainingRef={timeRemainingRef}
+            />
 
             {/* Right: Sync Status, Answered Progress, Language Dropdown & Fullscreen Toggle */}
             <div className="exam-runner-controls">
@@ -2848,8 +2791,8 @@ export const CandidateExamRunner: React.FC<CandidateExamRunnerProps> = ({
                     {language === 'RW' ? 'Kwemeza Gutanga Ikizamini' : 'Confirm Exam Submission'}
                   </h3>
                   <div style={{ fontSize: '0.82rem', color: '#6b7280' }}>
-                    {timeRemaining > 0
-                      ? (language === 'RW' ? `Igihe gisigaye: ${formatTime(timeRemaining)}` : `${formatTime(timeRemaining)} remaining on timer`)
+                    {timeRemainingRef.current > 0
+                      ? (language === 'RW' ? `Igihe gisigaye: ${formatExamTime(timeRemainingRef.current)}` : `${formatExamTime(timeRemainingRef.current)} remaining on timer`)
                       : (language === 'RW' ? 'Igihe cyarangiye' : 'Time expired')}
                   </div>
                 </div>

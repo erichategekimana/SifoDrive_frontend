@@ -22,7 +22,7 @@ import type {
 import {
   DEFAULT_PUBLIC_PARTNER_WITH_US,
   DEFAULT_PARTNER_TYPES,
-} from '../../features/settings/hooks/useAdminSettingsData';
+} from '../../core/config/publicDefaults';
 import {
   getPlatformConfigSnapshot,
   subscribePlatformConfig,

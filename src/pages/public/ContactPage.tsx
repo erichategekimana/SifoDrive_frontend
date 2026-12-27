@@ -26,7 +26,7 @@ import {
   DEFAULT_CONTACT_CARDS,
   DEFAULT_SOCIAL_LINKS,
   DEFAULT_TEAM_MEMBERS,
-} from '../../features/settings/hooks/useAdminSettingsData';
+} from '../../core/config/publicDefaults';
 import { getPlatformConfigSnapshot, subscribePlatformConfig } from '../../utils/platformConfigStore';
 
 const renderSocialIcon = (platform: SocialPlatformType, isDark: boolean) => {

@@ -4,7 +4,7 @@ import {
   DEFAULT_PUBLIC_NEWSROOM,
   DEFAULT_NEWSROOM_ARTICLES,
   DEFAULT_NEWSROOM_CATEGORIES,
-} from '../features/settings/hooks/useAdminSettingsData';
+} from '../core/config/publicDefaults';
 import { useTranslation } from '../context/I18nContext';
 import { getPlatformConfigSnapshot, subscribePlatformConfig } from '../utils/platformConfigStore';
 

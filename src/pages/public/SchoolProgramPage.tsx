@@ -22,7 +22,7 @@ import {
   DEFAULT_SCHOOL_PROGRAM_PILLARS,
   DEFAULT_SCHOOL_PROGRAM_JOURNEY,
   DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS,
-} from '../../features/settings/hooks/useAdminSettingsData';
+} from '../../core/config/publicDefaults';
 
 export const SchoolProgramPage: React.FC = () => {
   const { language } = useTranslation();

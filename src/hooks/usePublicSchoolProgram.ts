@@ -5,7 +5,7 @@ import {
   DEFAULT_SCHOOL_PROGRAM_BOTTOM_STRIP,
   DEFAULT_SCHOOL_PROGRAM_JOURNEY,
   DEFAULT_SCHOOL_PROGRAM_SPONSORS_PARTNERS,
-} from '../features/settings/hooks/useAdminSettingsData';
+} from '../core/config/publicDefaults';
 import { useTranslation } from '../context/I18nContext';
 import { getPlatformConfigSnapshot, subscribePlatformConfig } from '../utils/platformConfigStore';
 

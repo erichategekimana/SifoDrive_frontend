@@ -10,9 +10,9 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import {
-  AdminService,
+  PublicExamService,
   type ExamCreditBalance,
-} from '../../core/services/AdminService';
+} from '../../core/services/PublicExamService';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from '../../context/I18nContext';
@@ -38,7 +38,7 @@ export const StartExamPage: React.FC = () => {
   const { language, setLanguage, t } = useTranslation();
   const { theme, setTheme } = useTheme();
   const { success, error: toastError } = useToast();
-  const adminService = AdminService.getInstance();
+  const adminService = PublicExamService.getInstance();
 
   // Inherit language and theme from URL query params on initial mount
   useEffect(() => {

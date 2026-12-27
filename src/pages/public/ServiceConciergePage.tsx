@@ -28,7 +28,7 @@ import {
   DEFAULT_TEACHER_OPTIONS,
   ALL_BOOKING_FIELD_KEYS,
   DEFAULT_SERVICE_FIELDS,
-} from '../../features/settings/hooks/useAdminSettingsData';
+} from '../../core/config/publicDefaults';
 import type { BookingFormFieldKey } from '../../features/settings/types';
 
 export const ServiceConciergePage: React.FC = () => {

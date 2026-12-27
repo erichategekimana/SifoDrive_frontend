@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { PublicAboutUsConfig } from '../features/settings/types';
-import { DEFAULT_PUBLIC_ABOUT_US } from '../features/settings/hooks/useAdminSettingsData';
+import { DEFAULT_PUBLIC_ABOUT_US } from '../core/config/publicDefaults';
 import { useTranslation } from '../context/I18nContext';
 import { getPlatformConfigSnapshot, subscribePlatformConfig } from '../utils/platformConfigStore';
 

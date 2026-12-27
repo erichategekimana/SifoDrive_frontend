@@ -12,10 +12,10 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import {
-  AdminService,
+  PublicExamService,
   type ExamPackageItem,
   type ExamCreditBalance,
-} from '../../../../core/services/AdminService';
+} from '../../../../core/services/PublicExamService';
 import { useToast } from '../../../../context/ToastContext';
 import { useAuth } from '../../../../context/AuthContext';
 import { useTranslation } from '../../../../context/I18nContext';
@@ -45,7 +45,7 @@ export const BuyPracticeExamsModal: React.FC<BuyPracticeExamsModalProps> = ({
   const { language } = useTranslation();
   const isRw = language === 'rw';
   const { success, error: toastError } = useToast();
-  const adminService = AdminService.getInstance();
+  const adminService = PublicExamService.getInstance();
 
   const [step, setStep] = useState<ModalStep>('INFO');
 

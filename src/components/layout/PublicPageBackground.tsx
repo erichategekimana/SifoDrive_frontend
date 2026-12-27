@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import type { PublicBackgroundConfig } from '../../features/settings/types';
-import { DEFAULT_PUBLIC_BACKGROUND, DEFAULT_PUBLIC_BG_URL } from '../../features/settings/hooks/useAdminSettingsData';
+import { DEFAULT_PUBLIC_BACKGROUND, DEFAULT_PUBLIC_BG_URL } from '../../core/config/publicDefaults';
 import { getPlatformConfigSnapshot, subscribePlatformConfig } from '../../utils/platformConfigStore';
 
 function resolveBgConfig(incoming?: Partial<PublicBackgroundConfig>): PublicBackgroundConfig {

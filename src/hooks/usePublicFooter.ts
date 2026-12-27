@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { PublicContactConfig, PublicLegalConfig } from '../features/settings/types';
-import { DEFAULT_PUBLIC_CONTACT, DEFAULT_PUBLIC_LEGAL } from '../features/settings/hooks/useAdminSettingsData';
+import { DEFAULT_PUBLIC_CONTACT, DEFAULT_PUBLIC_LEGAL } from '../core/config/publicDefaults';
 import { useTranslation } from '../context/I18nContext';
 import { getPlatformConfigSnapshot, subscribePlatformConfig } from '../utils/platformConfigStore';
 

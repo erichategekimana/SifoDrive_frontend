@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { PublicNavTabConfig, PlatformEnvironmentConfig } from '../features/settings/types';
-import { DEFAULT_PUBLIC_NAV_TABS } from '../features/settings/hooks/useAdminSettingsData';
+import { DEFAULT_PUBLIC_NAV_TABS } from '../core/config/publicDefaults';
 import {
   getPlatformConfigSnapshot,
   subscribePlatformConfig,

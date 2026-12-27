@@ -9,9 +9,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
-  AdminService,
+  PublicExamService,
   type ExamCreditBalance,
-} from '../../../../core/services/AdminService';
+} from '../../../../core/services/PublicExamService';
 import { useToast } from '../../../../context/ToastContext';
 import { useAuth } from '../../../../context/AuthContext';
 import { BuyPracticeExamsModal } from './BuyPracticeExamsModal';
@@ -20,7 +20,7 @@ export const GuestExamsSection: React.FC = () => {
   const { user } = useAuth();
   const { error: toastError, success } = useToast();
   const navigate = useNavigate();
-  const adminService = AdminService.getInstance();
+  const adminService = PublicExamService.getInstance();
 
   const [balance, setBalance] = useState<ExamCreditBalance | null>(null);
   const [buyModalOpen, setBuyModalOpen] = useState<boolean>(false);

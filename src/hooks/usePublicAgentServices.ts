@@ -3,7 +3,7 @@ import type { PublicAgentServicesConfig } from '../features/settings/types';
 import {
   DEFAULT_PUBLIC_AGENT_SERVICES,
   DEFAULT_AGENT_SERVICES_BOOKING_FORM,
-} from '../features/settings/hooks/useAdminSettingsData';
+} from '../core/config/publicDefaults';
 import { useTranslation } from '../context/I18nContext';
 import { getPlatformConfigSnapshot, subscribePlatformConfig } from '../utils/platformConfigStore';
 
