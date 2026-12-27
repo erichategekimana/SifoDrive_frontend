@@ -1,6 +1,5 @@
 import React from 'react';
 import { Phone, FileText, Eye, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Badge } from '../../../components/common/Badge';
 import { Spinner } from '../../../components/common/Spinner';
 import type { SMSLogItem, PaginatedResult } from '../../../core/services/AdminService';
 
@@ -196,39 +195,35 @@ export const SMSLogsSection: React.FC<SMSLogsSectionProps> = ({
                         </div>
                       </td>
 
-                      <td style={{ padding: '14px 16px', color: 'var(--text-muted)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
-                        <Badge variant="neutral" style={{ fontSize: '0.72rem' }}>
-                          {log.message_type || 'GENERAL'}
-                        </Badge>
+                      <td style={{ padding: '14px 16px', color: 'var(--text-secondary)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                        {log.message_type || 'GENERAL'}
                       </td>
 
-                      <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
-                        <Badge
-                          variant={log.source_app && log.source_app !== 'SifoDrive' ? 'info' : 'neutral'}
-                          style={{ fontSize: '0.72rem' }}
-                        >
-                          {log.source_app || 'SifoDrive'}
-                        </Badge>
+                      <td style={{ padding: '14px 16px', color: 'var(--text-secondary)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                        {log.source_app || 'SifoDrive'}
                       </td>
 
                       <td style={{ padding: '14px 16px', color: 'var(--text-secondary)', fontSize: '0.8rem', fontFamily: 'monospace' }}>
                         {log.sender_id || '—'}
                       </td>
 
-                      <td style={{ padding: '14px 16px' }}>
-                        <Badge
-                          variant={
+                      <td
+                        style={{
+                          padding: '14px 16px',
+                          color:
                             log.status === 'DELIVERED' || log.status === 'DELIVRD'
-                              ? 'success'
+                              ? 'var(--success)'
                               : log.status === 'SENT'
-                              ? 'info'
+                              ? 'var(--info, #3b82f6)'
                               : log.status === 'FAILED'
-                              ? 'danger'
-                              : 'warning'
-                          }
-                        >
-                          {log.status}
-                        </Badge>
+                              ? 'var(--danger)'
+                              : 'var(--warning)',
+                          fontSize: '0.8rem',
+                          fontWeight: 600,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {log.status}
                       </td>
 
                       <td style={{ padding: '14px 16px', color: 'var(--text-muted)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
@@ -257,8 +252,6 @@ export const SMSLogsSection: React.FC<SMSLogsSectionProps> = ({
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '4px',
-                                color: 'var(--danger)',
-                                borderColor: 'rgba(239, 68, 68, 0.3)',
                               }}
                             >
                               <RotateCcw size={12} className={retryingId === log.id ? 'spin' : ''} />

@@ -99,6 +99,7 @@
   "auth": {
     "loginTitle": "Sign In",
     "loginSubtitle": "Enter your phone number and password to access your account.",
+    "loginSubtitleOtp": "Enter the verification code sent to",
     "loginButton": "Sign In",
     "phoneNumber": "Phone Number (MTN / Airtel)",
     "phonePlaceholder": "0788 000 000",
@@ -880,7 +881,8 @@
       "published": "PUBLISHED",
       "draft": "DRAFT",
       "refresh": "Refresh",
-      "lmsStudioBtn": "LMS Studio"
+      "lmsStudioBtn": "LMS Studio",
+      "cancel": "Cancel"
     },
     "courses": {
       "trainingAdminTitle": "LMS Studio & Curriculum",
@@ -1120,6 +1122,7 @@
       "title": "Live Interactive Classes & Tutor Allocations",
       "subtitle": "Organize interactive live theory classes, allocate certified tutors, and track student attendance.",
       "scheduleClass": "Schedule Class",
+      "scheduleEvent": "Schedule Event",
       "cohortFilter": "Filter by Cohort:",
       "allCohorts": "All Cohorts",
       "scheduledBy": "Scheduled By",
@@ -1671,6 +1674,7 @@
       "codeSentSuccess": "Security verification code sent to {phone}.",
       "accessDeniedSessionTitle": "Access Denied",
       "accessDeniedSessionDesc": "You do not have permission to take or view this examination session. This link cannot be shared across devices.",
+      "recentDate": "Recent",
       "returnToReadyRoomBtn": "Return to Ready Room"
     },
     "scoreModal": {

@@ -351,7 +351,8 @@ export const NewsroomSettingsSection: React.FC<NewsroomSettingsSectionProps> = (
     const badgeEn = formState.badge?.en?.trim() || 'Official Bulletin';
     const badgeRw = formState.badge?.rw?.trim() || "Itangazo ry'Ubutegetsi";
 
-    const makePinned = !!formState.isFeatured;
+    const isFormPublished = formState.isPublished !== false;
+    const makePinned = isFormPublished && !!formState.isFeatured;
 
     const articleData: NewsArticle = {
       id: editingArticleId || `news-${Date.now()}`,
@@ -363,7 +364,7 @@ export const NewsroomSettingsSection: React.FC<NewsroomSettingsSectionProps> = (
       date: formState.date || new Date().toISOString().split('T')[0],
       readTime: formState.readTime || '4 min read',
       isFeatured: makePinned,
-      isPublished: makePinned ? true : formState.isPublished !== false,
+      isPublished: isFormPublished,
       author: formState.author || 'Training Administration',
       coverImageUrl: formState.coverImageUrl?.trim() || '',
       media: formState.media || [],
@@ -412,10 +413,10 @@ export const NewsroomSettingsSection: React.FC<NewsroomSettingsSectionProps> = (
     );
   };
 
-  // Pin a single article as the Top Headline on the Newsroom page
+  // Pin a single published article as the Top Headline on the Newsroom page
   const handlePinAsHeadline = (id: string) => {
     const target = articles.find((a) => a.id === id);
-    if (!target) return;
+    if (!target || target.isPublished === false) return;
     const isAlreadyPinned = Boolean(target.isFeatured);
 
     const updated = articles.map((a) => {
@@ -423,7 +424,6 @@ export const NewsroomSettingsSection: React.FC<NewsroomSettingsSectionProps> = (
         return {
           ...a,
           isFeatured: !isAlreadyPinned,
-          isPublished: true, // Pinned headline must be published
         };
       }
       return {
@@ -1086,33 +1086,6 @@ export const NewsroomSettingsSection: React.FC<NewsroomSettingsSectionProps> = (
                         </span>
                       )}
 
-                      <span
-                        style={{
-                          fontSize: '0.7rem',
-                          fontWeight: 700,
-                          padding: '2px 9px',
-                          borderRadius: '999px',
-                          background: 'rgba(2, 132, 199, 0.1)',
-                          color: isDark ? '#38bdf8' : '#0284c7',
-                          border: '1px solid rgba(2, 132, 199, 0.22)',
-                        }}
-                      >
-                        {isRw ? art.badge.rw : art.badge.en}
-                      </span>
-
-                      <span
-                        style={{
-                          fontSize: '0.68rem',
-                          fontWeight: 700,
-                          padding: '2px 8px',
-                          borderRadius: '999px',
-                          background: isPub ? 'rgba(5, 150, 105, 0.1)' : 'rgba(100, 116, 139, 0.15)',
-                          color: isPub ? (isDark ? '#34d399' : '#059669') : '#94a3b8',
-                        }}
-                      >
-                        {isPub ? (isRw ? 'AHABONA' : 'PUBLISHED') : isRw ? 'YIBITSE' : 'DRAFT'}
-                      </span>
-
                       <span style={{ fontSize: '0.75rem', color: isDark ? '#94a3b8' : '#64748b' }}>
                         {art.date}
                       </span>
@@ -1130,28 +1103,30 @@ export const NewsroomSettingsSection: React.FC<NewsroomSettingsSectionProps> = (
 
                 {/* Action Controls */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                  <button
-                    type="button"
-                    onClick={() => handlePinAsHeadline(art.id)}
-                    className="btn btn-secondary btn-sm"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      fontSize: '0.74rem',
-                      padding: '5px 10px',
-                      color: isTopHeadline ? (isDark ? '#34d399' : '#059669') : undefined,
-                      borderColor: isTopHeadline ? 'rgba(5, 150, 105, 0.45)' : undefined,
-                      background: isTopHeadline ? 'rgba(5, 150, 105, 0.1)' : undefined,
-                    }}
-                  >
-                    <Pin size={13} />
-                    <span>
-                      {isTopHeadline
-                        ? isRw ? 'Ni Nyamukuru' : 'Pinned Headline'
-                        : isRw ? 'Gira Nyamukuru' : 'Pin as Headline'}
-                    </span>
-                  </button>
+                  {isPub && (
+                    <button
+                      type="button"
+                      onClick={() => handlePinAsHeadline(art.id)}
+                      className="btn btn-secondary btn-sm"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        fontSize: '0.74rem',
+                        padding: '5px 10px',
+                        color: isTopHeadline ? (isDark ? '#34d399' : '#059669') : undefined,
+                        borderColor: isTopHeadline ? 'rgba(5, 150, 105, 0.45)' : undefined,
+                        background: isTopHeadline ? 'rgba(5, 150, 105, 0.1)' : undefined,
+                      }}
+                    >
+                      <Pin size={13} />
+                      <span>
+                        {isTopHeadline
+                          ? isRw ? 'Ni Nyamukuru' : 'Pinned Headline'
+                          : isRw ? 'Gira Nyamukuru' : 'Pin as Headline'}
+                      </span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -1380,16 +1355,34 @@ export const NewsroomSettingsSection: React.FC<NewsroomSettingsSectionProps> = (
                     <input
                       type="checkbox"
                       checked={formState.isPublished !== false}
-                      onChange={(e) => setFormState({ ...formState, isPublished: e.target.checked })}
+                      onChange={(e) =>
+                        setFormState({
+                          ...formState,
+                          isPublished: e.target.checked,
+                          isFeatured: e.target.checked ? formState.isFeatured : false,
+                        })
+                      }
                       style={{ accentColor: '#0284c7' }}
                     />
                     <span>{isRw ? 'Shyira Ahabona' : 'Published'}</span>
                   </label>
 
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, color: isDark ? '#ffffff' : '#0f172a' }}>
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      cursor: formState.isPublished === false ? 'not-allowed' : 'pointer',
+                      opacity: formState.isPublished === false ? 0.5 : 1,
+                      fontSize: '0.82rem',
+                      fontWeight: 600,
+                      color: isDark ? '#ffffff' : '#0f172a',
+                    }}
+                  >
                     <input
                       type="checkbox"
-                      checked={!!formState.isFeatured}
+                      disabled={formState.isPublished === false}
+                      checked={formState.isPublished !== false && !!formState.isFeatured}
                       onChange={(e) => setFormState({ ...formState, isFeatured: e.target.checked })}
                       style={{ accentColor: '#059669' }}
                     />

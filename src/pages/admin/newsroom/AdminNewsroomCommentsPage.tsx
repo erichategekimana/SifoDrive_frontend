@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -20,7 +20,11 @@ import type {
   NewsArticleComment,
   PublicNewsroomConfig,
 } from '../../../features/settings/types';
-import { persistPlatformConfigToLocal } from '../../../utils/platformConfigStore';
+import {
+  persistPlatformConfigToLocal,
+  subscribePlatformConfig,
+  ensurePlatformConfigLoaded,
+} from '../../../utils/platformConfigStore';
 import { useTranslation } from '../../../context/I18nContext';
 import { useTheme } from '../../../context/ThemeContext';
 import { useToast } from '../../../context/ToastContext';
@@ -41,6 +45,17 @@ export const AdminNewsroomCommentsPage: React.FC = () => {
   const [articleFilter, setArticleFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [liveComments, setLiveComments] = useState<NewsArticleComment[] | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = subscribePlatformConfig((config) => {
+      if (Array.isArray(config.publicNewsroom?.comments)) {
+        setLiveComments(config.publicNewsroom.comments);
+      }
+    });
+    ensurePlatformConfigLoaded(true);
+    return unsubscribe;
+  }, []);
 
   const currentNewsroom: PublicNewsroomConfig = useMemo(() => {
     const incoming = platformConfig.publicNewsroom;
@@ -56,7 +71,7 @@ export const AdminNewsroomCommentsPage: React.FC = () => {
   }, [platformConfig.publicNewsroom]);
 
   const articles: NewsArticle[] = currentNewsroom.articles || [];
-  const comments: NewsArticleComment[] = currentNewsroom.comments || [];
+  const comments: NewsArticleComment[] = liveComments ?? currentNewsroom.comments ?? [];
 
   const persistComments = (nextComments: NewsArticleComment[], toastMsg: string) => {
     const nextNewsroom: PublicNewsroomConfig = {
@@ -67,6 +82,7 @@ export const AdminNewsroomCommentsPage: React.FC = () => {
       ...platformConfig,
       publicNewsroom: nextNewsroom,
     };
+    setLiveComments(nextComments);
     setPlatformConfig(nextConfig);
     try {
       persistPlatformConfigToLocal(nextConfig);
@@ -76,13 +92,17 @@ export const AdminNewsroomCommentsPage: React.FC = () => {
         ch.postMessage({ publicNewsroom: nextNewsroom });
         ch.close();
       }
-      fetch('/platform-settings-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nextConfig),
-      }).catch(() => {});
+      if (import.meta.env.DEV) {
+        fetch('/platform-settings-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextConfig),
+        }).catch(() => {});
+      }
     } catch (err) {
       console.warn('Failed to persist comments update', err);
+      showToast(isRw ? 'Guhindura igitekerezo byanze.' : 'Failed to save comment update.', 'error');
+      return;
     }
     showToast(toastMsg, 'success');
   };
@@ -126,9 +146,9 @@ export const AdminNewsroomCommentsPage: React.FC = () => {
       if (q) {
         const articleTitle = (articleTitleMap.get(c.articleId) || c.articleId).toLowerCase();
         return (
-          c.authorName.toLowerCase().includes(q) ||
-          c.authorEmail.toLowerCase().includes(q) ||
-          c.content.toLowerCase().includes(q) ||
+          (c.authorName || '').toLowerCase().includes(q) ||
+          (c.authorEmail || '').toLowerCase().includes(q) ||
+          (c.content || '').toLowerCase().includes(q) ||
           articleTitle.includes(q)
         );
       }
@@ -343,9 +363,11 @@ export const AdminNewsroomCommentsPage: React.FC = () => {
                       <span style={{ fontSize: '0.9rem', fontWeight: 700, color: isDark ? '#ffffff' : '#0f172a' }}>
                         {comment.authorName}
                       </span>
-                      <span style={{ fontSize: '0.78rem', color: isDark ? '#94a3b8' : '#64748b' }}>
-                        ({comment.authorEmail})
-                      </span>
+                      {comment.authorEmail && (
+                        <span style={{ fontSize: '0.78rem', color: isDark ? '#94a3b8' : '#64748b' }}>
+                          ({comment.authorEmail})
+                        </span>
+                      )}
                       <span
                         style={{
                           fontSize: '0.7rem',

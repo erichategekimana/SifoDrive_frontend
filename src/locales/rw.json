@@ -99,6 +99,7 @@
   "auth": {
     "loginTitle": "Kwinjira muri Konti",
     "loginSubtitle": "Shyiramo numero yawe ya telefoni n'ijambobanga kugira ngo winjire.",
+    "loginSubtitleOtp": "Shyiramo kode yo kwemeza yoherejwe kuri",
     "loginButton": "Injira",
     "phoneNumber": "Numero ya Telefoni (MTN / Airtel)",
     "phonePlaceholder": "0788 000 000",
@@ -880,7 +881,8 @@
       "published": "YATANGAJWE",
       "draft": "UMUSHINGA",
       "refresh": "Kuvugurura",
-      "lmsStudioBtn": "Studio y'Amasomo"
+      "lmsStudioBtn": "Studio y'Amasomo",
+      "cancel": "Hagarika"
     },
     "courses": {
       "trainingAdminTitle": "Ishuri ry'Amasomo & Integanyanyigisho (LMS Studio)",
@@ -1120,6 +1122,7 @@
       "title": "Amasomo Ako Kanya & Imicungire y'Abarimu",
       "subtitle": "Tegura amasomo y'imbonankubone, shyiraho abarimu bemewe, kandi ukurikirane ubwitabire bw'abanyeshuri.",
       "scheduleClass": "Gutegura Isomo",
+      "scheduleEvent": "Tegura Gahunda",
       "cohortFilter": "Hitamo Itsinda:",
       "allCohorts": "Amatsinda Yose",
       "scheduledBy": "Ryateguwe Na",
@@ -1671,6 +1674,7 @@
       "codeSentSuccess": "Kode y'umutekano yoherejwe kuri {phone}.",
       "accessDeniedSessionTitle": "Ntabwo Wemerewe Kwinjira",
       "accessDeniedSessionDesc": "Ntabwo ufite uburenganzira bwo gukora cyangwa kureba iki kizamini. Iyi link ntabwo yemerewe gusangizwa hagati y'ibikoresho.",
+      "recentDate": "Vuba aha",
       "returnToReadyRoomBtn": "Subira mu Cyumba Cy'Ikizamini"
     },
     "scoreModal": {

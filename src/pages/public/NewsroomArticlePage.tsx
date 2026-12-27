@@ -104,13 +104,21 @@ export const NewsroomArticlePage: React.FC = () => {
         ch.postMessage({ publicNewsroom: nextNewsroom });
         ch.close();
       }
-      fetch('/platform-settings-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nextConfig),
-      }).catch(() => {});
+      if (import.meta.env.DEV) {
+        fetch('/platform-settings-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextConfig),
+        }).catch(() => {});
+      }
     } catch (err) {
       console.warn('Failed to save comment', err);
+      setCommentError(
+        isRw
+          ? 'Ntibyakunze kohereza igitekerezo. Ongera ugerageze.'
+          : 'Failed to submit comment. Please try again.'
+      );
+      return;
     }
 
     handleClearCommentForm();

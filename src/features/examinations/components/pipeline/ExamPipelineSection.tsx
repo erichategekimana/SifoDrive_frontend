@@ -95,6 +95,20 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
       .catch(() => {});
   }, []);
 
+  const isSessionReadyToPublish = (s: ExamSessionItem) =>
+    s.status === 'APPROVED' && !s.is_published;
+
+  const selectedCohortSessions =
+    cohortFilter === 'ALL'
+      ? []
+      : (summarySessions.length > 0 ? summarySessions : sessionsData.results).filter(
+          (s: any) => String(s.cohort_id || '') === String(cohortFilter)
+        );
+  const cohortPublishReadyCount = selectedCohortSessions.filter(isSessionReadyToPublish).length;
+  const cohortInReviewCount = selectedCohortSessions.filter((s) =>
+    ['SUBMITTED', 'BOARD_REVIEW', 'TRAINING_REVIEW', 'SYSTEM_REVIEW', 'FLAGGED'].includes(s.status)
+  ).length;
+
   const toggleSelectSession = (id: string) => {
     setSelectedSessionIds((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
@@ -103,7 +117,7 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
 
   const toggleSelectAll = () => {
     const publishableIds = sessionsData.results
-      .filter((s) => s.can_publish && !s.is_published)
+      .filter(isSessionReadyToPublish)
       .map((s) => s.id);
 
     if (selectedSessionIds.length === publishableIds.length) {
@@ -118,6 +132,7 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
       await adminService.publishExams({ publish_type: 'SINGLE', session_id: sessionId });
       showToast('Exam published to candidate portal.', 'success');
       fetchSessions();
+      fetchSummaryCounts();
     } catch (err: any) {
       showToast('Publish failed: ' + (err.response?.data?.error || err.message), 'error');
     }
@@ -134,6 +149,7 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
       showToast(res.message || `Published ${res.published_count} exams.`, 'success');
       setSelectedSessionIds([]);
       fetchSessions();
+      fetchSummaryCounts();
     } catch (err: any) {
       showToast('Batch publish failed: ' + (err.response?.data?.error || err.message), 'error');
     } finally {
@@ -146,10 +162,21 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
       showToast('Select a cohort first.', 'error');
       return;
     }
+    if (cohortPublishReadyCount === 0) {
+      showToast(
+        cohortInReviewCount > 0
+          ? `No candidates ready to publish. ${cohortInReviewCount} still under review.`
+          : 'No approved candidates ready to publish in this cohort.',
+        'info'
+      );
+      return;
+    }
     const cohortObj = cohortsList.find((c) => c.id === cohortFilter);
-    const confirmed = window.confirm(
-      `Publish all approved exams for "${cohortObj?.name || 'cohort'}"?`
-    );
+    const confirmMsg =
+      cohortInReviewCount > 0
+        ? `Publish ${cohortPublishReadyCount} approved exam(s) for "${cohortObj?.name || 'cohort'}"? ${cohortInReviewCount} candidate(s) still under review will not be published.`
+        : `Publish ${cohortPublishReadyCount} approved exam(s) for "${cohortObj?.name || 'cohort'}"?`;
+    const confirmed = window.confirm(confirmMsg);
     if (!confirmed) return;
 
     try {
@@ -158,8 +185,17 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
         publish_type: 'COHORT',
         cohort_id: cohortFilter,
       });
-      showToast(res.message || 'Cohort published.', 'success');
+      const publishedCount = res?.data?.published_count ?? res?.published_count ?? 0;
+      const skippedCount = res?.data?.skipped_in_review_count ?? res?.skipped_in_review_count ?? 0;
+      showToast(
+        res?.message ||
+          (skippedCount > 0
+            ? `Published ${publishedCount} approved exam(s). Skipped ${skippedCount} still under review.`
+            : `Published ${publishedCount} approved exam(s).`),
+        publishedCount > 0 ? 'success' : 'info'
+      );
       fetchSessions();
+      fetchSummaryCounts();
     } catch (err: any) {
       showToast('Cohort publish failed: ' + (err.response?.data?.error || err.message), 'error');
     } finally {
@@ -413,11 +449,25 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
             {isSystemAdmin && cohortFilter !== 'ALL' && (
               <button
                 onClick={handleCohortPublish}
-                disabled={isPublishingBatch}
+                disabled={isPublishingBatch || cohortPublishReadyCount === 0}
+                title={
+                  cohortPublishReadyCount === 0
+                    ? cohortInReviewCount > 0
+                      ? `${cohortInReviewCount} candidate(s) still under review`
+                      : 'No approved candidates ready to publish'
+                    : `Publish ${cohortPublishReadyCount} approved candidate(s)${cohortInReviewCount > 0 ? ` (${cohortInReviewCount} still under review will be skipped)` : ''}`
+                }
                 className="btn btn-secondary btn-sm"
-                style={{ fontSize: '0.78rem', padding: '5px 10px' }}
+                style={{
+                  fontSize: '0.78rem',
+                  padding: '5px 10px',
+                  opacity: cohortPublishReadyCount === 0 ? 0.55 : 1,
+                  cursor: isPublishingBatch || cohortPublishReadyCount === 0 ? 'not-allowed' : 'pointer',
+                }}
               >
-                Publish Cohort
+                {cohortPublishReadyCount > 0
+                  ? `Publish Cohort (${cohortPublishReadyCount})`
+                  : 'Publish Cohort'}
               </button>
             )}
           </div>
@@ -474,12 +524,12 @@ export const ExamPipelineSection: React.FC<ExamPipelineSectionProps> = ({
                         <td style={{ padding: '10px 12px' }}>
                           <button
                             onClick={() => toggleSelectSession(session.id)}
-                            disabled={!session.can_publish || session.is_published}
+                            disabled={!isSessionReadyToPublish(session)}
                             style={{
                               background: 'transparent',
                               border: 'none',
-                              color: session.can_publish && !session.is_published ? 'var(--text-muted)' : 'var(--border-subtle)',
-                              cursor: session.can_publish && !session.is_published ? 'pointer' : 'not-allowed',
+                              color: isSessionReadyToPublish(session) ? 'var(--text-muted)' : 'var(--border-subtle)',
+                              cursor: isSessionReadyToPublish(session) ? 'pointer' : 'not-allowed',
                               display: 'flex',
                               alignItems: 'center',
                               padding: 0,

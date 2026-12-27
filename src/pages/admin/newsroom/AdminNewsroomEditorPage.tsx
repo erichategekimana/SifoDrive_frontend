@@ -248,8 +248,8 @@ export const AdminNewsroomEditorPage: React.FC = () => {
       content: { en: joinedEn, rw: joinedRw },
       date: date || new Date().toISOString().split('T')[0],
       readTime: existingArticle?.readTime || '4 min read',
-      isFeatured,
-      isPublished: isFeatured ? true : isPublished,
+      isFeatured: isPublished && isFeatured,
+      isPublished,
       author: author.trim() || 'Training Administration',
       coverImageUrl: coverImageUrl.trim(),
       blocks: cleanBlocks,
@@ -656,16 +656,32 @@ export const AdminNewsroomEditorPage: React.FC = () => {
                 <input
                   type="checkbox"
                   checked={isPublished}
-                  onChange={(e) => setIsPublished(e.target.checked)}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setIsPublished(checked);
+                    if (!checked) setIsFeatured(false);
+                  }}
                   style={{ accentColor: '#0284c7' }}
                 />
                 <span>{isRw ? 'Shyira Ahabona' : 'Published'}</span>
               </label>
 
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.84rem', fontWeight: 600, color: isDark ? '#ffffff' : '#0f172a' }}>
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  cursor: isPublished ? 'pointer' : 'not-allowed',
+                  opacity: isPublished ? 1 : 0.5,
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  color: isDark ? '#ffffff' : '#0f172a',
+                }}
+              >
                 <input
                   type="checkbox"
-                  checked={isFeatured}
+                  disabled={!isPublished}
+                  checked={isPublished && isFeatured}
                   onChange={(e) => setIsFeatured(e.target.checked)}
                   style={{ accentColor: '#059669' }}
                 />
